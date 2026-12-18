@@ -52,7 +52,7 @@ user message
 - Typed in-memory collections, one per entity, plus an `outbox` (simulated SMS, email and publishing) and an `audit` log.
 - `seed(seed=42, now)` builds deterministic, cross-linked fixtures with Faker, using a fixed seed and a frozen clock.
 - `reset()` restores the seed snapshot. `snapshot()` and `hash()` exist for tests and evals.
-- `faults` config: per-action failure injection (`timeout`, `error`, `rate`) for failure scenarios.
+- Fault injection (per action: `timeout`, `error`, `rate_limit`) lives in the catalog's registry wrapper, so the store stays a plain data layer.
 
 ## 4. Plan DSL
 - Steps are either **action steps** (`action: "M03.A03"`, `args`) or **operator steps** (`op: filter | exclude | intersect | pick | sort | limit | assign_round_robin | if`).
@@ -109,9 +109,9 @@ Follow-up handling:
 
 | Package | Owns | Depends on |
 |---|---|---|
-| `core` | types, DSL resolver/validator, executor, policy, context, agent orchestration, tracer, LLM client, retriever | store, catalog (via the registry interface) |
-| `catalog` | 50 module files, factories, custom handlers, registry | store |
-| `store` | entities, seed, reset, faults, clock | (none) |
+| `core` | types, DSL resolver/validator, executor, policy, context, agent orchestration, tracer, LLM client, retriever | nothing (works through the generic `Registry<TStore>` and `HandlerContext<TStore>` interfaces) |
+| `catalog` | 50 module files, factories, custom handlers, registry, fault injection wrapper | core (types), store |
+| `store` | entities, seed, reset, snapshot/hash, clock, outbox, audit | core (types and `ActionError` only) |
 | `server` | Fastify HTTP + SSE, admin endpoints | core |
 | `eval` | scenarios, runner, assertions, smoke test, report, baseline B0 | core, catalog, store |
 | `apps/web` | Vue chat UI | server (HTTP) |
