@@ -63,6 +63,12 @@ importers:
 
   packages/catalog:
     dependencies:
+      '@askai/core':
+        specifier: workspace:*
+        version: link:../core
+      '@askai/store':
+        specifier: workspace:*
+        version: link:../store
       zod:
         specifier: ^4.6.7
         version: 4.6.7
