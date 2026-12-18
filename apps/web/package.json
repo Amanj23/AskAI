@@ -1,0 +1,23 @@
+{
+  "name": "@askai/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json"
+  },
+  "dependencies": {
+    "pinia": "^4.1.1",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.4.3"
+  }
+}
