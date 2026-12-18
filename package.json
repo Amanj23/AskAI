@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "pnpm -r --parallel typecheck",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "seed": "tsx packages/store/src/cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
