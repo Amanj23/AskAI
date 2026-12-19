@@ -1,0 +1,36 @@
+id: dev-ambiguous-02
+category: ambiguous
+modules: [M06, M01]
+seed: 42
+notes: 'Essential value missing: "push it out" gives no new due date. Turn 1 must ask for the date (and not guess or change
+  anything). Turn 2 supplies Monday 28 Dec; tsk_0055 ("Review contract for Katelyn Mraz", the only matching task) moves to
+  that day.'
+turns:
+- user: Push the Katelyn Mraz contract review task out
+  expect:
+    outcome: clarify
+    actions_exclude: [M06.A06, M06.A10]
+  oracle: []
+- user: to Monday the 28th
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M06.A06]
+    actions_exclude: [M06.A10, M06.A01]
+    params:
+      M06.A06: {id: tsk_0055}
+  oracle:
+  - action: M06.A06
+    args: {id: tsk_0055, dueAt: '2026-12-28T10:00:00+05:30'}
+assertions:
+- collection: tasks
+  where:
+  - {field: id, op: eq, value: tsk_0055}
+  - {field: status, op: eq, value: open}
+  - {field: dueAt, op: gte, value: '2026-12-28T00:00:00+05:30'}
+  - {field: dueAt, op: lt, value: '2026-12-29T00:00:00+05:30'}
+  count: {eq: 1}
+- collection: tasks
+  where:
+  - {field: updatedAt, op: gte, value: '@now'}
+  count: {eq: 1}

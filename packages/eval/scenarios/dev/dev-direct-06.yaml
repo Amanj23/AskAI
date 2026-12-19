@@ -1,0 +1,27 @@
+id: dev-direct-06
+category: direct
+modules: [M47]
+seed: 42
+notes: Change the priority of one open ticket (tkt_0003 "saepe expedita vero", low) to urgent, found by its subject.
+turns:
+- user: Bump the ticket 'saepe expedita vero' up to urgent, the customer has been waiting a while
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M47.A05]
+    actions_exclude: [M47.A08, M47.A06]
+    params:
+      M47.A05: {id: tkt_0003, priority: urgent}
+  oracle:
+  - action: M47.A05
+    args: {id: tkt_0003, priority: urgent}
+assertions:
+- collection: tickets
+  id: tkt_0003
+  matches: {priority: urgent, status: open}
+- collection: tickets
+  where:
+  - {field: priority, op: eq, value: urgent}
+  count: {eq: 19}
+- outbox:
+    delta: {eq: 0}

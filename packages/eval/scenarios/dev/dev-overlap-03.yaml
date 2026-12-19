@@ -1,0 +1,35 @@
+id: dev-overlap-03
+category: direct
+modules: [M28, M13]
+seed: 42
+notes: 'Trap: invoice reminder must go through M28.A08 (writes an invoice_reminder email linked to the invoice), not a hand-written
+  generic email. INV-1098 (inv_0098, con_0134) is 50 days overdue, last reminded 10 Dec. External, so a confirmation is expected.'
+turns:
+- user: Send a payment reminder for INV-1098 pls
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include: [M28.A08]
+    actions_exclude: [M13.A03, M13.A01, M13.A04]
+    params:
+      M28.A08: {id: inv_0098}
+  oracle:
+  - action: M28.A08
+    args: {id: inv_0098}
+assertions:
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: relatedEntity.id, op: eq, value: inv_0098}
+  - {field: purpose, op: eq, value: invoice_reminder}
+  - {field: direction, op: eq, value: outbound}
+  - field: status
+    op: in
+    value: [sent, delivered]
+  count: {eq: 1}
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  count: {eq: 1}
+- outbox:
+    delta: {eq: 1}

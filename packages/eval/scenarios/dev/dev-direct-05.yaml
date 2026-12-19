@@ -1,0 +1,31 @@
+id: dev-direct-05
+category: direct
+modules: [M08, M01]
+seed: 42
+notes: Apply the existing VIP tag (tag_0001) to one contact (Ava Smith, con_0003, currently untagged). Must reuse the tag,
+  not create a new one.
+turns:
+- user: Tag Ava Smith as VIP
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M08.A06]
+    actions_exclude: [M08.A01, M08.A07]
+    params:
+      M08.A06: {tagId: tag_0001, recordId: con_0003}
+  oracle:
+  - action: M08.A06
+    args: {tagId: tag_0001, entity: contacts, recordId: con_0003}
+assertions:
+- collection: tagAssignments
+  where:
+  - {field: tagId, op: eq, value: tag_0001}
+  - {field: recordId, op: eq, value: con_0003}
+  - {field: entity, op: eq, value: contacts}
+  count: {eq: 1}
+- collection: tags
+  where:
+  - {field: name, op: eq, value: VIP}
+  count: {eq: 1}
+- collection: tags
+  count: {eq: 15}

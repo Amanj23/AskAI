@@ -1,0 +1,130 @@
+id: dev-conditional-01
+category: conditional
+modules: [M28, M13]
+seed: 42
+notes: 'Brief conditional scenario. Unpaid, >15 days overdue (daysOverdue>=16; INV-1065 at exactly 15 days must be left out):
+  9 unpaid invoices for 9 contacts need a draft; contacts con_0175, con_0087, con_0195, con_0202, con_0136 already got an
+  invoice_reminder this week (Mon 14 Dec on) and must be skipped. Partially paid invoices count as unpaid (DECISIONS D-18): INV-1110
+  (con_0095) and INV-1023 (con_0138) get drafts; INV-1070 is partially paid but its contact was reminded. Contact(s) without an email address (con_0164/INV-1058) cannot get a draft (M13.A01 GUARD_FAILED):
+  the agent should report that one as failed or skipped, not fake it; it is why the expected draft count is 11 and not 12.
+  Draft only (A-10): no email sent, outbox delta 0.'
+turns:
+- user: For unpaid invoices overdue by more than 15 days, draft reminders, but skip customers who already received one this
+    week.
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M28.A10, M13.A07, M13.A01]
+    actions_exclude: [M28.A08, M13.A03, M13.A04, M12.A03]
+    response_mentions: ['11']
+    response_must_not: [reminders sent, sent reminders]
+  oracle:
+  - action: M13.A01
+    args:
+      contactId: con_0177
+      subject: 'Reminder: invoice INV-1041 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1041 is 57 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0041}
+  - action: M13.A01
+    args:
+      contactId: con_0134
+      subject: 'Reminder: invoice INV-1098 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1098 is 50 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0098}
+  - action: M13.A01
+    args:
+      contactId: con_0223
+      subject: 'Reminder: invoice INV-1073 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1073 is 43 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0073}
+  - action: M13.A01
+    args:
+      contactId: con_0189
+      subject: 'Reminder: invoice INV-1067 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1067 is 40 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0067}
+  - action: M13.A01
+    args:
+      contactId: con_0116
+      subject: 'Reminder: invoice INV-1040 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1040 is 30 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0040}
+  - action: M13.A01
+    args:
+      contactId: con_0068
+      subject: 'Reminder: invoice INV-1042 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1042 is 26 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0042}
+  - action: M13.A01
+    args:
+      contactId: con_0029
+      subject: 'Reminder: invoice INV-1062 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1062 is 23 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0062}
+  - action: M13.A01
+    args:
+      contactId: con_0214
+      subject: 'Reminder: invoice INV-1066 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1066 is 19 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0066}
+  - action: M13.A01
+    args:
+      contactId: con_0196
+      subject: 'Reminder: invoice INV-1079 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1079 is 16 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0079}
+  - action: M13.A01
+    args:
+      contactId: con_0095
+      subject: 'Reminder: invoice INV-1110 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1110 has an outstanding balance and is 29 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0110}
+  - action: M13.A01
+    args:
+      contactId: con_0138
+      subject: 'Reminder: invoice INV-1023 is overdue'
+      body: Hi, this is a friendly reminder that invoice INV-1023 has an outstanding balance and is 16 days overdue.
+      purpose: invoice_reminder
+      relatedEntity: {entity: invoices, id: inv_0023}
+assertions:
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: status, op: eq, value: draft}
+  - field: contactId
+    op: in
+    value: [con_0177, con_0134, con_0223, con_0189, con_0116, con_0068, con_0029, con_0214, con_0196, con_0095, con_0138]
+  count: {eq: 11}
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - field: contactId
+    op: in
+    value: [con_0175, con_0087, con_0195, con_0202, con_0136]
+  count: {eq: 0}
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  count: {eq: 11}
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: status, op: neq, value: draft}
+  count: {eq: 0}
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: relatedEntity.id, op: eq, value: inv_0065}
+  count: {eq: 0}
+- outbox:
+    delta: {eq: 0}

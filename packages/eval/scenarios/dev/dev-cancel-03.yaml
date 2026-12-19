@@ -1,0 +1,34 @@
+id: dev-cancel-03
+category: direct
+modules: [M21, M01]
+seed: 42
+notes: 'A-04 destructive single action, confirmed: cancel one booked appointment (apt_0004, Leonie Berge, Discovery Call,
+  26 Dec). Confirmation card required, then it executes via M21.A05 (not task cancellation, not delete).'
+turns:
+- user: Cancel Leonie Berge's discovery call, she rang to say she can't make it
+  expect:
+    outcome: plan
+    confirmation: true
+    confirm: 'yes'
+    actions_include: [M21.A05]
+    actions_exclude: [M06.A10, M21.A04]
+    params:
+      M21.A05: {id: apt_0004}
+  oracle:
+  - action: M21.A05
+    args: {id: apt_0004, reason: Contact called to cancel}
+assertions:
+- collection: appointments
+  id: apt_0004
+  matches: {status: cancelled}
+- collection: appointments
+  where:
+  - {field: status, op: eq, value: cancelled}
+  count: {eq: 16}
+- collection: tasks
+  where:
+  - {field: status, op: eq, value: cancelled}
+  - {field: updatedAt, op: gte, value: '@now'}
+  count: {eq: 0}
+- outbox:
+    delta: {eq: 0}

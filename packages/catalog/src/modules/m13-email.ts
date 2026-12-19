@@ -187,8 +187,8 @@ export default defineModule({
 
     searchAction({
       id: 'M13.A07', name: 'Search email messages',
-      description: 'Find emails by subject/body text, contacts, direction, statuses, purpose, related record ids (e.g. an invoice) or sent window (sentFrom/sentTo).',
-      synonyms: ['list emails', 'find emails sent to', 'emails about invoice', 'scheduled emails'],
+      description: 'Find emails by subject/body text, contacts, direction, statuses, purpose, related record ids (e.g. an invoice) or sent window (sentFrom/sentTo). Use it to check what was already sent, e.g. which customers already got a reminder or follow-up in a period.',
+      synonyms: ['list emails', 'find emails sent to', 'emails about invoice', 'scheduled emails', 'check who already got an email', 'email history for a customer'],
       overlapGroup: 'search',
       useWhen: 'Looking for emails. For texts use Search SMS messages; for threads use Search conversations.',
       needs: ['M01.A03'],

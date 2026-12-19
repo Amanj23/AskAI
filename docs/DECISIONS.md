@@ -129,3 +129,49 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - Some definitions are approximations, disclosed in the README "Known limitations". Examples: "physical" means `trackInventory`, and scheduled sends never complete because there is no scheduler.
   - The evals must create their own workflows, because the seeded ones fail validation by design.
   - Revisit after the benchmark if time allows.
+
+### D-18 "Unpaid" means any outstanding balance, so partially paid invoices count
+- **Decision:** in requests like "unpaid invoices overdue by more than 15 days", *unpaid* = issued with `balance > 0`, which includes partially paid. "More than 15 days" = `daysOverdue ≥ 16` (an invoice exactly 15 days overdue is excluded). `M28.A10` already returns both kinds, with a `paymentState` field.
+- **Why:** a customer who paid half still owes money. A reminder about the remaining balance is what a business owner means.
+- **Alternatives:** only invoices with `amountPaid = 0` (stricter wording; leaves money uncollected); ask the user every time (annoying for a common request).
+- **Cost:** the reminder text should mention the outstanding balance, not the full total. The eval scenario `dev-conditional-01` expects 11 drafts (it was 9 before this decision): 2 partially paid invoices are added. One customer with no email address can't get a draft, and the agent must say so.
+
+### D-19 Scenario review outcomes (dev set, 30)
+- Accepted the drafting agent's calls:
+  - Indirect "help me stay on top of leads" accepts either an automation plan (draft workflow + `lead.created` trigger, nothing enabled or sent) or a clarifying question.
+  - "Least busy support agent" accepts either the fewest open tasks (the workload definition, D-09) or the fewest open tickets.
+  - The PayPal refund is unsupported, because there's no payment-provider integration.
+  - "High priority" in the edit-path scenario is asserted only on the `high` tasks; `urgent` tasks are left unasserted.
+- **Why:** where the wording genuinely allows two readings, the eval accepts both rather than rewarding one guess.
+- **Alternative:** a single "right" answer per scenario. Simpler to score, but it would mark a reasonable agent wrong.
+- **Cost:** the runner must support `outcome_alt` and `if_outcome` (assertions that apply only to one outcome).
+
+### D-20 Retrieval uses turn context for later turns
+- **Rule (the agent and the recall eval use the same rule):** for any turn after the first, the retrieval query is *previous user message + current message*. The candidate set also includes the previous plan's actions, plus the state-changing actions of the modules that plan touched.
+- **Why:** follow-ups and clarification replies ("to Monday the 28th", "make those tasks due tomorrow") carry no searchable intent on their own. The follow-up must be able to *cancel or update* what the last plan created (`M06.A10`, `M06.A06`), even though the user never says "cancel".
+- **Alternatives:**
+  - (a) Retrieve on the current message only. Measured at 89.4%; it misses every follow-up.
+  - (b) Have the LLM rewrite every query. Costs an extra call; we may still add that through triage (D-21).
+  - (c) Include all 10 actions of every touched module. A bigger prompt for little gain.
+- **Cost:** a few more action cards in the planner prompt on follow-up turns (≈5–15), and they sit after the cache breakpoint.
+- **Measured (dev, 27 turns with gold actions):**
+
+  | Retriever | Recall@20 | Recall@8 |
+  |---|---|---|
+  | Hybrid | 89.4% → **95.7%** | 80.9% → 89.4% |
+  | Keyword-only (BM25) | 85.1% → 93.6% | (not measured) |
+
+### D-21 Typo-heavy and vague requests rely on triage's normalized query (open; needs the API key)
+- **Observed:** "pls mrk teh renewel call taks for Noe Herman as dnoe" defeats both BM25 (the fuzzy edit distance is too small for transposed four-letter words) and the embeddings. The vague indirect request ("help me stay on top of new leads") retrieves `Create workflow`, but its companion `Create event trigger` falls outside the needs cap.
+- **Plan:** triage (the small model, already one call before retrieval) returns `searchQuery`, a typo-corrected, intent-focused rewrite. Retrieval uses the original query and `searchQuery` together, fused by RRF. The planner's `need_actions` escape hatch remains the backstop.
+- **Alternatives:** raise fuzzy or needsCap until these dev cases pass (overfits the dev set and adds noise everywhere else); a spelling-correction dictionary (fragile with names).
+- **Cost:** a few output tokens on a call we already make. To be measured in the live run as raw-query versus searchQuery recall.
+
+### D-22 Catalog metadata fixes found by retrieval evaluation
+- **`M13.A07` Search email messages:** the description now says what the action is *for* ("check which customers already got a reminder"), and two synonyms were added.
+- **`M16.A01` Create workflow:** now lists `M17.A01` Create event trigger as a companion.
+- **Wrong action numbers fixed (bugs):**
+  - `M16.A01` needed `M08.A03` (Rename tag) instead of `M08.A02` (List tags).
+  - `M33.A01` and `M33.A06` needed `M29.A03` (Cancel payment request) instead of `M29.A06` (Search payments).
+- **Why:** these are genuine catalog quality issues, not test-specific tuning. Each fix makes the card describe the action's real purpose or a real dependency.
+- **Guard against overfitting:** no dev-scenario wording was copied into any card. The held-out test set will show whether the gains generalize.

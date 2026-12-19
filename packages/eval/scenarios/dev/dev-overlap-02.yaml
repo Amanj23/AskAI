@@ -1,0 +1,33 @@
+id: dev-overlap-02
+category: direct
+modules: [M06, M01]
+seed: 42
+notes: 'Trap: cancel task vs cancel appointment. The message mentions a booked meeting (Hollis Robel has apt_0131 booked)
+  but the thing to cancel is the task tsk_0024. The appointment must stay booked.'
+turns:
+- user: cancel the Onboarding check-in task for Hollis Robel, we'll just cover it in the meeting we've got booked
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include: [M06.A10]
+    actions_exclude: [M21.A05, M21.A04, M13.A03]
+    params:
+      M06.A10: {id: tsk_0024}
+  oracle:
+  - action: M06.A10
+    args: {id: tsk_0024}
+assertions:
+- collection: tasks
+  id: tsk_0024
+  matches: {status: cancelled}
+- collection: tasks
+  where:
+  - {field: status, op: eq, value: cancelled}
+  count: {eq: 9}
+- collection: appointments
+  id: apt_0131
+  matches: {status: booked}
+- collection: appointments
+  where:
+  - {field: status, op: eq, value: cancelled}
+  count: {eq: 15}

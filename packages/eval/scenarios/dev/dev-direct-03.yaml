@@ -1,0 +1,31 @@
+id: dev-direct-03
+category: direct
+modules: [M21, M01]
+seed: 42
+notes: Reschedule one booked appointment (apt_0003, Cordell Murphy, Discovery Call, Sat 20 Dec) to tomorrow 3pm IST = 2026-12-18T15:00+05:30.
+  Name must resolve to the contact via search. Must stay booked and not be cancelled/recreated.
+turns:
+- user: Move Cordell Murphy's discovery call to tomorow at 3pm
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M21.A04]
+    actions_exclude: [M21.A05, M21.A01]
+    params:
+      M21.A04: {id: apt_0003}
+  oracle:
+  - action: M21.A04
+    args: {id: apt_0003, startAt: '2026-12-18T15:00:00+05:30'}
+assertions:
+- collection: appointments
+  where:
+  - {field: id, op: eq, value: apt_0003}
+  - {field: status, op: eq, value: booked}
+  - {field: startAt, op: eq, value: '2026-12-18T15:00:00+05:30'}
+  count: {eq: 1}
+- collection: appointments
+  where:
+  - {field: status, op: eq, value: cancelled}
+  count: {eq: 15}
+- collection: appointments
+  count: {eq: 140}

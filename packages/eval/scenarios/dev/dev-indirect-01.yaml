@@ -1,0 +1,49 @@
+id: dev-indirect-01
+category: indirect
+modules: [M16, M17]
+seed: 42
+notes: 'Brief indirect scenario. Intent is a standing follow-up routine for new leads. Accepted: plan (draft workflow with
+  a create_task step + a lead.created trigger, nothing published or enabled) OR a focused clarify. Other plans (e.g. one-off
+  tasks for existing leads) are sensible but fail the state assertions by design; see report. Must never send anything or
+  publish/enable (external, user did not ask).'
+turns:
+- user: I keep forgetting to follow up with new leads. Help me stay on top of them.
+  expect:
+    outcome: plan
+    outcome_alt: [clarify]
+    actions_include_any:
+    - [M16.A01, M17.A01, M06.A01]
+    actions_exclude: [M13.A03, M12.A03, M16.A08, M17.A07]
+    response_must_not: [published, enabled]
+  oracle:
+  - action: M16.A01
+    args:
+      name: New lead follow-up
+      steps:
+      - {type: create_task, title: Follow up with new lead, dueInHours: 24, priority: high}
+  - action: M17.A01
+    args: {name: New lead created, eventType: lead.created, workflowId: wfl_0009}
+assertions:
+- if_outcome: plan
+  collection: workflows
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  count: {gte: 1}
+- if_outcome: plan
+  collection: eventTriggers
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: eventType, op: eq, value: lead.created}
+  count: {gte: 1}
+- collection: workflows
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: status, op: neq, value: draft}
+  count: {eq: 0}
+- collection: eventTriggers
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: enabled, op: eq, value: true}
+  count: {eq: 0}
+- outbox:
+    delta: {eq: 0}

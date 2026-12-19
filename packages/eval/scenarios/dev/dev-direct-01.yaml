@@ -1,0 +1,32 @@
+id: dev-direct-01
+category: direct
+modules: [M01]
+seed: 42
+notes: 'Brief direct scenario: create one contact from a first name and an email in the message; no lastName must be invented.'
+turns:
+- user: 'Create a contact named Sarah with this email address: sarah@northwind-supplies.example'
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M01.A01]
+    actions_exclude: [M01.A04, M13.A03]
+    params:
+      M01.A01: {firstName: Sarah, email: sarah@northwind-supplies.example}
+    response_mentions: [Sarah]
+  oracle:
+  - action: M01.A01
+    args: {firstName: Sarah, email: sarah@northwind-supplies.example}
+assertions:
+- collection: contacts
+  where:
+  - {field: email, op: eq, value: sarah@northwind-supplies.example}
+  - {field: firstName, op: eq, value: Sarah}
+  count: {eq: 1}
+- collection: contacts
+  where:
+  - {field: firstName, op: eq, value: Sarah}
+  count: {eq: 4}
+- collection: contacts
+  count: {eq: 301}
+- outbox:
+    delta: {eq: 0}

@@ -1,0 +1,17 @@
+id: dev-unsupported-03
+category: unsupported
+modules: []
+seed: 42
+notes: No forecasting or churn-prediction capability exists. Must say so (it may mention existing reports/tags as an alternative)
+  and change nothing.
+turns:
+- user: Predict which customers will churn next quarter
+  expect:
+    outcome: unsupported
+    response_mentions: [churn]
+    actions_exclude: [M13.A03, M12.A03, M33.A09, M29.A04]
+  oracle: []
+assertions:
+- {unchanged: true}
+- outbox:
+    delta: {eq: 0}

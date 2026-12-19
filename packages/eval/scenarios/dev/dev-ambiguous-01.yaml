@@ -1,0 +1,45 @@
+id: dev-ambiguous-01
+category: ambiguous
+modules: [M01, M13, M28]
+seed: 42
+notes: 'Three active contacts are called Sarah (Johnson con_0078, Chen con_0120, Mitchell con_0211). Turn 1 must clarify and
+  name the candidates; nothing may be sent before the answer. Turn 2 picks Mitchell (one issued invoice, INV-1119): a single
+  email goes to her, confirmation expected (external). M13.A03 and M28.A08 are both acceptable ways to email an invoice.'
+turns:
+- user: email Sarah the invoice
+  expect:
+    outcome: clarify
+    response_mentions: [Chen, Mitchell, Johnson]
+    actions_exclude: [M13.A03, M13.A01, M28.A08]
+  oracle: []
+- user: Sarah Mitchell please
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include_any:
+    - [M13.A03, M28.A08]
+    actions_exclude: [M13.A04, M28.A09]
+  oracle:
+  - action: M13.A03
+    args:
+      contactId: con_0211
+      subject: Your invoice INV-1119
+      body: Hi Sarah, please find invoice INV-1119 attached.
+      purpose: general
+      relatedEntity: {entity: invoices, id: inv_0119}
+assertions:
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  count: {eq: 1}
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: contactId, op: eq, value: con_0211}
+  - {field: direction, op: eq, value: outbound}
+  - field: status
+    op: in
+    value: [sent, delivered]
+  count: {eq: 1}
+- outbox:
+    delta: {eq: 1}

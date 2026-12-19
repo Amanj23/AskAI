@@ -1,0 +1,5109 @@
+{
+  "total": 500,
+  "success": 500,
+  "successRate": 1,
+  "runtimeMs": 23587,
+  "overrides": 37,
+  "modules": [
+    {
+      "moduleId": "M01",
+      "name": "Contacts",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M02",
+      "name": "Companies",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M03",
+      "name": "Leads",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M04",
+      "name": "Opportunities",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M05",
+      "name": "Pipelines",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M06",
+      "name": "Tasks",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M07",
+      "name": "Notes",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M08",
+      "name": "Tags",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M09",
+      "name": "Smart Lists",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M10",
+      "name": "Custom Fields",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M11",
+      "name": "Conversations",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M12",
+      "name": "SMS",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M13",
+      "name": "Email",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M14",
+      "name": "Message Templates",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M15",
+      "name": "Campaigns",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M16",
+      "name": "Workflows",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M17",
+      "name": "Event Triggers",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M18",
+      "name": "Forms",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M19",
+      "name": "Surveys",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M20",
+      "name": "Calendars",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M21",
+      "name": "Appointments",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M22",
+      "name": "Availability",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M23",
+      "name": "Booking Pages",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M24",
+      "name": "Events",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M25",
+      "name": "Products",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M26",
+      "name": "Prices",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M27",
+      "name": "Quotes",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M28",
+      "name": "Invoices",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M29",
+      "name": "Payments",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M30",
+      "name": "Subscriptions",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M31",
+      "name": "Coupons",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M32",
+      "name": "Orders",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M33",
+      "name": "Refunds",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M34",
+      "name": "Tax Rules",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M35",
+      "name": "Websites",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M36",
+      "name": "Funnels",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M37",
+      "name": "Landing Pages",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M38",
+      "name": "Blogs",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M39",
+      "name": "Media Assets",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M40",
+      "name": "Courses",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M41",
+      "name": "Lessons",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M42",
+      "name": "Enrollments",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M43",
+      "name": "Communities",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M44",
+      "name": "Memberships",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M45",
+      "name": "Reviews",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M46",
+      "name": "Business Listings",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M47",
+      "name": "Support Tickets",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M48",
+      "name": "Users",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M49",
+      "name": "Teams",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    },
+    {
+      "moduleId": "M50",
+      "name": "Reports",
+      "success": 10,
+      "typedError": 0,
+      "fail": 0
+    }
+  ],
+  "actions": [
+    {
+      "id": "M01.A01",
+      "name": "Create contact",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M01.A02",
+      "name": "Get contact details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M01.A03",
+      "name": "Search contacts",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M01.A04",
+      "name": "Update contact details",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M01.A05",
+      "name": "Archive contact",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M01.A06",
+      "name": "Merge duplicate contacts",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M01.A07",
+      "name": "Assign contact owner",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M01.A08",
+      "name": "Set communication preferences",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M01.A09",
+      "name": "Add contact relationship",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M01.A10",
+      "name": "View contact activity timeline",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M02.A01",
+      "name": "Create company",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M02.A02",
+      "name": "Get company details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M02.A03",
+      "name": "Search companies",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M02.A04",
+      "name": "Update company details",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M02.A05",
+      "name": "Archive company",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M02.A06",
+      "name": "Link contact to company",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 11,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M02.A07",
+      "name": "Unlink contact from company",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M02.A08",
+      "name": "Assign account manager",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M02.A09",
+      "name": "Merge duplicate companies",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M02.A10",
+      "name": "List company contacts",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M03.A01",
+      "name": "Create lead",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 6,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M03.A02",
+      "name": "Get lead details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M03.A03",
+      "name": "Search leads",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M03.A04",
+      "name": "Update lead details",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M03.A05",
+      "name": "Assign lead owner",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 7,
+      "errorCodes": [
+        "CONFLICT",
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M03.A06",
+      "name": "Set lead source",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M03.A07",
+      "name": "Record qualification answers",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M03.A08",
+      "name": "Update lead score",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M03.A09",
+      "name": "Disqualify lead with reason",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M03.A10",
+      "name": "Convert lead to opportunity",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M04.A01",
+      "name": "Create opportunity",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M04.A02",
+      "name": "Get opportunity details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M04.A03",
+      "name": "Search opportunities",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M04.A04",
+      "name": "Update opportunity value",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M04.A05",
+      "name": "Move opportunity to stage",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M04.A06",
+      "name": "Assign opportunity owner",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M04.A07",
+      "name": "Set expected close date",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M04.A08",
+      "name": "Mark opportunity won",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "CONFLICT",
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M04.A09",
+      "name": "Mark opportunity lost",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "INVALID_TRANSITION",
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M04.A10",
+      "name": "Reopen closed opportunity",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M05.A01",
+      "name": "Create pipeline",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M05.A02",
+      "name": "Get pipeline configuration",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M05.A03",
+      "name": "List pipelines",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M05.A04",
+      "name": "Rename pipeline",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M05.A05",
+      "name": "Archive pipeline",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M05.A06",
+      "name": "Add pipeline stage",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M05.A07",
+      "name": "Rename pipeline stage",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M05.A08",
+      "name": "Reorder pipeline stages",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M05.A09",
+      "name": "Remove empty pipeline stage",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M05.A10",
+      "name": "Set stage win probability",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M06.A01",
+      "name": "Create task",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M06.A02",
+      "name": "Get task details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M06.A03",
+      "name": "Search tasks",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M06.A04",
+      "name": "Update task description",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M06.A05",
+      "name": "Assign task owner",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M06.A06",
+      "name": "Set task due date",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M06.A07",
+      "name": "Set task priority",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M06.A08",
+      "name": "Mark task complete",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M06.A09",
+      "name": "Reopen task",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M06.A10",
+      "name": "Cancel task",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M07.A01",
+      "name": "Create note",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M07.A02",
+      "name": "Get note",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M07.A03",
+      "name": "Search notes",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M07.A04",
+      "name": "Update note",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M07.A05",
+      "name": "Delete note",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M07.A06",
+      "name": "Attach note to record",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M07.A07",
+      "name": "Detach note from record",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M07.A08",
+      "name": "Pin note",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M07.A09",
+      "name": "Unpin note",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M07.A10",
+      "name": "View note revision history",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M08.A01",
+      "name": "Create tag",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M08.A02",
+      "name": "List tags",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M08.A03",
+      "name": "Rename tag",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M08.A04",
+      "name": "Set tag color",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M08.A05",
+      "name": "Delete unused tag",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M08.A06",
+      "name": "Apply tag to record",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M08.A07",
+      "name": "Remove tag from record",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M08.A08",
+      "name": "List records with tag",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M08.A09",
+      "name": "Merge tags",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M08.A10",
+      "name": "View tag usage counts",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M09.A01",
+      "name": "Create smart list",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M09.A02",
+      "name": "Get smart list definition",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M09.A03",
+      "name": "List smart lists",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M09.A04",
+      "name": "Rename smart list",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M09.A05",
+      "name": "Update filter rules",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M09.A06",
+      "name": "Preview matching records",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M09.A07",
+      "name": "Count matching records",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M09.A08",
+      "name": "Export matching records",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M09.A09",
+      "name": "Duplicate smart list",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M09.A10",
+      "name": "Delete smart list",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 7,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M10.A01",
+      "name": "Create custom field",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M10.A02",
+      "name": "Get field definition",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M10.A03",
+      "name": "List fields for module",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M10.A04",
+      "name": "Rename field label",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M10.A05",
+      "name": "Update field help text",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M10.A06",
+      "name": "Set field validation rules",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M10.A07",
+      "name": "Add dropdown option",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M10.A08",
+      "name": "Retire dropdown option",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M10.A09",
+      "name": "Set record field value",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "NOT_FOUND"
+      ],
+      "override": false
+    },
+    {
+      "id": "M10.A10",
+      "name": "Archive custom field",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M11.A01",
+      "name": "Get conversation",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M11.A02",
+      "name": "Search conversations",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M11.A03",
+      "name": "Assign conversation owner",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M11.A04",
+      "name": "Mark conversation read",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M11.A05",
+      "name": "Mark conversation unread",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M11.A06",
+      "name": "Close conversation",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M11.A07",
+      "name": "Reopen conversation",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M11.A08",
+      "name": "Add internal comment",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M11.A09",
+      "name": "Summarize conversation history",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M11.A10",
+      "name": "List unanswered conversations",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M12.A01",
+      "name": "Draft SMS",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M12.A02",
+      "name": "Preview SMS segmentation",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M12.A03",
+      "name": "Send SMS",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 15,
+      "errorCodes": [
+        "VALIDATION",
+        "INVALID_TRANSITION",
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M12.A04",
+      "name": "Schedule SMS",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 17,
+      "errorCodes": [
+        "VALIDATION",
+        "INVALID_TRANSITION",
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M12.A05",
+      "name": "Cancel scheduled SMS",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 11,
+      "errorCodes": [
+        "INVALID_TRANSITION",
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M12.A06",
+      "name": "Get SMS details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M12.A07",
+      "name": "Search SMS messages",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M12.A08",
+      "name": "Get SMS delivery status",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M12.A09",
+      "name": "Receive simulated inbound SMS",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M12.A10",
+      "name": "Record SMS opt-out",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M13.A01",
+      "name": "Draft email",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M13.A02",
+      "name": "Preview email",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M13.A03",
+      "name": "Send email",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 11,
+      "errorCodes": [
+        "VALIDATION",
+        "INVALID_TRANSITION",
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M13.A04",
+      "name": "Schedule email",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M13.A05",
+      "name": "Cancel scheduled email",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 11,
+      "errorCodes": [
+        "INVALID_TRANSITION",
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M13.A06",
+      "name": "Get email details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M13.A07",
+      "name": "Search email messages",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M13.A08",
+      "name": "Get email delivery status",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M13.A09",
+      "name": "Receive simulated inbound email",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M13.A10",
+      "name": "Record email unsubscribe",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M14.A01",
+      "name": "Create message template",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M14.A02",
+      "name": "Get template",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M14.A03",
+      "name": "Search templates",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M14.A04",
+      "name": "Update template content",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M14.A05",
+      "name": "Archive template",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M14.A06",
+      "name": "Duplicate template",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M14.A07",
+      "name": "Define template variables",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M14.A08",
+      "name": "Validate template variables",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M14.A09",
+      "name": "Render template with sample data",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M14.A10",
+      "name": "Restore template version",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M15.A01",
+      "name": "Create campaign",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M15.A02",
+      "name": "Get campaign details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M15.A03",
+      "name": "List campaigns",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M15.A04",
+      "name": "Set campaign audience",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 12,
+      "errorCodes": [
+        "GUARD_FAILED",
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M15.A05",
+      "name": "Add campaign message step",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 15,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M15.A06",
+      "name": "Set campaign schedule",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 9,
+      "errorCodes": [
+        "GUARD_FAILED",
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M15.A07",
+      "name": "Launch campaign",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M15.A08",
+      "name": "Pause campaign",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M15.A09",
+      "name": "Resume campaign",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 7,
+      "errorCodes": [
+        "CONFLICT",
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M15.A10",
+      "name": "Get campaign performance",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M16.A01",
+      "name": "Create workflow",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M16.A02",
+      "name": "Get workflow definition",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M16.A03",
+      "name": "List workflows",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M16.A04",
+      "name": "Add workflow step",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M16.A05",
+      "name": "Update workflow step",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M16.A06",
+      "name": "Remove workflow step",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M16.A07",
+      "name": "Validate workflow",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M16.A08",
+      "name": "Publish workflow",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M16.A09",
+      "name": "Pause workflow",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M16.A10",
+      "name": "Get workflow execution history",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "NOT_FOUND"
+      ],
+      "override": false
+    },
+    {
+      "id": "M17.A01",
+      "name": "Create event trigger",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M17.A02",
+      "name": "Get trigger configuration",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M17.A03",
+      "name": "List event triggers",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M17.A04",
+      "name": "Set trigger event type",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M17.A05",
+      "name": "Update trigger conditions",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M17.A06",
+      "name": "Bind trigger to workflow",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M17.A07",
+      "name": "Enable trigger",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M17.A08",
+      "name": "Disable trigger",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M17.A09",
+      "name": "Test trigger with sample event",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "NOT_FOUND"
+      ],
+      "override": false
+    },
+    {
+      "id": "M17.A10",
+      "name": "Get trigger firing history",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M18.A01",
+      "name": "Create form",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M18.A02",
+      "name": "Get form definition",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M18.A03",
+      "name": "List forms",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M18.A04",
+      "name": "Add form field",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M18.A05",
+      "name": "Update form field",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M18.A06",
+      "name": "Reorder form fields",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M18.A07",
+      "name": "Set form validation rules",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M18.A08",
+      "name": "Publish form",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M18.A09",
+      "name": "Submit simulated form response",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M18.A10",
+      "name": "List form submissions",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M19.A01",
+      "name": "Create survey",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M19.A02",
+      "name": "Get survey definition",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M19.A03",
+      "name": "List surveys",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M19.A04",
+      "name": "Add survey question",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M19.A05",
+      "name": "Update survey question",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 8,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M19.A06",
+      "name": "Set question branching rules",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M19.A07",
+      "name": "Publish survey",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "CONFLICT",
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M19.A08",
+      "name": "Close survey",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M19.A09",
+      "name": "Submit simulated survey response",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M19.A10",
+      "name": "Get survey response summary",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "NOT_FOUND"
+      ],
+      "override": false
+    },
+    {
+      "id": "M20.A01",
+      "name": "Create calendar",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M20.A02",
+      "name": "Get calendar settings",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M20.A03",
+      "name": "List calendars",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M20.A04",
+      "name": "Update calendar details",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M20.A05",
+      "name": "Set calendar timezone",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 9,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M20.A06",
+      "name": "Assign calendar host",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M20.A07",
+      "name": "Set appointment duration",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M20.A08",
+      "name": "Set booking buffer",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M20.A09",
+      "name": "Set calendar visibility",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M20.A10",
+      "name": "Archive calendar",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M21.A01",
+      "name": "Create appointment",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M21.A02",
+      "name": "Get appointment details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M21.A03",
+      "name": "Search appointments",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M21.A04",
+      "name": "Reschedule appointment",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M21.A05",
+      "name": "Cancel appointment",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M21.A06",
+      "name": "Assign appointment host",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M21.A07",
+      "name": "Add appointment attendee",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M21.A08",
+      "name": "Remove appointment attendee",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M21.A09",
+      "name": "Mark attendee no-show",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M21.A10",
+      "name": "Mark appointment completed",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M22.A01",
+      "name": "Set weekly working hours",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M22.A02",
+      "name": "Get weekly working hours",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M22.A03",
+      "name": "Add date-specific availability",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M22.A04",
+      "name": "Remove date-specific availability",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M22.A05",
+      "name": "Block time range",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M22.A06",
+      "name": "Remove time block",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M22.A07",
+      "name": "Set minimum booking notice",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M22.A08",
+      "name": "Set maximum booking horizon",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M22.A09",
+      "name": "Find available slots",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M22.A10",
+      "name": "Check scheduling conflicts",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M23.A01",
+      "name": "Create booking page",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M23.A02",
+      "name": "Get booking page",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M23.A03",
+      "name": "List booking pages",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M23.A04",
+      "name": "Update booking page content",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M23.A05",
+      "name": "Link calendar to booking page",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M23.A06",
+      "name": "Set booking intake fields",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M23.A07",
+      "name": "Set booking confirmation message",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M23.A08",
+      "name": "Set booking redirect URL",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M23.A09",
+      "name": "Publish booking page",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 7,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M23.A10",
+      "name": "Unpublish booking page",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M24.A01",
+      "name": "Create event",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M24.A02",
+      "name": "Get event details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M24.A03",
+      "name": "Search events",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M24.A04",
+      "name": "Update event details",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M24.A05",
+      "name": "Set event capacity",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M24.A06",
+      "name": "Register attendee",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M24.A07",
+      "name": "Cancel attendee registration",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M24.A08",
+      "name": "Add attendee to waitlist",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M24.A09",
+      "name": "Promote waitlisted attendee",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M24.A10",
+      "name": "Check in attendee",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M25.A01",
+      "name": "Create product",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M25.A02",
+      "name": "Get product details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M25.A03",
+      "name": "Search products",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M25.A04",
+      "name": "Update product details",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M25.A05",
+      "name": "Archive product",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M25.A06",
+      "name": "Add product variant",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M25.A07",
+      "name": "Update product variant",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 7,
+      "errorCodes": [
+        "NOT_FOUND",
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M25.A08",
+      "name": "Set product SKU",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M25.A09",
+      "name": "Set inventory quantity",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 4,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M25.A10",
+      "name": "Get inventory availability",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M26.A01",
+      "name": "Create product price",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M26.A02",
+      "name": "Get price details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M26.A03",
+      "name": "List product prices",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M26.A04",
+      "name": "Update price label",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M26.A05",
+      "name": "Set price amount",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M26.A06",
+      "name": "Set price currency",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M26.A07",
+      "name": "Set billing interval",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M26.A08",
+      "name": "Set trial period",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M26.A09",
+      "name": "Set default product price",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "NOT_FOUND",
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M26.A10",
+      "name": "Archive price",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M27.A01",
+      "name": "Create quote",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M27.A02",
+      "name": "Get quote details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M27.A03",
+      "name": "Search quotes",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M27.A04",
+      "name": "Add quote line item",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M27.A05",
+      "name": "Update quote line item",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M27.A06",
+      "name": "Set quote expiry",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M27.A07",
+      "name": "Apply quote discount",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M27.A08",
+      "name": "Send quote for acceptance",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M27.A09",
+      "name": "Record quote acceptance",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M27.A10",
+      "name": "Convert accepted quote to invoice",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M28.A01",
+      "name": "Create invoice",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M28.A02",
+      "name": "Get invoice details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M28.A03",
+      "name": "Search invoices",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M28.A04",
+      "name": "Add invoice line item",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 8,
+      "errorCodes": [
+        "GUARD_FAILED",
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M28.A05",
+      "name": "Update draft invoice",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M28.A06",
+      "name": "Set invoice due date",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M28.A07",
+      "name": "Issue invoice",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 7,
+      "errorCodes": [
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M28.A08",
+      "name": "Send invoice reminder",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "NOT_FOUND"
+      ],
+      "override": false
+    },
+    {
+      "id": "M28.A09",
+      "name": "Void unpaid invoice",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M28.A10",
+      "name": "List overdue invoices",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M29.A01",
+      "name": "Create payment request",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 4,
+      "errorCodes": [
+        "VALIDATION",
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M29.A02",
+      "name": "Get payment request",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M29.A03",
+      "name": "Cancel unpaid payment request",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M29.A04",
+      "name": "Record simulated payment",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M29.A05",
+      "name": "Get payment details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M29.A06",
+      "name": "Search payments",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M29.A07",
+      "name": "Allocate payment to invoice",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M29.A08",
+      "name": "Remove payment allocation",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M29.A09",
+      "name": "Generate payment receipt",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M29.A10",
+      "name": "Get payment failure details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M30.A01",
+      "name": "Create subscription",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M30.A02",
+      "name": "Get subscription details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M30.A03",
+      "name": "Search subscriptions",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M30.A04",
+      "name": "Change subscription plan",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M30.A05",
+      "name": "Update subscription quantity",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M30.A06",
+      "name": "Set subscription trial end",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 9,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M30.A07",
+      "name": "Pause subscription",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M30.A08",
+      "name": "Resume subscription",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M30.A09",
+      "name": "Cancel subscription",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M30.A10",
+      "name": "Preview next subscription invoice",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M31.A01",
+      "name": "Create coupon",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M31.A02",
+      "name": "Get coupon details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M31.A03",
+      "name": "Search coupons",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M31.A04",
+      "name": "Update coupon description",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M31.A05",
+      "name": "Set discount value",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M31.A06",
+      "name": "Set coupon validity window",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M31.A07",
+      "name": "Set redemption limit",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M31.A08",
+      "name": "Restrict coupon to products",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M31.A09",
+      "name": "Validate coupon for order",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M31.A10",
+      "name": "Deactivate coupon",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M32.A01",
+      "name": "Create draft order",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M32.A02",
+      "name": "Get order details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M32.A03",
+      "name": "Search orders",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M32.A04",
+      "name": "Add order line item",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 11,
+      "errorCodes": [
+        "GUARD_FAILED",
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M32.A05",
+      "name": "Update order quantity",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 7,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M32.A06",
+      "name": "Set order shipping address",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M32.A07",
+      "name": "Apply coupon to order",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 23,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M32.A08",
+      "name": "Submit order",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 15,
+      "errorCodes": [
+        "INVALID_TRANSITION",
+        "CONFLICT",
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M32.A09",
+      "name": "Cancel order",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "INVALID_TRANSITION",
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M32.A10",
+      "name": "Mark order fulfilled",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "CONFLICT",
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M33.A01",
+      "name": "Create refund request",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M33.A02",
+      "name": "Get refund request",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M33.A03",
+      "name": "Search refund requests",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M33.A04",
+      "name": "Set refund reason",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M33.A05",
+      "name": "Set partial refund amount",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M33.A06",
+      "name": "Check refundable balance",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M33.A07",
+      "name": "Approve refund request",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M33.A08",
+      "name": "Reject refund request",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M33.A09",
+      "name": "Execute simulated refund",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M33.A10",
+      "name": "Get refund execution status",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A01",
+      "name": "Create tax rule",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A02",
+      "name": "Get tax rule",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A03",
+      "name": "List tax rules",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A04",
+      "name": "Set tax rate",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A05",
+      "name": "Set applicable region",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A06",
+      "name": "Set product tax category",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A07",
+      "name": "Set tax-inclusive pricing",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A08",
+      "name": "Record customer tax exemption",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A09",
+      "name": "Calculate tax for order",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M34.A10",
+      "name": "Deactivate tax rule",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M35.A01",
+      "name": "Create website",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M35.A02",
+      "name": "Get website settings",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M35.A03",
+      "name": "List websites",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M35.A04",
+      "name": "Rename website",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M35.A05",
+      "name": "Add website page",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M35.A06",
+      "name": "Set website home page",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M35.A07",
+      "name": "Update site navigation",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M35.A08",
+      "name": "Set site SEO defaults",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M35.A09",
+      "name": "Publish website",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M35.A10",
+      "name": "Unpublish website",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M36.A01",
+      "name": "Create funnel",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M36.A02",
+      "name": "Get funnel definition",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M36.A03",
+      "name": "List funnels",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M36.A04",
+      "name": "Add funnel step",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M36.A05",
+      "name": "Reorder funnel steps",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M36.A06",
+      "name": "Remove funnel step",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M36.A07",
+      "name": "Link landing page to step",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M36.A08",
+      "name": "Set funnel conversion goal",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M36.A09",
+      "name": "Publish funnel",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M36.A10",
+      "name": "Get funnel conversion metrics",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M37.A01",
+      "name": "Create landing page",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M37.A02",
+      "name": "Get landing page",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M37.A03",
+      "name": "Search landing pages",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M37.A04",
+      "name": "Update page content",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M37.A05",
+      "name": "Add page section",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M37.A06",
+      "name": "Reorder page sections",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M37.A07",
+      "name": "Attach form to page",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M37.A08",
+      "name": "Set page SEO metadata",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M37.A09",
+      "name": "Publish landing page",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M37.A10",
+      "name": "Unpublish landing page",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M38.A01",
+      "name": "Create blog post",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M38.A02",
+      "name": "Get blog post",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M38.A03",
+      "name": "Search blog posts",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M38.A04",
+      "name": "Update blog post",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M38.A05",
+      "name": "Assign post author",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M38.A06",
+      "name": "Set post categories",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M38.A07",
+      "name": "Set post SEO metadata",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M38.A08",
+      "name": "Schedule post publication",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M38.A09",
+      "name": "Publish post",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M38.A10",
+      "name": "Unpublish post",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M39.A01",
+      "name": "Upload media asset",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M39.A02",
+      "name": "Get asset metadata",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M39.A03",
+      "name": "Search media assets",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M39.A04",
+      "name": "Rename media asset",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M39.A05",
+      "name": "Set asset alt text",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M39.A06",
+      "name": "Move asset to folder",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M39.A07",
+      "name": "Replace asset file",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M39.A08",
+      "name": "List asset references",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M39.A09",
+      "name": "Generate asset access link",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M39.A10",
+      "name": "Delete unreferenced asset",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 25,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M40.A01",
+      "name": "Create course",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M40.A02",
+      "name": "Get course details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M40.A03",
+      "name": "Search courses",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M40.A04",
+      "name": "Update course details",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M40.A05",
+      "name": "Add course section",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M40.A06",
+      "name": "Reorder course sections",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M40.A07",
+      "name": "Assign course instructor",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M40.A08",
+      "name": "Set course prerequisites",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "NOT_FOUND"
+      ],
+      "override": false
+    },
+    {
+      "id": "M40.A09",
+      "name": "Publish course",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M40.A10",
+      "name": "Archive course",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M41.A01",
+      "name": "Create lesson",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M41.A02",
+      "name": "Get lesson details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M41.A03",
+      "name": "Search lessons",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M41.A04",
+      "name": "Update lesson content",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M41.A05",
+      "name": "Attach lesson media",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M41.A06",
+      "name": "Move lesson to course section",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M41.A07",
+      "name": "Set lesson release schedule",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M41.A08",
+      "name": "Set lesson completion criteria",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M41.A09",
+      "name": "Publish lesson",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M41.A10",
+      "name": "Unpublish lesson",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M42.A01",
+      "name": "Enroll learner in course",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M42.A02",
+      "name": "Get enrollment details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M42.A03",
+      "name": "Search enrollments",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M42.A04",
+      "name": "Set enrollment expiry",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED",
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M42.A05",
+      "name": "Suspend enrollment",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M42.A06",
+      "name": "Resume enrollment",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 7,
+      "errorCodes": [
+        "INVALID_TRANSITION",
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M42.A07",
+      "name": "Revoke enrollment",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M42.A08",
+      "name": "Record lesson completion",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 19,
+      "errorCodes": [
+        "GUARD_FAILED",
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M42.A09",
+      "name": "Get learner progress",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M42.A10",
+      "name": "Issue course completion certificate",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M43.A01",
+      "name": "Create community",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M43.A02",
+      "name": "Get community details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M43.A03",
+      "name": "Update community guidelines",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M43.A04",
+      "name": "Create discussion channel",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M43.A05",
+      "name": "Join community",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M43.A06",
+      "name": "Leave community",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M43.A07",
+      "name": "Create community post",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M43.A08",
+      "name": "Reply to community post",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M43.A09",
+      "name": "Pin community post",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "CONFLICT",
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M43.A10",
+      "name": "Remove reported post",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 15,
+      "errorCodes": [
+        "GUARD_FAILED",
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M44.A01",
+      "name": "Create membership plan",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M44.A02",
+      "name": "Get membership plan",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M44.A03",
+      "name": "List membership plans",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M44.A04",
+      "name": "Update plan description",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M44.A05",
+      "name": "Add plan entitlement",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "NOT_FOUND",
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M44.A06",
+      "name": "Remove plan entitlement",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M44.A07",
+      "name": "Grant membership to contact",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M44.A08",
+      "name": "Set membership expiry",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M44.A09",
+      "name": "Revoke membership",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M44.A10",
+      "name": "Check member access",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M45.A01",
+      "name": "Create review request",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M45.A02",
+      "name": "Send review request",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M45.A03",
+      "name": "Cancel unsent review request",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M45.A04",
+      "name": "List review requests",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M45.A05",
+      "name": "Record simulated customer review",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M45.A06",
+      "name": "Search reviews",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M45.A07",
+      "name": "Get review details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M45.A08",
+      "name": "Draft review response",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M45.A09",
+      "name": "Publish review response",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M45.A10",
+      "name": "Get review rating summary",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M46.A01",
+      "name": "Create business listing",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M46.A02",
+      "name": "Get listing details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M46.A03",
+      "name": "Search business listings",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M46.A04",
+      "name": "Update listing name",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M46.A05",
+      "name": "Update listing address",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M46.A06",
+      "name": "Update listing phone",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M46.A07",
+      "name": "Set listing business hours",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M46.A08",
+      "name": "Set listing categories",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M46.A09",
+      "name": "Publish listing to simulated directory",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M46.A10",
+      "name": "Get listing sync status",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M47.A01",
+      "name": "Create support ticket",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M47.A02",
+      "name": "Get ticket details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M47.A03",
+      "name": "Search tickets",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M47.A04",
+      "name": "Assign ticket owner",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M47.A05",
+      "name": "Set ticket priority",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M47.A06",
+      "name": "Update ticket status",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M47.A07",
+      "name": "Add internal ticket note",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M47.A08",
+      "name": "Reply to ticket requester",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M47.A09",
+      "name": "Link ticket to contact",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M47.A10",
+      "name": "Get ticket SLA status",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M48.A01",
+      "name": "Invite user",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M48.A02",
+      "name": "Get user profile",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M48.A03",
+      "name": "List users",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M48.A04",
+      "name": "Update user profile",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 2,
+      "errorCodes": [
+        "VALIDATION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M48.A05",
+      "name": "Assign user role",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "CONFLICT",
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M48.A06",
+      "name": "Revoke user role",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M48.A07",
+      "name": "Deactivate user",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED",
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M48.A08",
+      "name": "Reactivate user",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "INVALID_TRANSITION"
+      ],
+      "override": false
+    },
+    {
+      "id": "M48.A09",
+      "name": "List user permissions",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M48.A10",
+      "name": "View user audit activity",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M49.A01",
+      "name": "Create team",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M49.A02",
+      "name": "Get team details",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M49.A03",
+      "name": "List teams",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M49.A04",
+      "name": "Rename team",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M49.A05",
+      "name": "Add team member",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M49.A06",
+      "name": "Remove team member",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 5,
+      "errorCodes": [
+        "GUARD_FAILED"
+      ],
+      "override": false
+    },
+    {
+      "id": "M49.A07",
+      "name": "Assign team manager",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": true
+    },
+    {
+      "id": "M49.A08",
+      "name": "Set team assignment strategy",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 3,
+      "errorCodes": [
+        "CONFLICT"
+      ],
+      "override": false
+    },
+    {
+      "id": "M49.A09",
+      "name": "Get team workload",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M49.A10",
+      "name": "Archive team",
+      "risk": "destructive",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A01",
+      "name": "Create saved report",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A02",
+      "name": "Get report definition",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A03",
+      "name": "List saved reports",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A04",
+      "name": "Update report filters",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A05",
+      "name": "Set report date range",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A06",
+      "name": "Set report grouping",
+      "risk": "write",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A07",
+      "name": "Run report",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A08",
+      "name": "Compare report periods",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A09",
+      "name": "Export report results",
+      "risk": "read",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    },
+    {
+      "id": "M50.A10",
+      "name": "Schedule report delivery",
+      "risk": "external",
+      "outcome": "success",
+      "attempts": 1,
+      "errorCodes": [],
+      "override": false
+    }
+  ]
+}

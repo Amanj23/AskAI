@@ -1,0 +1,151 @@
+import MiniSearch from 'minisearch';
+import type { ActionDef, ActionId } from '../types.ts';
+import { buildCards } from './cards.ts';
+import { createTransformersEmbedder } from './embedder.ts';
+import type { CreateRetrieverOptions, Embedder, Retrieved, RetrieveOptions, Retriever, RetrieverConfig, Timings } from './types.ts';
+import { buildVectorIndex, defaultCacheDir, maxSimilarity, vectorTexts, type VectorIndex } from './vectors.ts';
+
+export const DEFAULT_CONFIG: RetrieverConfig = {
+  boosts: { name: 3, synonyms: 2, paraphrases: 1.5, description: 1, module: 1, useWhen: 0.5, inputs: 0.5 },
+  fuzzy: 0.2,
+  prefix: true,
+  rrfK: 60,
+  fusionDepth: 100,
+  moduleBoost: 1.5,
+  entityBoost: 1.3,
+  defaultK: 20,
+  maxPerModule: 6,
+  overlapPerAction: 2,
+  overlapIgnore: ['search', 'get', 'create'],
+  overlapCapFraction: 0.5,
+  needsCap: 6,
+  cacheDir: null, // resolved below
+};
+
+const byScoreThenId = (a: [ActionId, number], b: [ActionId, number]): number => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+
+export async function createRetriever(opts: CreateRetrieverOptions): Promise<Retriever> {
+  const cfg: RetrieverConfig = {
+    ...DEFAULT_CONFIG,
+    cacheDir: defaultCacheDir(),
+    ...opts.config,
+    boosts: { ...DEFAULT_CONFIG.boosts, ...opts.config?.boosts },
+  };
+  const { registry } = opts;
+  const actions = registry.actions();
+  const defs = new Map<ActionId, ActionDef>(actions.map((a) => [a.id, a]));
+  const paraphrases = opts.paraphrases ?? {};
+
+  const cards = buildCards(registry, paraphrases);
+  const ms = new MiniSearch({
+    idField: 'id',
+    fields: ['name', 'synonyms', 'paraphrases', 'description', 'module', 'useWhen', 'inputs'],
+    searchOptions: { boost: cfg.boosts, fuzzy: cfg.fuzzy, prefix: cfg.prefix, combineWith: 'OR' },
+  });
+  ms.addAll(cards);
+
+  const embedder: Embedder | null = opts.embedder === undefined ? createTransformersEmbedder() : opts.embedder;
+  let index: VectorIndex | undefined;
+  if (embedder) {
+    index = (await buildVectorIndex(vectorTexts(actions, paraphrases), embedder, cfg.cacheDir)).index;
+  }
+
+  let last: Timings = { bm25: 0, embed: 0, fuse: 0 };
+  const retriever: Retriever = {
+    get lastTimings(): Timings { return last; },
+    async retrieve(query: string, o: RetrieveOptions = {}): Promise<Retrieved[]> {
+      const k = o.k ?? cfg.defaultK;
+      const timings: Timings = { bm25: 0, embed: 0, fuse: 0 };
+
+      let t = performance.now();
+      const bm = ms.search(query, {}).map((r): [ActionId, number] => [r.id as ActionId, r.score]).sort(byScoreThenId).slice(0, cfg.fusionDepth);
+      timings.bm25 = performance.now() - t;
+
+      let emb: [ActionId, number][] = [];
+      if (embedder && index) {
+        t = performance.now();
+        const [qv] = await embedder.embed([(embedder.queryPrefix ?? '') + query]);
+        if (qv) emb = [...maxSimilarity(index, qv)].sort(byScoreThenId).slice(0, cfg.fusionDepth);
+        timings.embed = performance.now() - t;
+      }
+
+      t = performance.now();
+      const bmRank = new Map(bm.map(([id], i) => [id, i + 1]));
+      const embRank = new Map(emb.map(([id], i) => [id, i + 1]));
+      const fused = new Map<ActionId, number>();
+      for (const r of [bmRank, embRank]) for (const [id, rank] of r) fused.set(id, (fused.get(id) ?? 0) + 1 / (cfg.rrfK + rank));
+
+      const mh = new Set(o.moduleHints ?? []);
+      const eh = new Set(o.entityHints ?? []);
+      for (const [id, s] of fused) {
+        const d = defs.get(id);
+        if (!d) continue;
+        let m = 1;
+        if (mh.has(d.moduleId)) m *= cfg.moduleBoost;
+        if (eh.has(d.entity)) m *= cfg.entityBoost;
+        fused.set(id, s * m);
+      }
+      const ranked = [...fused].filter(([id]) => defs.has(id)).sort(byScoreThenId);
+
+      const out: Retrieved[] = [];
+      const chosen = new Set<ActionId>();
+      const perModule = new Map<string, number>();
+      const make = (id: ActionId, reason: Retrieved['reason']): Retrieved => {
+        const r: Retrieved = { id, score: fused.get(id) ?? 0, reason };
+        const b = bmRank.get(id);
+        const e = embRank.get(id);
+        if (b !== undefined) r.bm25Rank = b;
+        if (e !== undefined) r.embRank = e;
+        return r;
+      };
+      for (const [id] of ranked) {
+        if (out.length >= k) break;
+        const mod = defs.get(id)!.moduleId;
+        const n = perModule.get(mod) ?? 0;
+        if (n >= cfg.maxPerModule) continue;
+        perModule.set(mod, n + 1);
+        chosen.add(id);
+        out.push(make(id, 'ranked'));
+      }
+
+      // Overlap expansion: look-alikes from the same overlap group, best fused score first.
+      const ignore = new Set(cfg.overlapIgnore);
+      const overlapCap = Math.floor(k * cfg.overlapCapFraction);
+      let overlapAdded = 0;
+      const selected = out.slice();
+      for (const sel of selected) {
+        const g = defs.get(sel.id)!.overlapGroup;
+        if (!g || ignore.has(g)) continue;
+        const mates = actions
+          .filter((a) => a.overlapGroup === g && !chosen.has(a.id))
+          .map((a): [ActionId, number] => [a.id, fused.get(a.id) ?? 0])
+          .sort(byScoreThenId);
+        let added = 0;
+        for (const [id] of mates) {
+          if (added >= cfg.overlapPerAction || overlapAdded >= overlapCap) break;
+          chosen.add(id);
+          out.push(make(id, 'overlap'));
+          added++;
+          overlapAdded++;
+        }
+        if (overlapAdded >= overlapCap) break;
+      }
+
+      // Needs expansion: lookups the selected actions usually depend on.
+      let needsAdded = 0;
+      for (const sel of out.slice()) {
+        for (const n of defs.get(sel.id)!.needs ?? []) {
+          if (needsAdded >= cfg.needsCap) break;
+          if (chosen.has(n) || !defs.has(n)) continue;
+          chosen.add(n);
+          out.push(make(n, 'needs'));
+          needsAdded++;
+        }
+      }
+      timings.fuse = performance.now() - t;
+      last = timings;
+      return out;
+    },
+  };
+  return retriever;
+}

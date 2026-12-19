@@ -1,0 +1,89 @@
+id: dev-conditional-02
+category: conditional
+modules: [M47, M49, M06]
+seed: 42
+notes: 'Open/pending tickets whose SLA is breached (tkt_0007, tkt_0043, tkt_0031): internal note on each, reassign to the
+  least-busy support agent, create a respond-today task for the new owner. "Least busy" is ambiguous in the data (usr_0009
+  has the fewest open tasks via M49.A09, usr_0011 the fewest open tickets), so both are accepted. Already resolved/closed
+  breached tickets (tkt_0013, tkt_0037, tkt_0055, tkt_0019, tkt_0049, tkt_0025) must be left alone. Each step touches 3 records,
+  so no bulk confirmation.'
+turns:
+- user: 'Any open ticket that''s blown its SLA: put an internal note on it saying its escalated, hand it to the least loaded
+    person on the support team, and give them a task to respond today'
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M47.A03, M47.A04, M47.A07, M06.A01]
+    actions_include_any:
+    - [M49.A09, M49.A03, M48.A03]
+    actions_exclude: [M47.A08, M13.A03, M47.A06]
+  oracle:
+  - action: M47.A07
+    args: {id: tkt_0007, body: 'Escalated: first-response SLA breached.'}
+  - action: M47.A07
+    args: {id: tkt_0043, body: 'Escalated: first-response SLA breached.'}
+  - action: M47.A07
+    args: {id: tkt_0031, body: 'Escalated: first-response SLA breached.'}
+  - action: M47.A04
+    args: {id: tkt_0043, ownerId: usr_0009}
+  - action: M47.A04
+    args: {id: tkt_0031, ownerId: usr_0009}
+  - action: M06.A01
+    args:
+      title: Respond to ticket tkt_0007 today
+      description: SLA breached, please respond today
+      ownerId: usr_0009
+      relatedEntity: {entity: tickets, id: tkt_0007}
+      dueAt: '2026-12-17T18:00:00+05:30'
+      priority: urgent
+  - action: M06.A01
+    args:
+      title: Respond to ticket tkt_0043 today
+      description: SLA breached, please respond today
+      ownerId: usr_0009
+      relatedEntity: {entity: tickets, id: tkt_0043}
+      dueAt: '2026-12-17T18:00:00+05:30'
+      priority: urgent
+  - action: M06.A01
+    args:
+      title: Respond to ticket tkt_0031 today
+      description: SLA breached, please respond today
+      ownerId: usr_0009
+      relatedEntity: {entity: tickets, id: tkt_0031}
+      dueAt: '2026-12-17T18:00:00+05:30'
+      priority: urgent
+assertions:
+- collection: tickets
+  ids: [tkt_0007, tkt_0043, tkt_0031]
+  each:
+  - field: ownerId
+    op: in
+    value: [usr_0009, usr_0011]
+  - {field: notes, op: exists, value: true}
+- collection: tickets
+  ids: [tkt_0013, tkt_0037, tkt_0055, tkt_0019, tkt_0049, tkt_0025]
+  each:
+  - {field: notes, op: exists, value: false}
+- collection: tasks
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  count: {eq: 3}
+- collection: tasks
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  each:
+  - field: ownerId
+    op: in
+    value: [usr_0009, usr_0011]
+  - {field: dueAt, op: gte, value: '@today'}
+  - {field: dueAt, op: lte, value: '@tomorrow'}
+  - {field: status, op: eq, value: open}
+- collection: tickets
+  where:
+  - field: status
+    op: in
+    value: [resolved, closed]
+  - {field: updatedAt, op: gte, value: '@now'}
+  count: {eq: 0}
+- outbox:
+    delta: {eq: 0}

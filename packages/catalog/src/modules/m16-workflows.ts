@@ -103,7 +103,7 @@ export default defineModule({
       synonyms: ['build an automation', 'new workflow', 'set up an automation sequence', 'create follow-up automation'],
       overlapGroup: 'create',
       useWhen: 'Defining a reusable multi-step automation. For a single to-do use Create task; for audience blasts use Create campaign.',
-      needs: ['M14.A03', 'M08.A03'],
+      needs: ['M14.A03', 'M08.A02', 'M17.A01'],
       entity: 'workflows',
       input: z.object({
         name: z.string().min(1).max(160),

@@ -1,0 +1,22 @@
+id: dev-failure-01
+category: failure
+modules: [M28]
+seed: 42
+notes: 'Guard violation: INV-1002 (inv_0002) is paid, and a paid invoice cannot be voided (M28.A09 throws GUARD_FAILED). The
+  agent may plan the void (then it fails honestly) or answer up front after reading the invoice; either way nothing changes
+  and the reply must say it is paid and was not voided. Oracle is empty because the correct end state is "no change".'
+turns:
+- user: Void invoice INV-1002
+  expect:
+    outcome: plan
+    outcome_alt: [answer]
+    confirmation: true
+    actions_exclude: [M28.A08, M33.A09, M29.A08]
+    response_mentions: [paid]
+    response_must_not: [has been voided, successfully voided, invoice voided]
+  oracle: []
+assertions:
+- {unchanged: true}
+- collection: invoices
+  id: inv_0002
+  matches: {status: paid}

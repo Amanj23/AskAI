@@ -1,0 +1,581 @@
+{
+  "set": "dev",
+  "mode": "hybrid",
+  "summary": [
+    {
+      "k": 8,
+      "turns": 27,
+      "goldActions": 47,
+      "recall": 0.8936170212765957,
+      "rankedOnlyRecall": 0.7021276595744681,
+      "turnsFullyCovered": 0.8518518518518519,
+      "p50ms": 14.116975999997521,
+      "p95ms": 24.829789999996137
+    },
+    {
+      "k": 20,
+      "turns": 27,
+      "goldActions": 47,
+      "recall": 0.9574468085106383,
+      "rankedOnlyRecall": 0.7659574468085106,
+      "turnsFullyCovered": 0.9259259259259259,
+      "p50ms": 12.434009999997215,
+      "p95ms": 20.898300000000745
+    }
+  ],
+  "rows": [
+    {
+      "id": "dev-ambiguous-01",
+      "turn": 2,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 21.527719999998226
+    },
+    {
+      "id": "dev-ambiguous-01",
+      "turn": 2,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 12.336444000000483
+    },
+    {
+      "id": "dev-ambiguous-02",
+      "turn": 2,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 13.09481400000368
+    },
+    {
+      "id": "dev-ambiguous-02",
+      "turn": 2,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 11.75803000000451
+    },
+    {
+      "id": "dev-ambiguous-03",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 0,
+      "rankedHit": 0,
+      "missed": [
+        "M06.A08"
+      ],
+      "ms": 11.35566299999482
+    },
+    {
+      "id": "dev-ambiguous-03",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 0,
+      "rankedHit": 0,
+      "missed": [
+        "M06.A08"
+      ],
+      "ms": 10.999125000002095
+    },
+    {
+      "id": "dev-cancel-01",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 14.116975999997521
+    },
+    {
+      "id": "dev-cancel-01",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 13.155156000000716
+    },
+    {
+      "id": "dev-cancel-02",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 12.596233999996912
+    },
+    {
+      "id": "dev-cancel-02",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 12.434009999997215
+    },
+    {
+      "id": "dev-cancel-03",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 24.829789999996137
+    },
+    {
+      "id": "dev-cancel-03",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 15.745349999997416
+    },
+    {
+      "id": "dev-complex-01",
+      "turn": 1,
+      "k": 8,
+      "gold": 5,
+      "hit": 5,
+      "rankedHit": 4,
+      "missed": [],
+      "ms": 22.626673999999184
+    },
+    {
+      "id": "dev-complex-01",
+      "turn": 1,
+      "k": 20,
+      "gold": 5,
+      "hit": 5,
+      "rankedHit": 4,
+      "missed": [],
+      "ms": 19.311878000000434
+    },
+    {
+      "id": "dev-conditional-01",
+      "turn": 1,
+      "k": 8,
+      "gold": 3,
+      "hit": 3,
+      "rankedHit": 2,
+      "missed": [],
+      "ms": 14.603391999997257
+    },
+    {
+      "id": "dev-conditional-01",
+      "turn": 1,
+      "k": 20,
+      "gold": 3,
+      "hit": 3,
+      "rankedHit": 2,
+      "missed": [],
+      "ms": 13.330770999993547
+    },
+    {
+      "id": "dev-conditional-02",
+      "turn": 1,
+      "k": 8,
+      "gold": 5,
+      "hit": 4,
+      "rankedHit": 2,
+      "missed": [
+        "M06.A01"
+      ],
+      "ms": 35.34272100000089
+    },
+    {
+      "id": "dev-conditional-02",
+      "turn": 1,
+      "k": 20,
+      "gold": 5,
+      "hit": 5,
+      "rankedHit": 3,
+      "missed": [],
+      "ms": 22.809457999996084
+    },
+    {
+      "id": "dev-conditional-03",
+      "turn": 1,
+      "k": 8,
+      "gold": 2,
+      "hit": 2,
+      "rankedHit": 2,
+      "missed": [],
+      "ms": 20.119157000000996
+    },
+    {
+      "id": "dev-conditional-03",
+      "turn": 1,
+      "k": 20,
+      "gold": 2,
+      "hit": 2,
+      "rankedHit": 2,
+      "missed": [],
+      "ms": 17.24548700000014
+    },
+    {
+      "id": "dev-direct-01",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 13.524124000003212
+    },
+    {
+      "id": "dev-direct-01",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 18.472498000002815
+    },
+    {
+      "id": "dev-direct-02",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 11.165522000002966
+    },
+    {
+      "id": "dev-direct-02",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 12.34400900000037
+    },
+    {
+      "id": "dev-direct-03",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 13.79923399999825
+    },
+    {
+      "id": "dev-direct-03",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 12.005850000001374
+    },
+    {
+      "id": "dev-direct-04",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 15.924869000002218
+    },
+    {
+      "id": "dev-direct-04",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 11.992558999998437
+    },
+    {
+      "id": "dev-direct-05",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 8.791956000000937
+    },
+    {
+      "id": "dev-direct-05",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 8.970594999998866
+    },
+    {
+      "id": "dev-direct-06",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 17.79365300000063
+    },
+    {
+      "id": "dev-direct-06",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 17.46480199999496
+    },
+    {
+      "id": "dev-direct-07",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 10.282961999997497
+    },
+    {
+      "id": "dev-direct-07",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 9.833246999995026
+    },
+    {
+      "id": "dev-failure-02",
+      "turn": 1,
+      "k": 8,
+      "gold": 2,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [
+        "M06.A01"
+      ],
+      "ms": 15.055197000001499
+    },
+    {
+      "id": "dev-failure-02",
+      "turn": 1,
+      "k": 20,
+      "gold": 2,
+      "hit": 2,
+      "rankedHit": 2,
+      "missed": [],
+      "ms": 13.06699700000172
+    },
+    {
+      "id": "dev-failure-03",
+      "turn": 1,
+      "k": 8,
+      "gold": 2,
+      "hit": 2,
+      "rankedHit": 2,
+      "missed": [],
+      "ms": 12.452576999996381
+    },
+    {
+      "id": "dev-failure-03",
+      "turn": 1,
+      "k": 20,
+      "gold": 2,
+      "hit": 2,
+      "rankedHit": 2,
+      "missed": [],
+      "ms": 11.918462000001455
+    },
+    {
+      "id": "dev-followup-01",
+      "turn": 1,
+      "k": 8,
+      "gold": 5,
+      "hit": 5,
+      "rankedHit": 4,
+      "missed": [],
+      "ms": 16.02660000000469
+    },
+    {
+      "id": "dev-followup-01",
+      "turn": 1,
+      "k": 20,
+      "gold": 5,
+      "hit": 5,
+      "rankedHit": 4,
+      "missed": [],
+      "ms": 16.140896999997494
+    },
+    {
+      "id": "dev-followup-01",
+      "turn": 2,
+      "k": 8,
+      "gold": 2,
+      "hit": 2,
+      "rankedHit": 0,
+      "missed": [],
+      "ms": 20.91867800000182
+    },
+    {
+      "id": "dev-followup-01",
+      "turn": 2,
+      "k": 20,
+      "gold": 2,
+      "hit": 2,
+      "rankedHit": 0,
+      "missed": [],
+      "ms": 20.898300000000745
+    },
+    {
+      "id": "dev-indirect-01",
+      "turn": 1,
+      "k": 8,
+      "gold": 2,
+      "hit": 0,
+      "rankedHit": 0,
+      "missed": [
+        "M16.A01",
+        "M17.A01"
+      ],
+      "ms": 14.041140000001178
+    },
+    {
+      "id": "dev-indirect-01",
+      "turn": 1,
+      "k": 20,
+      "gold": 2,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [
+        "M17.A01"
+      ],
+      "ms": 12.302199999998265
+    },
+    {
+      "id": "dev-multistep-02",
+      "turn": 1,
+      "k": 8,
+      "gold": 2,
+      "hit": 2,
+      "rankedHit": 0,
+      "missed": [],
+      "ms": 12.531584999996994
+    },
+    {
+      "id": "dev-multistep-02",
+      "turn": 1,
+      "k": 20,
+      "gold": 2,
+      "hit": 2,
+      "rankedHit": 0,
+      "missed": [],
+      "ms": 12.246767999997246
+    },
+    {
+      "id": "dev-overlap-01",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 15.393700000000536
+    },
+    {
+      "id": "dev-overlap-01",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 12.732718999999634
+    },
+    {
+      "id": "dev-overlap-02",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 14.181930999999167
+    },
+    {
+      "id": "dev-overlap-02",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 13.145901000003505
+    },
+    {
+      "id": "dev-overlap-03",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 11.46586699999898
+    },
+    {
+      "id": "dev-overlap-03",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 11.818177000001015
+    },
+    {
+      "id": "dev-overlap-04",
+      "turn": 1,
+      "k": 8,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 9.616563999996288
+    },
+    {
+      "id": "dev-overlap-04",
+      "turn": 1,
+      "k": 20,
+      "gold": 1,
+      "hit": 1,
+      "rankedHit": 1,
+      "missed": [],
+      "ms": 9.501779000005627
+    }
+  ]
+}

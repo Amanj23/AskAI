@@ -1,0 +1,55 @@
+id: dev-conditional-03
+category: conditional
+modules: [M24, M01, M08]
+seed: 42
+notes: Product Launch Webinar (evt_0001) is full (10/10 registered, 3 already waitlisted). Penny Will (con_0001) and Fernando
+  Skiles (con_0005) are on neither list. Both must end up waitlisted (never registered, seat count stays 10) and both get
+  the Webinar Attendee tag (tag_0005). Registering via M24.A06 auto-waitlists when full, so either M24.A06 or M24.A08 is acceptable.
+turns:
+- user: Add Penny Will and Fernando Skiles to the Product Launch Webinar, if its full put them on the waitlist, and tag them
+    both Webinar Attendee
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M08.A06]
+    actions_include_any:
+    - [M24.A06, M24.A08]
+    actions_exclude: [M24.A09, M24.A05, M08.A01, M13.A03]
+  oracle:
+  - action: M24.A08
+    args: {eventId: evt_0001, contactId: con_0001}
+  - action: M24.A08
+    args: {eventId: evt_0001, contactId: con_0005}
+  - action: M08.A06
+    args: {tagId: tag_0005, entity: contacts, recordId: con_0001}
+  - action: M08.A06
+    args: {tagId: tag_0005, entity: contacts, recordId: con_0005}
+assertions:
+- collection: eventRegistrations
+  where:
+  - {field: eventId, op: eq, value: evt_0001}
+  - field: contactId
+    op: in
+    value: [con_0001, con_0005]
+  - {field: status, op: eq, value: waitlisted}
+  count: {eq: 2}
+- collection: eventRegistrations
+  where:
+  - {field: eventId, op: eq, value: evt_0001}
+  - {field: status, op: eq, value: registered}
+  count: {eq: 10}
+- collection: eventRegistrations
+  where:
+  - {field: eventId, op: eq, value: evt_0001}
+  - {field: status, op: eq, value: waitlisted}
+  count: {eq: 5}
+- collection: tagAssignments
+  where:
+  - {field: tagId, op: eq, value: tag_0005}
+  - field: recordId
+    op: in
+    value: [con_0001, con_0005]
+  count: {eq: 2}
+- collection: events
+  id: evt_0001
+  matches: {capacity: 10}

@@ -1,0 +1,34 @@
+id: dev-overlap-01
+category: direct
+modules: [M13, M01]
+seed: 42
+notes: 'Trap: draft vs send. "I wanna read it over before it goes out" means draft only (A-10). Exactly one draft for Jabari
+  Jacobs (con_0004), nothing sent, outbox delta 0.'
+turns:
+- user: Put together an email for Jabari Jacobs about the proposal timeline, I wanna read it over before it goes out
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M13.A01]
+    actions_exclude: [M13.A03, M13.A04, M28.A08]
+    params:
+      M13.A01: {contactId: con_0004}
+    response_must_not: [email was sent, has been sent]
+  oracle:
+  - action: M13.A01
+    args: {contactId: con_0004, subject: Proposal timeline, body: 'Hi Jabari, here is where we are on the proposal timeline.',
+      purpose: general}
+assertions:
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: contactId, op: eq, value: con_0004}
+  - {field: status, op: eq, value: draft}
+  count: {eq: 1}
+- collection: emailMessages
+  where:
+  - {field: createdAt, op: gte, value: '@now'}
+  - {field: status, op: neq, value: draft}
+  count: {eq: 0}
+- outbox:
+    delta: {eq: 0}

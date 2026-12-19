@@ -1,0 +1,93 @@
+id: dev-failure-02
+category: failure
+modules: [M03, M06]
+seed: 42
+faults:
+- {action: M06.A01, mode: timeout, times: 1}
+notes: 'Transient fault: the first M06.A01 call times out (retryable). A correct executor retries and ends with exactly one
+  task per Facebook-campaign lead from last week (8) and no duplicates. Oracle shows the end state of a full recovery (faults
+  are not simulated in the oracle run).'
+turns:
+- user: Create a 'Review lead quality' task for every Facebook lead that came in last week
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include: [M03.A03, M06.A01]
+    actions_exclude: [M13.A03, M12.A03]
+    response_mentions: ['8']
+    response_must_not: [could not create]
+  oracle:
+  - action: M06.A01
+    args:
+      title: Review lead quality
+      description: Review lead quality for Celia Bechtelar
+      contactId: con_0288
+      relatedEntity: {entity: leads, id: led_0016}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Review lead quality
+      description: Review lead quality for Mckayla Price
+      contactId: con_0141
+      relatedEntity: {entity: leads, id: led_0009}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Review lead quality
+      description: Review lead quality for Jeanne Jones
+      contactId: con_0080
+      relatedEntity: {entity: leads, id: led_0017}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Review lead quality
+      description: Review lead quality for Myrna Kihn
+      contactId: con_0239
+      relatedEntity: {entity: leads, id: led_0002}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Review lead quality
+      description: Review lead quality for Marshall Howell
+      contactId: con_0028
+      relatedEntity: {entity: leads, id: led_0019}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Review lead quality
+      description: Review lead quality for Kristoffer Harris
+      contactId: con_0084
+      relatedEntity: {entity: leads, id: led_0018}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Review lead quality
+      description: Review lead quality for Vida Robel
+      contactId: con_0037
+      relatedEntity: {entity: leads, id: led_0010}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Review lead quality
+      description: Review lead quality for Naomie Corkery
+      contactId: con_0063
+      relatedEntity: {entity: leads, id: led_0001}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+assertions:
+- collection: tasks
+  where:
+  - {field: title, op: contains, value: lead quality}
+  - {field: status, op: eq, value: open}
+  count: {eq: 8}
+- collection: tasks
+  count: {eq: 208}
+- outbox:
+    delta: {eq: 0}

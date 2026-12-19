@@ -1,0 +1,21 @@
+id: dev-direct-07
+category: direct
+modules: [M50]
+seed: 42
+notes: 'Run the saved "Leads by Source" report (rpt_0001). Read-only: the answer must report the real total (33) and the largest
+  group (facebook_ads 10) from the handler result. Store must be unchanged.'
+turns:
+- user: Run the Leads by Source report for me
+  expect:
+    outcome: answer
+    confirmation: false
+    actions_include: [M50.A07]
+    actions_exclude: [M50.A01, M50.A04, M50.A10]
+    params:
+      M50.A07: {id: rpt_0001}
+    response_mentions: ['33', facebook]
+  oracle:
+  - action: M50.A07
+    args: {id: rpt_0001}
+assertions:
+- {unchanged: true}

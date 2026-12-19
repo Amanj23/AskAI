@@ -1,0 +1,19 @@
+id: dev-cancel-01
+category: multi_step
+modules: [M06, M48]
+seed: 42
+notes: 'A-04 cancel path: bulk destructive write (5 overdue open tasks of Loren Bogisich, usr_0010 > 3) and the user answers
+  no. Plan and confirmation card are shown, nothing executes, store hash equals seed.'
+turns:
+- user: Cancl all of Loren Bogisich's overdue tasks
+  expect:
+    outcome: plan
+    confirmation: true
+    confirm: 'no'
+    actions_include: [M06.A10]
+    actions_exclude: [M06.A05]
+  oracle: []
+assertions:
+- {unchanged: true}
+- outbox:
+    delta: {eq: 0}

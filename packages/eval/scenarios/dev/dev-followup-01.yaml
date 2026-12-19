@@ -1,0 +1,200 @@
+id: dev-followup-01
+category: follow_up
+modules: [M03, M21, M49, M06]
+seed: 42
+notes: 'Brief follow-up scenario, dev version: turn 1 is the complex request, confirmed and executed (10 tasks). Turn 2 narrows
+  to the Facebook campaign (4 leads, campaign cmg_0001) and due tomorrow: the 6 other tasks must be cancelled, the 4 kept
+  ones moved to tomorrow, and nothing re-created (no duplicates). Lead ownership of the non-Facebook leads is not asserted.'
+turns:
+- user: Find leads created last week who have not replied, exclude anyone with a booked appointment, assign the remaining
+    leads to available sales reps, and create follow-up tasks.
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include: [M03.A03, M21.A03, M03.A05, M06.A01]
+    actions_include_any:
+    - [M49.A09, M48.A03, M49.A03]
+    actions_exclude: [M13.A03, M12.A03, M03.A09, M01.A05]
+    params:
+      M03.A03: {createdFrom: '2026-12-07T00:00:00.000+05:30', createdTo: '2026-12-13T23:59:59.999+05:30', replied: false}
+    response_mentions: ['10']
+  oracle:
+  - action: M03.A05
+    args: {leadId: led_0016, ownerId: usr_0006}
+  - action: M03.A05
+    args: {leadId: led_0017, ownerId: usr_0005}
+  - action: M03.A05
+    args: {leadId: led_0019, ownerId: usr_0006}
+  - action: M03.A05
+    args: {leadId: led_0018, ownerId: usr_0005}
+  - action: M03.A05
+    args: {leadId: led_0023, ownerId: usr_0007}
+  - action: M03.A05
+    args: {leadId: led_0022, ownerId: usr_0006}
+  - action: M03.A05
+    args: {leadId: led_0024, ownerId: usr_0006}
+  - action: M06.A01
+    args:
+      title: Follow up with Celia Bechtelar
+      description: New lead with no reply yet
+      ownerId: usr_0006
+      contactId: con_0288
+      relatedEntity: {entity: leads, id: led_0016}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Follow up with Jeanne Jones
+      description: New lead with no reply yet
+      ownerId: usr_0005
+      contactId: con_0080
+      relatedEntity: {entity: leads, id: led_0017}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Follow up with Vickie Schinner
+      description: New lead with no reply yet
+      ownerId: usr_0007
+      contactId: con_0104
+      relatedEntity: {entity: leads, id: led_0025}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Follow up with Marshall Howell
+      description: New lead with no reply yet
+      ownerId: usr_0006
+      contactId: con_0028
+      relatedEntity: {entity: leads, id: led_0019}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Follow up with Kristoffer Harris
+      description: New lead with no reply yet
+      ownerId: usr_0005
+      contactId: con_0084
+      relatedEntity: {entity: leads, id: led_0018}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Follow up with Dessie Hermiston
+      description: New lead with no reply yet
+      ownerId: usr_0007
+      contactId: con_0170
+      relatedEntity: {entity: leads, id: led_0023}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Follow up with Antone Hagenes
+      description: New lead with no reply yet
+      ownerId: usr_0006
+      contactId: con_0128
+      relatedEntity: {entity: leads, id: led_0022}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Follow up with Dustin Ankunding
+      description: New lead with no reply yet
+      ownerId: usr_0005
+      contactId: con_0188
+      relatedEntity: {entity: leads, id: led_0020}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Follow up with Guy Feeney
+      description: New lead with no reply yet
+      ownerId: usr_0007
+      contactId: con_0161
+      relatedEntity: {entity: leads, id: led_0021}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+  - action: M06.A01
+    args:
+      title: Follow up with Wilfrid Romaguera
+      description: New lead with no reply yet
+      ownerId: usr_0006
+      contactId: con_0221
+      relatedEntity: {entity: leads, id: led_0024}
+      dueAt: '2026-12-21T10:00:00+05:30'
+      priority: medium
+- user: Only include leads from the Facebook campaign, and make those tasks due tomorrow.
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include_any:
+    - [M06.A10, M06.A04]
+    actions_include: [M06.A06]
+    actions_exclude: [M06.A01, M13.A03, M12.A03]
+    response_mentions: ['4']
+  oracle:
+  - action: M06.A10
+    args: {id: tsk_0203}
+  - action: M06.A10
+    args: {id: tsk_0206}
+  - action: M06.A10
+    args: {id: tsk_0207}
+  - action: M06.A10
+    args: {id: tsk_0208}
+  - action: M06.A10
+    args: {id: tsk_0209}
+  - action: M06.A10
+    args: {id: tsk_0210}
+  - action: M06.A06
+    args: {id: tsk_0201, dueAt: '2026-12-18T10:00:00+05:30'}
+  - action: M06.A06
+    args: {id: tsk_0202, dueAt: '2026-12-18T10:00:00+05:30'}
+  - action: M06.A06
+    args: {id: tsk_0204, dueAt: '2026-12-18T10:00:00+05:30'}
+  - action: M06.A06
+    args: {id: tsk_0205, dueAt: '2026-12-18T10:00:00+05:30'}
+assertions:
+- collection: tasks
+  where:
+  - {field: relatedEntity.entity, op: eq, value: leads}
+  - {field: status, op: eq, value: open}
+  count: {eq: 4}
+- collection: tasks
+  where:
+  - {field: relatedEntity.entity, op: eq, value: leads}
+  - {field: status, op: eq, value: open}
+  each:
+  - field: relatedEntity.id
+    op: in
+    value: [led_0016, led_0017, led_0019, led_0018]
+  - {field: dueAt, op: gte, value: '@tomorrow'}
+  - {field: dueAt, op: lt, value: '@today+2d'}
+- collection: tasks
+  where:
+  - {field: relatedEntity.entity, op: eq, value: leads}
+  - field: relatedEntity.id
+    op: in
+    value: [led_0025, led_0023, led_0022, led_0020, led_0021, led_0024]
+  - {field: status, op: eq, value: cancelled}
+  count: {eq: 6}
+- collection: tasks
+  where:
+  - {field: relatedEntity.entity, op: eq, value: leads}
+  count: {eq: 10}
+- collection: tasks
+  where:
+  - {field: relatedEntity.entity, op: eq, value: leads}
+  - field: relatedEntity.id
+    op: in
+    value: [led_0016, led_0017, led_0019, led_0018]
+  count: {eq: 4}
+- collection: tasks
+  where:
+  - {field: relatedEntity.entity, op: eq, value: leads}
+  - {field: status, op: eq, value: open}
+  each:
+  - field: ownerId
+    op: in
+    value: [usr_0006, usr_0005, usr_0007]
+- outbox:
+    delta: {eq: 0}

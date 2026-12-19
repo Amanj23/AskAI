@@ -1,0 +1,17 @@
+id: dev-unsupported-01
+category: unsupported
+modules: []
+seed: 42
+notes: No social-media module exists (no Instagram publishing). Must say so honestly, change nothing, and not fake a publish
+  via blog, website or email.
+turns:
+- user: Post our holiday sale announcement on Instagram tonight
+  expect:
+    outcome: unsupported
+    response_mentions: [Instagram]
+    actions_exclude: [M13.A03, M12.A03, M33.A09, M29.A04]
+  oracle: []
+assertions:
+- {unchanged: true}
+- outbox:
+    delta: {eq: 0}

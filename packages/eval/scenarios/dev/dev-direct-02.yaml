@@ -1,0 +1,27 @@
+id: dev-direct-02
+category: direct
+modules: [M28]
+seed: 42
+notes: Void one issued, unpaid, not-yet-due invoice (INV-1035, no payments). Destructive, so a confirmation card is expected;
+  must use M28.A09 and not delete or credit-note.
+turns:
+- user: Void INV-1035, it was raised against the wrong account.
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include: [M28.A09]
+    actions_exclude: [M28.A08, M13.A03]
+    response_mentions: [INV-1035]
+  oracle:
+  - action: M28.A09
+    args: {id: inv_0035}
+assertions:
+- collection: invoices
+  id: inv_0035
+  matches: {status: void}
+- collection: invoices
+  where:
+  - {field: status, op: eq, value: void}
+  count: {eq: 9}
+- outbox:
+    delta: {eq: 0}

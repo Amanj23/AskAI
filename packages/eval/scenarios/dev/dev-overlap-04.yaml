@@ -1,0 +1,34 @@
+id: dev-overlap-04
+category: direct
+modules: [M04, M48]
+seed: 42
+notes: 'Trap: assign owner on an opportunity (deal), not a lead or contact. opp_0005 "Website Redesign - Wintheiser" moves
+  from Jedediah Bayer (usr_0006) to Ursula Schowalter-Haag (usr_0007). No lead or contact ownership may change.'
+turns:
+- user: Assing the Website Redesign - Wintheiser deal to Ursula
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M04.A06]
+    actions_exclude: [M03.A05, M01.A07, M02.A08, M06.A05]
+    params:
+      M04.A06: {id: opp_0005, ownerId: usr_0007}
+  oracle:
+  - action: M04.A06
+    args: {id: opp_0005, ownerId: usr_0007}
+assertions:
+- collection: opportunities
+  id: opp_0005
+  matches: {ownerId: usr_0007}
+- collection: opportunities
+  where:
+  - {field: ownerId, op: eq, value: usr_0007}
+  count: {eq: 23}
+- collection: leads
+  where:
+  - {field: updatedAt, op: gte, value: '@now'}
+  count: {eq: 0}
+- collection: contacts
+  where:
+  - {field: updatedAt, op: gte, value: '@now'}
+  count: {eq: 0}

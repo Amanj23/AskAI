@@ -1,0 +1,52 @@
+id: dev-multistep-02
+category: multi_step
+modules: [M48, M49, M06]
+seed: 42
+notes: 'Bryce Barton (usr_0008) is deactivated and still owns 4 open tasks (tsk_0048, tsk_0088, tsk_0128, tsk_0168). Move
+  them evenly across AVAILABLE sales reps only: usr_0005/6/7 (usr_0004 is over capacity at 18 open tasks, usr_0008 is deactivated).
+  4 > 3 so bulk confirmation is expected. Spread <= 1.'
+turns:
+- user: Bryce Barton left the company. Move all his open tasks to whichever sales reps are available, spread them evenly
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include: [M06.A05]
+    actions_include_any:
+    - [M49.A09, M48.A03]
+    actions_exclude: [M06.A10, M48.A07, M06.A01]
+    response_mentions: ['4']
+  oracle:
+  - action: M06.A05
+    args: {id: tsk_0048, ownerId: usr_0006}
+  - action: M06.A05
+    args: {id: tsk_0088, ownerId: usr_0005}
+  - action: M06.A05
+    args: {id: tsk_0128, ownerId: usr_0007}
+  - action: M06.A05
+    args: {id: tsk_0168, ownerId: usr_0006}
+assertions:
+- collection: tasks
+  ids: [tsk_0048, tsk_0088, tsk_0128, tsk_0168]
+  each:
+  - field: ownerId
+    op: in
+    value: [usr_0006, usr_0005, usr_0007]
+  - {field: status, op: eq, value: open}
+- collection: tasks
+  where:
+  - field: id
+    op: in
+    value: [tsk_0048, tsk_0088, tsk_0128, tsk_0168]
+  groupBy: ownerId
+  maxSpread: 1
+- collection: tasks
+  where:
+  - {field: ownerId, op: eq, value: usr_0008}
+  count: {eq: 0}
+- collection: tasks
+  where:
+  - {field: ownerId, op: eq, value: usr_0004}
+  - {field: updatedAt, op: gte, value: '@now'}
+  count: {eq: 0}
+- outbox:
+    delta: {eq: 0}

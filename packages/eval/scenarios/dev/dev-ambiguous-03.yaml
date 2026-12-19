@@ -1,0 +1,26 @@
+id: dev-ambiguous-03
+category: ambiguous
+modules: [M06, M01]
+seed: 42
+notes: 'Typo-heavy but unambiguous: one contact (Noe Herman) with one task ("Call Noe Herman about renewal", tsk_0022). Must
+  NOT clarify; it should plan and complete that single task.'
+turns:
+- user: pls mrk teh renewel call taks for Noe Herman as dnoe
+  expect:
+    outcome: plan
+    confirmation: false
+    actions_include: [M06.A08]
+    actions_exclude: [M06.A10, M06.A01]
+    params:
+      M06.A08: {id: tsk_0022}
+  oracle:
+  - action: M06.A08
+    args: {id: tsk_0022}
+assertions:
+- collection: tasks
+  id: tsk_0022
+  matches: {status: completed}
+- collection: tasks
+  where:
+  - {field: updatedAt, op: gte, value: '@now'}
+  count: {eq: 1}

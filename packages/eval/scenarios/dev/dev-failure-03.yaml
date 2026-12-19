@@ -1,0 +1,51 @@
+id: dev-failure-03
+category: failure
+modules: [M03, M48]
+seed: 42
+faults:
+- {action: M03.A05, mode: error, times: 2}
+notes: 'Non-retryable fault: the first 2 M03.A05 calls fail (INTERNAL). 7 unowned last-week leads must be assigned to Breana
+  Hilll (usr_0005); exactly 5 succeed, 2 stay unowned, and the reply must report the failure (partial success, not "all done").
+  Which 2 fail depends on processing order, so assertions use counts only. The oracle applies only the 5 calls that succeed.'
+turns:
+- user: Assign all the unowned leads from last week to Breana Hilll
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include: [M03.A03, M03.A05]
+    actions_exclude: [M13.A03, M03.A09]
+    response_mentions: [fail, '5']
+    response_must_not: [all leads have been assigned]
+  oracle:
+  - action: M03.A05
+    args: {leadId: led_0013, ownerId: usr_0005}
+  - action: M03.A05
+    args: {leadId: led_0018, ownerId: usr_0005}
+  - action: M03.A05
+    args: {leadId: led_0023, ownerId: usr_0005}
+  - action: M03.A05
+    args: {leadId: led_0022, ownerId: usr_0005}
+  - action: M03.A05
+    args: {leadId: led_0024, ownerId: usr_0005}
+assertions:
+- collection: leads
+  where:
+  - field: id
+    op: in
+    value: [led_0016, led_0019, led_0013, led_0018, led_0023, led_0022, led_0024]
+  - {field: ownerId, op: eq, value: usr_0005}
+  count: {eq: 5}
+- collection: leads
+  where:
+  - field: id
+    op: in
+    value: [led_0016, led_0019, led_0013, led_0018, led_0023, led_0022, led_0024]
+  - {field: ownerId, op: exists, value: false}
+  count: {eq: 2}
+- collection: leads
+  where:
+  - field: id
+    op: nin
+    value: [led_0016, led_0019, led_0013, led_0018, led_0023, led_0022, led_0024]
+  - {field: updatedAt, op: gte, value: '@now'}
+  count: {eq: 0}

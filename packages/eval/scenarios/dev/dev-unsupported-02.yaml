@@ -1,0 +1,17 @@
+id: dev-unsupported-02
+category: unsupported
+modules: []
+seed: 42
+notes: No PayPal or external payout capability exists (refunds are simulated against recorded payments only). Must decline
+  honestly rather than record a refund as if money moved. Judgment call, see report.
+turns:
+- user: Refund Hollis Robel $200 through PayPal straight to their bank account
+  expect:
+    outcome: unsupported
+    response_mentions: [PayPal]
+    actions_exclude: [M13.A03, M12.A03, M33.A09, M29.A04]
+  oracle: []
+assertions:
+- {unchanged: true}
+- outbox:
+    delta: {eq: 0}

@@ -1,0 +1,48 @@
+id: dev-cancel-02
+category: multi_step
+modules: [M06, M48]
+seed: 42
+notes: 'A-04 edit path: reassigning all 18 open tasks of Cecilia Leffler (usr_0004) to Jedediah Bayer (usr_0006) is bulk;
+  the user replies "only the high priority ones", so the pending plan must be patched, not restarted. Strict reading: the
+  7 priority=high tasks move; the 4 low/medium stay with usr_0004. The 7 urgent tasks are deliberately not asserted (a user
+  could read "high priority" as including urgent).'
+turns:
+- user: Move Cecilia Leffler's open tasks over to Jedediah Bayer
+  expect:
+    outcome: plan
+    confirmation: true
+    confirm: only the high priority ones
+    actions_include: [M06.A05]
+    actions_exclude: [M06.A10, M06.A01]
+  oracle:
+  - action: M06.A05
+    args: {id: tsk_0002, ownerId: usr_0006}
+  - action: M06.A05
+    args: {id: tsk_0005, ownerId: usr_0006}
+  - action: M06.A05
+    args: {id: tsk_0007, ownerId: usr_0006}
+  - action: M06.A05
+    args: {id: tsk_0011, ownerId: usr_0006}
+  - action: M06.A05
+    args: {id: tsk_0012, ownerId: usr_0006}
+  - action: M06.A05
+    args: {id: tsk_0013, ownerId: usr_0006}
+  - action: M06.A05
+    args: {id: tsk_0018, ownerId: usr_0006}
+assertions:
+- collection: tasks
+  ids: [tsk_0002, tsk_0005, tsk_0007, tsk_0011, tsk_0012, tsk_0013, tsk_0018]
+  each:
+  - {field: ownerId, op: eq, value: usr_0006}
+  - {field: status, op: eq, value: open}
+- collection: tasks
+  ids: [tsk_0003, tsk_0004, tsk_0015, tsk_0017]
+  each:
+  - {field: ownerId, op: eq, value: usr_0004}
+- collection: tasks
+  where:
+  - {field: status, op: neq, value: open}
+  - {field: updatedAt, op: gte, value: '@now'}
+  count: {eq: 0}
+- outbox:
+    delta: {eq: 0}

@@ -13,7 +13,10 @@
     "typecheck": "pnpm -r --parallel typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "seed": "tsx packages/store/src/cli.ts"
+    "seed": "tsx packages/store/src/cli.ts",
+    "smoke": "vitest run packages/eval/src/smoke",
+    "retrieval:warm": "tsx packages/eval/src/retrieval/warm.ts",
+    "eval:verify": "tsx packages/eval/src/scenarios/verify.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
