@@ -9,7 +9,7 @@ import { ENTITIES } from '@askai/store';
 import type { EntityKey, EntityTypes, InsertInput, OutboxItem, Store } from '@askai/store';
 import type { Filter } from './filters.ts';
 
-export { eq, inList, gte, lte, contains } from './filters.ts';
+export { eq, inList, gte, lte, contains, derived } from './filters.ts';
 export type { Filter } from './filters.ts';
 
 type Ctx = HandlerContext<Store>;
@@ -161,7 +161,7 @@ export function searchAction<K extends EntityKey, F extends FilterMap>(
           if (!text.includes(q)) return false;
         }
         const r = rec as Record<string, unknown>;
-        return active.every(([name, f]) => f.match(r, (inp as Record<string, unknown>)[name]));
+        return active.every(([name, f]) => f.match(r, (inp as Record<string, unknown>)[name], ctx));
       });
       if (spec.defaultSort) items = [...items].sort(spec.defaultSort);
       return { items: items.slice(inp.offset, inp.offset + inp.limit), total: items.length };
@@ -328,4 +328,37 @@ export function defineModule(def: ModuleDef<Store>): ModuleDef<Store> {
     seen.add(a.id);
   }
   return def;
+}
+
+/* ------------------------------------------------------------------ */
+/* custom                                                              */
+/* ------------------------------------------------------------------ */
+
+export interface CustomSpec<K extends EntityKey, I extends z.ZodType, O extends z.ZodType> extends ActionMeta {
+  entity: K;
+  /** Usually 'custom'; use another kind when the action is a hand-written variant of a factory kind. */
+  kind?: ActionKind;
+  risk: RiskLevel;
+  input: I;
+  output: O;
+  /** Safe to re-run with the same idempotency key. Reads are always idempotent. Default: risk === 'read'. */
+  idempotent?: boolean;
+  handler: (input: z.infer<I>, ctx: Ctx) => Promise<z.infer<O>> | z.infer<O>;
+}
+
+/**
+ * A hand-written action (compute, simulate, derived data, multi-record changes).
+ * Still declarative metadata + typed I/O; the handler must validate business rules and throw ActionError.
+ */
+export function customAction<K extends EntityKey, I extends z.ZodType, O extends z.ZodType>(
+  spec: CustomSpec<K, I, O>,
+): ActionDef<z.infer<I>, z.infer<O>, Store> {
+  return {
+    ...base(spec, spec.entity, spec.kind ?? 'custom', spec.risk),
+    idempotent: spec.idempotent ?? spec.risk === 'read',
+    // TS cannot see that an unconstrained ZodType's output is z.infer of itself.
+    input: spec.input as unknown as z.ZodType<z.infer<I>>,
+    output: spec.output as unknown as z.ZodType<z.infer<O>>,
+    handler: spec.handler,
+  };
 }

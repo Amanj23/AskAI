@@ -8,7 +8,7 @@ import { ActionError, type ActionDef, type HandlerContext } from '@askai/core';
 import { createSeededStore, type Store } from '@askai/store';
 import {
   getAction, searchAction, createAction, patchAction, transitionAction, archiveAction,
-  eq, inList, gte, lte, contains, assertRef, emitExternal, defineModule,
+  eq, inList, gte, lte, contains, derived, customAction, assertRef, emitExternal, defineModule,
 } from './index.ts';
 
 let store: Store;
@@ -306,5 +306,34 @@ describe('defineModule', () => {
     expect(() => defineModule({ id: 'M06', key: 'tasks', name: 'Tasks', description: 'd', entity: 'tasks', actions: acts })).toThrow();
     const foreign = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(mk);
     expect(() => defineModule({ id: 'M07', key: 'notes', name: 'Notes', description: 'd', entity: 'notes', actions: foreign })).toThrow();
+  });
+});
+
+describe('customAction and derived filters (added Day 2)', () => {
+  it('customAction keeps metadata and defaults idempotent to risk === read', async () => {
+    const countOpen = customAction({
+      ...meta('M06.A09', 'Count open tasks'), entity: 'tasks', risk: 'read',
+      input: z.object({ ownerId: z.string() }), output: z.object({ count: z.number() }),
+      handler: (i, c) => ({ count: c.store.c('tasks').count((t) => t.status === 'open' && t.ownerId === i.ownerId) }),
+    });
+    expect(countOpen).toMatchObject({ kind: 'custom', risk: 'read', idempotent: true, moduleId: 'M06' });
+    const out = await run(countOpen, { ownerId: 'usr_0004' });
+    expect(out.count).toBe(store.c('tasks').count((t) => t.status === 'open' && t.ownerId === 'usr_0004'));
+    const w = customAction({ ...meta('M06.A10', 'Do thing'), entity: 'tasks', risk: 'write', input: z.object({}), output: z.object({}), handler: () => ({}) });
+    expect(w.idempotent).toBe(false);
+  });
+
+  it('derived filters receive the handler context (can look at other collections)', async () => {
+    const searchTasks = searchAction({
+      ...meta('M06.A03', 'Search tasks'), entity: 'tasks', textFields: ['title'],
+      filters: {
+        ownerActive: derived(z.boolean(), (rec, value, c) => {
+          const owner = rec.ownerId ? c.store.c('users').get(String(rec.ownerId)) : undefined;
+          return (owner?.status === 'active') === value;
+        }),
+      },
+    });
+    const out = await run(searchTasks, { ownerActive: false, limit: 200 });
+    for (const t of out.items) expect(t.ownerId ? store.c('users').get(t.ownerId)?.status : undefined).not.toBe('active');
   });
 });

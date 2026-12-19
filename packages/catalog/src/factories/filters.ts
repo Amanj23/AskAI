@@ -1,9 +1,25 @@
 import type { z } from 'zod';
+import type { HandlerContext } from '@askai/core';
+import type { Store } from '@askai/store';
 
-/** A search filter: the zod schema of the input value plus a predicate over a record. */
+/**
+ * A search filter: the zod schema of the input value plus a predicate over a record.
+ * `ctx` lets derived filters look at other collections (DECISIONS D-09).
+ */
 export interface Filter<S extends z.ZodType = z.ZodType> {
   schema: S;
-  match(record: Record<string, unknown>, value: z.infer<S>): boolean;
+  match(record: Record<string, unknown>, value: z.infer<S>, ctx: HandlerContext<Store>): boolean;
+}
+
+/**
+ * A filter defined by code rather than a field comparison, e.g. "replied since created".
+ * Use for business definitions (D-09); document the definition in the action description.
+ */
+export function derived<S extends z.ZodType>(
+  schema: S,
+  match: (record: Record<string, unknown>, value: z.infer<S>, ctx: HandlerContext<Store>) => boolean,
+): Filter<S> {
+  return { schema, match };
 }
 
 const ISO_LIKE = /^\d{4}-\d{2}-\d{2}/;
