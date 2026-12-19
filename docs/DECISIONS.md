@@ -83,3 +83,49 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Why:** the 50 modules are independent once the factories exist, so parallel agents finish in a fraction of the time. Agents don't commit (concurrent commits would race) and don't edit the store or core (avoids conflicting edits). They report needed changes instead, and the lead applies them.
 - **Alternatives:** one agent sequentially (slow); 10 agents (more coordination and review load than the 2-CPU workspace and review time justify).
 - **Cost:** the lead's review becomes the bottleneck. A per-agent checklist in the module guide plus the C2.5 smoke test catches most issues.
+
+### D-14 Consent: unsubscribe blocks promotional and general email; transactional email still goes out
+- **Rule:** `M13.A03 Send email`, `M13.A04 Schedule email` and campaign sends are blocked (GUARD_FAILED) when the contact has unsubscribed or turned email off. `M28.A08 Send invoice reminder` (and quote and receipt sends) are **transactional**: they go out to an unsubscribed contact as long as an email address exists. SMS opt-out blocks all SMS.
+- **Why:** this mirrors common practice. Unsubscribe covers promotional mail, while account and billing notices still go out. A customer who unsubscribed from newsletters still expects to hear about an overdue invoice.
+- **Alternatives:**
+  - (a) Unsubscribe blocks everything. This is what Group B's M13 send does, and it's the simplest rule, but it would make "remind overdue customers" silently fail for some customers.
+  - (b) A per-purpose consent matrix on the contact. Most precise, but needs a store change.
+- **Cost:** this is a product and legal judgment call, disclosed in the README. If a reviewer prefers (a), it's a one-line guard in M28.A08.
+
+### D-15 Re-applying the current value returns CONFLICT; the executor decides whether that's fine
+- **Observed:** several actions (e.g. `M03.A05` assigning the owner a lead already has, or publishing something already published) throw CONFLICT when the change is a no-op. Others (mark read/unread, record lesson completion) are idempotent no-ops.
+- **Decision:** handlers stay strict and honest, saying "nothing changed". The **executor** treats CONFLICT as "already in the desired state" (a success, reported as *unchanged*) **only** for steps whose action `kind` is `patch`, `link` or `transition` **and** whose target value equals the current value. Every other CONFLICT (a duplicate email, a duplicate join) stays a failure.
+- **Why:** retries and post-execution follow-ups must not turn into spurious failures, but real conflicts must still surface.
+- **Alternatives:** make every handler idempotent (a larger change across 5 agents' code, and it hides useful signal); treat all CONFLICTs as success (hides real duplicates).
+- **Cost:** a little executor logic (C3.4), with a unit test for each case.
+
+### D-16 Risk-tag review outcomes (500 actions audited by `registry.test.ts`)
+- The audit test enforces the D-12 name rules for all 500 actions (read verbs are `read`; send, publish, launch, invite, execute and "issue invoice" are `external`; archive, delete, void, revoke, deactivate, merge, remove, disqualify, unpublish and retire are `destructive`).
+- Changes made in review:
+  - `M41.A09 Publish lesson` changed from `write` to `external`, because learners see it.
+  - M06 owners must now be **active**, aligned with Group A. Invited users can't own work yet.
+- Accepted judgment calls:
+  - Won/lost deal, pause campaign or workflow, disable trigger, opt-out and unsubscribe, close conversation, approve or reject refund, submit order and record quote acceptance are `write`, because they are reversible or internal.
+  - Schedule SMS/email/post and generate an asset access link are `external`, because they lead to outside visibility.
+  - Export smart list or report is `read`, because it returns content and sends nothing. *Scheduled* report delivery is `external`.
+  - Issue course certificate is `write`, since no delivery is modelled.
+
+### D-17 Store improvements recommended by the module agents are deferred (backlog)
+- **Recommended:**
+  - a physical/digital flag on products
+  - a structured tax region
+  - `taxRatePercent` on invoices
+  - `partially_refunded` payments
+  - an actor on audit entries
+  - typed seeded workflow steps
+  - `archived` on tags and smart lists
+  - message direction on conversations
+  - a scheduler for scheduled sends
+  - a non-null `Collection.update().after` type
+- **Decision:** defer all of them. Each module models these with existing fields, and the behaviour is tested.
+- **Why:** none blocks the brief's requirements, and store changes move the seed hash that every test and eval depends on. Day 2 time goes to retrieval and evals instead.
+- **Alternatives:** apply them now (churns the seed and the tests of 5 groups); apply them selectively (still churns the seed).
+- **Cost:**
+  - Some definitions are approximations, disclosed in the README "Known limitations". Examples: "physical" means `trackInventory`, and scheduled sends never complete because there is no scheduler.
+  - The evals must create their own workflows, because the seeded ones fail validation by design.
+  - Revisit after the benchmark if time allows.

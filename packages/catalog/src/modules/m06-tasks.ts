@@ -45,7 +45,7 @@ export default defineModule({
         }
         if (input.ownerId) {
           const owner = ctx.store.c('users').require(input.ownerId);
-          if (owner.status === 'deactivated') throw new ActionError('GUARD_FAILED', `${owner.name} is deactivated and cannot own tasks`);
+          if (owner.status !== 'active') throw new ActionError('GUARD_FAILED', `${owner.name} is ${owner.status} and cannot own tasks`);
         }
       },
       build: (input) => ({
@@ -120,7 +120,7 @@ export default defineModule({
       guard: (t, i, ctx) => {
         if (t.status !== 'open') throw new ActionError('GUARD_FAILED', `Task ${t.id} is ${t.status}; only open tasks can be reassigned`);
         const u = ctx.store.c('users').require(i.ownerId);
-        if (u.status === 'deactivated') throw new ActionError('GUARD_FAILED', `${u.name} is deactivated`);
+        if (u.status !== 'active') throw new ActionError('GUARD_FAILED', `${u.name} is ${u.status}`);
       },
       apply: (_t, i) => ({ ownerId: i.ownerId }),
     }),
@@ -155,7 +155,7 @@ export default defineModule({
     transitionAction({
       id: 'M06.A09', name: 'Reopen task',
       description: 'Reopen a completed or cancelled task.',
-      synonyms: ['undo complete', 'reactivate task'],
+      synonyms: ['undo complete', 'reactivate task', 'mark task as not done'],
       entity: 'tasks', to: 'open', from: ['completed', 'cancelled'],
       extra: () => ({ completedAt: null }),
     }),
