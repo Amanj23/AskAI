@@ -1,0 +1,3002 @@
+{
+ "M01.A01": [
+  "save Marcus Webb as a new person with his phone 555-0142",
+  "got a business card from a guy at the expo, can you log him",
+  "new person entry",
+  "a customer record for one human"
+ ],
+ "M01.A02": [
+  "pull up the profile for contact 4821",
+  "what do we know about this pesron again?",
+  "contact profile by id",
+  "I've got the contact number already, just show the person's profile"
+ ],
+ "M01.A03": [
+  "find everyone in Austin tagged VIP",
+  "do we have anyone named Priya in the system?",
+  "people by city",
+  "looking for a person"
+ ],
+ "M01.A04": [
+  "change Dana's phone number to the new mobile",
+  "she moved and swtiched emails, fix her record",
+  "edit contact info",
+  "Dana's profile has the wrong city and timezone"
+ ],
+ "M01.A05": [
+  "hide old contact Greg Hall, he left years ago",
+  "clean out a person we never deal with anymore",
+  "archive person",
+  "this person is gone for good but isn't a duplicate, hide them"
+ ],
+ "M01.A06": [
+  "these two Jens Larsons are the same guy, combine them",
+  "we've got double entries for one person",
+  "merge dupe people",
+  "two profiles for the same guy, fold them together"
+ ],
+ "M01.A07": [
+  "make Sam the account rep for Julia Torres",
+  "who handles this person? set it to Ravi",
+  "chnage contact owner",
+  "put Raj in charge of this customer, it's"
+ ],
+ "M01.A08": [
+  "she doesn't want texts, only email from now on",
+  "stop pinging Omar by phone, he hates it",
+  "contact channel perfs",
+  "mark her as okay for email but no cold calls"
+ ],
+ "M01.A09": [
+  "mark Leo as the spouse of Anita in the CRM",
+  "these two people are brothers, link them",
+  "realtionship between people",
+  "record that Anita is Leo's sister"
+ ],
+ "M01.A10": [
+  "show everything that happened with Hannah this year",
+  "full history for one customer, emails calls and all",
+  "contact activity feed",
+  "timeline of every email, call and note for one person"
+ ],
+ "M02.A01": [
+  "add Brightside Plumbing as a new business account",
+  "we signed a new client company, set it up",
+  "new company record",
+  "add the company itself, a firm"
+ ],
+ "M02.A02": [
+  "open company 2207 and show me the details",
+  "what's the story on that company?",
+  "company by id",
+  "company number is in hand, bring up the firm's profile"
+ ],
+ "M02.A03": [
+  "find companies in Denver with more than 50 staff",
+  "which firms do we have in the roofing industry?",
+  "look up accounts",
+  "search for firms"
+ ],
+ "M02.A04": [
+  "update the company website to the new domain",
+  "their address changed, edit the account info",
+  "edit company",
+  "fix the employee count on that business profile"
+ ],
+ "M02.A05": [
+  "shelve Oakline Supply, they closed down",
+  "remove a dead business account from active lists",
+  "archive account",
+  "retire a firm we no longer deal with, no merge needed"
+ ],
+ "M02.A06": [
+  "put Tara on the Northwind Traders account",
+  "she works at that firm now, connect them",
+  "attach person to firm",
+  "connect an existing person to the business they work for"
+ ],
+ "M02.A07": [
+  "Tara quit that firm, detach her from it",
+  "take this pesron off the company, they left",
+  "disconect contact from account",
+  "this person no longer works at that firm, split them apart"
+ ],
+ "M02.A08": [
+  "who looks after Harbor Foods? set it to Mia",
+  "change the rep for this business account",
+  "company owner",
+  "pick who manages the business relationship"
+ ],
+ "M02.A09": [
+  "we've got Acme Bakery twice, merge the dupes",
+  "two reocrds for one firm, combine them",
+  "combine duplicate accounts",
+  "the same business is in the CRM twice, combine the two"
+ ],
+ "M02.A10": [
+  "who works at Pinecrest Dental?",
+  "show people attached to this firm",
+  "staff at a company",
+  "list the people employed at that business"
+ ],
+ "M03.A01": [
+  "log a new enquiry from the website chat as a prospect",
+  "somebody asked about pricing but isn't buying yet",
+  "new prospect",
+  "somebody enquired but isn't a deal yet, add them as a prospect"
+ ],
+ "M03.A02": [
+  "show lead 913",
+  "what's going on with this prospect?",
+  "lead by id",
+  "prospect number in hand, show that enquiry's profile"
+ ],
+ "M03.A03": [
+  "which leads haven't answered my last email?",
+  "prospects from the webinar this month",
+  "prospect list",
+  "find prospects, especially who answered and who ghosted us"
+ ],
+ "M03.A04": [
+  "change the interest level on this lead to high",
+  "fix the phone and notes on that prospect",
+  "edit lead",
+  "adjust a prospect's budget and notes before they become a deal"
+ ],
+ "M03.A05": [
+  "give this lead to Nina",
+  "who owns this prospect? make it Carlos",
+  "lead rep",
+  "route this enquiry to a salesperson"
+ ],
+ "M03.A06": [
+  "this one came from a trade show, mark it",
+  "where did the lead come from? set to referral",
+  "lead origin",
+  "record whether the prospect came from ads or a referral"
+ ],
+ "M03.A07": [
+  "they said budget is 5k and they need it by June",
+  "save what the prospect told us on the call",
+  "store discovery answers",
+  "write down the answers the prospect gave on the qualification call"
+ ],
+ "M03.A08": [
+  "bump this lead's score up, they opened every email",
+  "rate how hot this prospect is",
+  "prospect score",
+  "raise or lower how hot a prospect is, a number out of 100"
+ ],
+ "M03.A09": [
+  "drop this prospect, they're outside our service area",
+  "not a fit, close it out and say why",
+  "reject enquiry",
+  "this enquiry is"
+ ],
+ "M03.A10": [
+  "this prospect is ready, turn it into a deal",
+  "lead said yes, move them into the pipeline",
+  "promote prospect to deal",
+  "the prospect is serious, create the deal from them"
+ ],
+ "M04.A01": [
+  "start tracking a 12k website redesign deal for Bluebird",
+  "new deal, no lead involved, add it",
+  "add a deal",
+  "a deal with no lead behind it, start tracking money directly"
+ ],
+ "M04.A02": [
+  "show deal 332 details",
+  "where does this deal stand?",
+  "deal by id",
+  "deal number in hand, show the sales opportunity"
+ ],
+ "M04.A03": [
+  "list open deals over 10k closing this quarter",
+  "which deals are in negotiation?",
+  "find deals",
+  "search deals"
+ ],
+ "M04.A04": [
+  "the Hartley deal went from 8k to 11k",
+  "chnage what we expect to make on this deal",
+  "deal amount",
+  "the amount we expect from this sale changed"
+ ],
+ "M04.A05": [
+  "push the Hartley deal into proposal sent",
+  "shift this deal to the next stage",
+  "advance deal",
+  "shift the deal from demo to proposal on my board"
+ ],
+ "M04.A06": [
+  "Priya should own the Kestrel deal now",
+  "who's on the hook for this deal? change to Tom",
+  "deal owner",
+  "make someone the salesperson for this sale"
+ ],
+ "M04.A07": [
+  "we expect Hartley to sign by March 15",
+  "set the forcast close date for this deal",
+  "deal exepcted close",
+  "when does this deal expect to sign"
+ ],
+ "M04.A08": [
+  "they signed! close the Kestrel deal as a win",
+  "deal closed, we got it",
+  "deal won",
+  "the sale went through, celebrate and close it as won"
+ ],
+ "M04.A09": [
+  "lost the Hartley deal to a cheaper rival",
+  "the customer went with someone else, close it out",
+  "deal lost",
+  "the sale fell through, close it as lost"
+ ],
+ "M04.A10": [
+  "the client came back, bring that dead deal back to life",
+  "undo a closed deal, it's open again",
+  "re-open deal",
+  "a closed deal needs to be live again"
+ ],
+ "M05.A01": [
+  "set up a new sales pipeline for our partner program",
+  "I need another board for tracking deals",
+  "new deal pipeline",
+  "create a fresh sales board with deal stages"
+ ],
+ "M05.A02": [
+  "show the stages and their ids for the main pipeline",
+  "what stages does the renewals board have?",
+  "pipeline stages",
+  "I know the board, show its columns and their ids"
+ ],
+ "M05.A03": [
+  "what pipelines do we have?",
+  "all deal boards",
+  "pipelines available",
+  "what deal boards exist so I can grab an id"
+ ],
+ "M05.A04": [
+  "call the Enterprise pipeline Key Accounts instead",
+  "give the whole deals board a new name",
+  "pipline rename",
+  "rename the whole sales board"
+ ],
+ "M05.A05": [
+  "we stopped selling retail, retire that pipeline",
+  "put away an old deal board",
+  "shelve pipeline",
+  "a sales board we've abandoned, put it away"
+ ],
+ "M05.A06": [
+  "add a Contract Review step between proposal and won",
+  "I need one more column on my deal board",
+  "new pipeline column",
+  "add one more column to my sales board"
+ ],
+ "M05.A07": [
+  "change the Qualified step name to Discovery Done",
+  "realbel one column on the deal board",
+  "stage label",
+  "rename just one column on the deal board"
+ ],
+ "M05.A08": [
+  "put Negotiation before Proposal in the stage order",
+  "shuffle the deal columns around",
+  "stage order",
+  "put the columns on my deal board in a different order"
+ ],
+ "M05.A09": [
+  "delete the Cold stage, nothing is in it",
+  "get rid of an unsued column on the board",
+  "drop empty stage",
+  "delete an unused column on my deal board"
+ ],
+ "M05.A10": [
+  "set Proposal Sent to 40 percent likely to close",
+  "how likely is a deal at this stage to win? set 60",
+  "stage odds",
+  "how likely a deal in this column is to close"
+ ],
+ "M06.A01": [
+  "add a task to call the supplier on friday",
+  "remind me to send the contract to Elena",
+  "new to-do",
+  "an internal to-do for us"
+ ],
+ "M06.A02": [
+  "open task 774",
+  "what exactly is this to-do about?",
+  "task by id",
+  "task number in hand, show that to-do"
+ ],
+ "M06.A03": [
+  "what tasks are due this week?",
+  "my overdue to-dos",
+  "find to-dos",
+  "find to-dos"
+ ],
+ "M06.A04": [
+  "reword the task to say draft the Q3 proposal",
+  "change what that to-do says",
+  "edit task text",
+  "fix the wording of what that to-do asks me to do"
+ ],
+ "M06.A05": [
+  "hand the invoice follow-up task over to Kim",
+  "whose job is this to-do? make it Ben",
+  "task assignee",
+  "give a to-do to a different teammate"
+ ],
+ "M06.A06": [
+  "move that task's deadline to next Tuesday",
+  "push the due date back a week",
+  "task deadline",
+  "move the deadline on a to-do"
+ ],
+ "M06.A07": [
+  "make the payroll task urgent",
+  "this to-do is low priority",
+  "to-do importance",
+  "mark how important a to-do is"
+ ],
+ "M06.A08": [
+  "finished calling the supplier, tick it off",
+  "that to-do is done",
+  "task done",
+  "tick off a to-do that is finished"
+ ],
+ "M06.A09": [
+  "I ticked that task by mistake, put it back to open",
+  "that to-do isn't actually done yet",
+  "undo task done",
+  "a to-do I closed too early needs to come back"
+ ],
+ "M06.A10": [
+  "scrap that to-do, we don't need to do it anymore",
+  "drop the task about the old vendor",
+  "abandon to-do",
+  "drop a to-do altogether"
+ ],
+ "M07.A01": [
+  "jot down that Maria prefers morning calls",
+  "save a quick comment on this deal",
+  "write memo",
+  "a loose comment on a record, nothing due"
+ ],
+ "M07.A02": [
+  "open note 118",
+  "read that note again",
+  "note by id",
+  "note number in hand, read the comment"
+ ],
+ "M07.A03": [
+  "find the note where I wrote about the discount",
+  "all notes mentioning delivery delays",
+  "look up memos",
+  "find a comment someone wrote"
+ ],
+ "M07.A04": [
+  "fix the typo in my note about the Hartley call",
+  "rerwite what that note says",
+  "edit memo",
+  "edit what a comment says"
+ ],
+ "M07.A05": [
+  "erase that note completely, it was a mistake",
+  "trash the comment about pricing",
+  "remove memo for good",
+  "wipe a comment from existence"
+ ],
+ "M07.A06": [
+  "link my old meeting note to the Kestrel deal",
+  "also put this note on the company page",
+  "tie memo to record",
+  "connect an existing comment to a second record"
+ ],
+ "M07.A07": [
+  "this note doesn't belong on Dana's record, unhook it",
+  "take the note off that deal but keep it",
+  "unilnk memo",
+  "unlink a comment from a record but keep it around"
+ ],
+ "M07.A08": [
+  "keep my pricing note at the top",
+  "pin that comment so everyone sees it first",
+  "stick note",
+  "keep a comment at the top of the list"
+ ],
+ "M07.A09": [
+  "no longer need that note stuck at the top",
+  "unpin the pricing comment",
+  "untsick note",
+  "stop a comment from sticking to the top"
+ ],
+ "M07.A10": [
+  "who edited this note and what did it say before?",
+  "earlier versions of my meeting note",
+  "note edits log",
+  "look back at older wordings of a comment"
+ ],
+ "M08.A01": [
+  "make a label called Webinar Attendees",
+  "I need a new tag for partners",
+  "new label",
+  "make a brand new label"
+ ],
+ "M08.A02": [
+  "what labels do we have?",
+  "show all tags",
+  "tag list",
+  "see all the labels that exist"
+ ],
+ "M08.A03": [
+  "change the tag Hot to Priority",
+  "relabel a tag but keep everyone on it",
+  "tag rename",
+  "rename a label and keep whoever has it"
+ ],
+ "M08.A04": [
+  "make the VIP tag red",
+  "pick a different colour for the partner label",
+  "tag colour",
+  "pick a color for a label"
+ ],
+ "M08.A05": [
+  "delete the tag nobody uses anymore",
+  "tidy up labels that aren't on anything",
+  "prune tag",
+  "delete a label that's on nothing"
+ ],
+ "M08.A06": [
+  "label Hannah's company as Partner",
+  "put the VIP tag on this contact",
+  "stick tag on",
+  "stick an existing label onto a record"
+ ],
+ "M08.A07": [
+  "take the Cold label off Leo",
+  "this deal shouldn't be tagged Churn anymore",
+  "untag",
+  "undo a label on one record"
+ ],
+ "M08.A08": [
+  "who has the Newsletter tag?",
+  "everything tagged Black Friday",
+  "tagged records",
+  "see the records wearing a certain label"
+ ],
+ "M08.A09": [
+  "Hot and Priority are the same thing, combine them",
+  "we have two laebls for one idea",
+  "join tags",
+  "two labels mean the same, collapse them into one"
+ ],
+ "M08.A10": [
+  "tag usage",
+  "how many records carry each label?",
+  "label counts",
+  "count how often each label is used"
+ ],
+ "M09.A01": [
+  "save a filter for customers in Texas who bought twice",
+  "keep this search as a reusable audience",
+  "save audience",
+  "save filter rules as a reusable audience"
+ ],
+ "M09.A02": [
+  "what rules does the Texas buyers list use?",
+  "how is that audience built?",
+  "auidence rules",
+  "read the rules behind a saved audience"
+ ],
+ "M09.A03": [
+  "what saved audiences do we have?",
+  "all my dynamic lists",
+  "audiences available",
+  "see which saved audiences exist"
+ ],
+ "M09.A04": [
+  "call the Texas audience Southwest Buyers",
+  "new name for my saved list",
+  "auidence rename",
+  "give a saved audience a new name, keep its rules"
+ ],
+ "M09.A05": [
+  "change the list to only include people from Dallas",
+  "tweak the filters on my audience",
+  "edit conditions",
+  "edit the conditions behind a saved audience"
+ ],
+ "M09.A06": [
+  "show me who's currently in the VIP audience",
+  "peek at the people on that list",
+  "see members",
+  "look at the people in an audience"
+ ],
+ "M09.A07": [
+  "how many people are in the Texas audience?",
+  "just give me the size of that list",
+  "audience size",
+  "just how many people match this audience"
+ ],
+ "M09.A08": [
+  "download the VIP audience as a spreadsheet",
+  "I want that list as a CSV",
+  "pull list to file",
+  "get the audience as a downloadable spreadsheet"
+ ],
+ "M09.A09": [
+  "make a copy of the Texas audience to tweak",
+  "clone my saved list",
+  "copy audience",
+  "start a new audience from an old one"
+ ],
+ "M09.A10": [
+  "remove the old Black Friday audience",
+  "delete that saved list",
+  "dump audience",
+  "delete a saved audience"
+ ],
+ "M10.A01": [
+  "add a field for shirt size to contacts",
+  "I want to track birthdays on every customer",
+  "new attribute",
+  "define a new extra attribute"
+ ],
+ "M10.A02": [
+  "what type is the shirt size field?",
+  "show how that cutsom field is set up",
+  "field settings",
+  "read how one extra field is set up"
+ ],
+ "M10.A03": [
+  "what extra fields do deals have?",
+  "custom fields for contacts",
+  "available fields",
+  "see which extra fields exist for a record type"
+ ],
+ "M10.A04": [
+  "change the label Shirt Size to T-shirt Size",
+  "realbel that field",
+  "field label",
+  "change the displayed name of an extra field"
+ ],
+ "M10.A05": [
+  "add a hint under the birthday field",
+  "explain what goes in this field",
+  "field helper text",
+  "update the hint text under an extra field"
+ ],
+ "M10.A06": [
+  "make the phone field required and 10 digits",
+  "limit this field to numbers only",
+  "field rules",
+  "add rules for what an extra field accepts"
+ ],
+ "M10.A07": [
+  "add Medium Large to the size dropdown",
+  "one more choice in the picklist",
+  "new pikclist entry",
+  "add one more choice to an extra dropdown"
+ ],
+ "M10.A08": [
+  "stop offering XXL in the size dropdown",
+  "hide an old choice from the picklist",
+  "remove picklist choice",
+  "stop offering a dropdown choice, keep the history"
+ ],
+ "M10.A09": [
+  "set Dana's shirt size to Medium",
+  "fill in the birthday on this record",
+  "field value",
+  "fill in an extra field's value on one record"
+ ],
+ "M10.A10": [
+  "we don't use that field anymore, put it away",
+  "hide the old birthday field",
+  "shelve field",
+  "put away an extra field definition"
+ ],
+ "M11.A01": [
+  "open the chat thread 5521",
+  "pull up that customer conversation",
+  "thread by id",
+  "chat number in hand, bring up that thread itself"
+ ],
+ "M11.A02": [
+  "find chats with Omar from last week",
+  "threads mentioning a refund",
+  "browse threads",
+  "browse customer chat threads by who or when"
+ ],
+ "M11.A03": [
+  "give the Omar chat to Lena",
+  "who's replying to this thread? set it to Joe",
+  "thread owner",
+  "give a chat thread to a colleague"
+ ],
+ "M11.A04": [
+  "I've seen that message, clear the bold",
+  "mark this chat as read",
+  "seen thread",
+  "clear the unread dot on a chat"
+ ],
+ "M11.A05": [
+  "I'll deal with this chat later, flag it as new again",
+  "mark this thread unread",
+  "unseen chat",
+  "bring back the unread dot on a chat"
+ ],
+ "M11.A06": [
+  "we sorted out the chat, wrap it up",
+  "finished talking, shut this thread",
+  "end thread",
+  "wrap up a chat thread"
+ ],
+ "M11.A07": [
+  "the customer wrote back after we ended it, open it again",
+  "bring that clsoed chat back",
+  "revive thread",
+  "the customer wrote after we ended the chat, bring it back"
+ ],
+ "M11.A08": [
+  "leave a private remark for the team on this chat",
+  "tell colleagues he's upset, customer can't see",
+  "team-only comment",
+  "a private team remark on a chat"
+ ],
+ "M11.A09": [
+  "give me the gist of this long chat with Priya",
+  "what has been said so far in this thread?",
+  "thread recap",
+  "what's been said in this thread, in short"
+ ],
+ "M11.A10": [
+  "which customers are still waiting on us?",
+  "chats where nobody has answered yet",
+  "pending replies",
+  "chats where the customer is waiting on our answer"
+ ],
+ "M12.A01": [
+  "write up a text to Ana about tomorrow's appointment but don't send",
+  "prepare a message for the client's phone",
+  "text draft",
+  "write a text for later without sending it"
+ ],
+ "M12.A02": [
+  "will this text fit in one message or split into two?",
+  "how many parts is my text going to be",
+  "text legnth check",
+  "count how many pieces my text will break into"
+ ],
+ "M12.A03": [
+  "text Ben right now that his order shipped",
+  "shoot a message to her phone",
+  "send text now",
+  "text a customer straight away"
+ ],
+ "M12.A04": [
+  "text everyone reminders at 8am tomorrow",
+  "queue a message to go out Friday afternoon",
+  "text for later",
+  "text a customer at a set time tomorrow"
+ ],
+ "M12.A05": [
+  "cancel the text I queued for tomorrow morning",
+  "don't send that scheduled text after all",
+  "kill queued text",
+  "call off a queued text"
+ ],
+ "M12.A06": [
+  "open text message 8801",
+  "show me what that SMS said",
+  "text by id",
+  "text number in hand, show what it says"
+ ],
+ "M12.A07": [
+  "find texts sent to Ben last month",
+  "any messages containing the word parking",
+  "look through texts",
+  "find old text messages"
+ ],
+ "M12.A08": [
+  "did my text to Ana go through?",
+  "was that message delivered",
+  "text delivered?",
+  "was my text delivered yet"
+ ],
+ "M12.A09": [
+  "pretend Ana just texted us back saying yes",
+  "simulate an incoming text for testing",
+  "fake incoming text",
+  "make believe a customer texted us"
+ ],
+ "M12.A10": [
+  "Ana replied STOP, make sure we don't text her again",
+  "this person asked to stop receiving texts",
+  "text opt out",
+  "a customer asked"
+ ],
+ "M13.A01": [
+  "write an email to Ben about the new price list, don't send yet",
+  "save a half-written email",
+  "email draft",
+  "write an email for later without sending it"
+ ],
+ "M13.A02": [
+  "show me how the email will look before it goes",
+  "check my email fomratting first",
+  "email preview",
+  "see how an email will look before it leaves"
+ ],
+ "M13.A03": [
+  "email the signed contract to Ben now",
+  "fire off a message to her inbox",
+  "send mail now",
+  "email a customer straight away"
+ ],
+ "M13.A04": [
+  "send that email Monday at 9",
+  "queue an email for next week",
+  "email for later",
+  "email a customer at a set time tomorrow"
+ ],
+ "M13.A05": [
+  "pull back the email set for Monday",
+  "don't send that queued message",
+  "stop queued email",
+  "call off a queued email"
+ ],
+ "M13.A06": [
+  "open email 3302",
+  "what did that email say exactly",
+  "email by id",
+  "email number in hand, show what it says"
+ ],
+ "M13.A07": [
+  "find emails I sent to Ben in May",
+  "messages with an attachment about pricing",
+  "look thorugh mail",
+  "find old emails"
+ ],
+ "M13.A08": [
+  "did my email bounce?",
+  "was that mail opened",
+  "email delivery",
+  "did that mail reach them or bounce"
+ ],
+ "M13.A09": [
+  "act like Ben just emailed us back",
+  "simulate an incoming email for testing",
+  "fake inocming mail",
+  "make believe a customer emailed us"
+ ],
+ "M13.A10": [
+  "Ben clicked unsubscribe, stop emailing him",
+  "this address doesn't want our mails",
+  "mail opt out",
+  "a customer asked"
+ ],
+ "M14.A01": [
+  "save a reusable welcome message for new clients",
+  "make a standard reply I can reuse",
+  "new canned message",
+  "create a reusable saved message for texts and emails"
+ ],
+ "M14.A02": [
+  "show template 41",
+  "open the welcome message template",
+  "template by id",
+  "template number in hand, show the saved message"
+ ],
+ "M14.A03": [
+  "do we have a template for appointment reminders?",
+  "find the standard refund reply",
+  "look up canned messages",
+  "find a saved message by name to use in a campaign"
+ ],
+ "M14.A04": [
+  "reword the welcome message and add a discount line",
+  "edit the text of my saved reply",
+  "template edit",
+  "edit the wording of a saved message"
+ ],
+ "M14.A05": [
+  "retire the old holiday template",
+  "shelve a canned message we no longer use",
+  "archive saved reply",
+  "retire a saved message"
+ ],
+ "M14.A06": [
+  "copy the welcome template so I can tweak it",
+  "clone that saved reply",
+  "template copy",
+  "make a new saved message starting from an old one"
+ ],
+ "M14.A07": [
+  "this template needs first name and appointment date placeholders",
+  "delcare which merge fields my saved reply uses",
+  "placeholders",
+  "list the merge fields a saved message uses"
+ ],
+ "M14.A08": [
+  "are any merge fields missing in this template?",
+  "check placeholders before I use my saved reply",
+  "merge field check",
+  "make sure all placeholders in a saved message are valid"
+ ],
+ "M14.A09": [
+  "show how the welcome message looks for a sample customer",
+  "fill in fake data and prveiew my template",
+  "test render",
+  "see a saved message filled with pretend customer data"
+ ],
+ "M14.A10": [
+  "go back to last week's version of the welcome template",
+  "undo my template edit",
+  "template rollback",
+  "roll a saved message back to an older wording"
+ ],
+ "M15.A01": [
+  "set up a spring promo outreach to past customers",
+  "start a new marketing push",
+  "new outreach",
+  "set up outreach to a whole audience"
+ ],
+ "M15.A02": [
+  "show me what the spring promo is set to do",
+  "open campaign 17",
+  "capmaign by id",
+  "campaign number in hand, see how it is set up"
+ ],
+ "M15.A03": [
+  "what campaigns are running?",
+  "list all the promotions",
+  "outreach list",
+  "find outreach campaigns I've made"
+ ],
+ "M15.A04": [
+  "send the promo to the Texas buyers audience",
+  "pick who gets this outreach",
+  "capmaign recipients",
+  "choose which audience an outreach goes to"
+ ],
+ "M15.A05": [
+  "add a follow-up text three days after the first email",
+  "one more message in the promo sequence",
+  "extra campaign step",
+  "add another message to an outreach sequence"
+ ],
+ "M15.A06": [
+  "run the promo from Monday to Friday at 10am",
+  "pick when the outreach goes out",
+  "campaign timing",
+  "choose the days and time an outreach goes out"
+ ],
+ "M15.A07": [
+  "go live with the spring promo",
+  "start the outreach to everyone on the list",
+  "kick off promo",
+  "start an outreach going to everyone on its list"
+ ],
+ "M15.A08": [
+  "hold the promo for now, we have a stock problem",
+  "stop the outreach temporarly",
+  "halt promo",
+  "temporarily hold an outreach"
+ ],
+ "M15.A09": [
+  "stock is back, keep the promo going",
+  "carry on with the paused outreach",
+  "restart promo",
+  "carry on with an outreach I put on hold"
+ ],
+ "M15.A10": [
+  "how did the spring promo do? opens and clicks",
+  "campaign results",
+  "promo stats",
+  "opens, clicks and replies for an outreach"
+ ],
+ "M16.A01": [
+  "build an automation that welcomes new signups",
+  "I want something that runs by itself after a form is filled",
+  "new automation",
+  "create an automation with several steps"
+ ],
+ "M16.A02": [
+  "show the steps in the welcome automation",
+  "open wokrflow 9",
+  "automation by id",
+  "automation number in hand, show how it's built"
+ ],
+ "M16.A03": [
+  "what automations do we have?",
+  "list my workflows",
+  "automation list",
+  "find automations I've built"
+ ],
+ "M16.A04": [
+  "add a wait of two days to the welcome automation",
+  "one more aciton in the flow",
+  "extra automation step",
+  "add another step to an automation"
+ ],
+ "M16.A05": [
+  "change the wait from two days to three",
+  "edit the second action in the flow",
+  "tweak automation step",
+  "edit one step inside an automation"
+ ],
+ "M16.A06": [
+  "take the text step out of the welcome automation",
+  "delete one action from the flow",
+  "drop automation step",
+  "delete one step from an automation"
+ ],
+ "M16.A07": [
+  "does my automation have any broken steps?",
+  "check the flow before I turn it on",
+  "auotmation sanity check",
+  "check an automation for mistakes before it goes live"
+ ],
+ "M16.A08": [
+  "turn the welcome automation on",
+  "make that flow live",
+  "go live flow",
+  "turn on an automation"
+ ],
+ "M16.A09": [
+  "switch the welcome automation off for a bit",
+  "stop that flow from running",
+  "halt auotmation",
+  "stop a running automation"
+ ],
+ "M16.A10": [
+  "what happened the last times the welcome flow ran?",
+  "show runs of that automation",
+  "automation run log",
+  "past runs of an automation"
+ ],
+ "M17.A01": [
+  "start the welcome automation whenever a contact gets tagged Customer",
+  "define what kicks off a flow",
+  "new starter",
+  "define what event starts an automation"
+ ],
+ "M17.A02": [
+  "show what trigger 12 is watching for",
+  "open the settings of that starter",
+  "trigger by id",
+  "trigger number in hand, show how it's set up"
+ ],
+ "M17.A03": [
+  "which triggers do we have set up?",
+  "list my starters",
+  "all event hooks",
+  "find triggers that start automations"
+ ],
+ "M17.A04": [
+  "make it fire when a form is submitted instead",
+  "change what event starts the flow",
+  "trigger event",
+  "choose which event a trigger listens for"
+ ],
+ "M17.A05": [
+  "only fire it for contacts in Texas",
+  "add a condition to the starter",
+  "filter trigger",
+  "narrow down when a trigger fires"
+ ],
+ "M17.A06": [
+  "connect this starter to the onboarding flow",
+  "hook trigger 12 up to workflow 9",
+  "wire trigger",
+  "connect a trigger to the automation it starts"
+ ],
+ "M17.A07": [
+  "switch that trigger on",
+  "start litsening for the event again",
+  "activate starter",
+  "turn a trigger back on"
+ ],
+ "M17.A08": [
+  "switch that trigger off",
+  "stop it from firing while I fix things",
+  "deactivate starter",
+  "turn a trigger off"
+ ],
+ "M17.A09": [
+  "try the trigger with a pretend signup",
+  "siumlate a firing to see if it works",
+  "dry run trigger",
+  "test a trigger with a made-up event"
+ ],
+ "M17.A10": [
+  "how many times did that trigger fire this week?",
+  "when did the starter last go off",
+  "firing log",
+  "past times a trigger fired"
+ ],
+ "M18.A01": [
+  "make a signup sheet with name and email",
+  "I need a contact request page for the shop",
+  "new intake form",
+  "create a simple capture form"
+ ],
+ "M18.A02": [
+  "show what fields form 6 has",
+  "open the contact form's setup",
+  "form by id",
+  "form number in hand, see its fields"
+ ],
+ "M18.A03": [
+  "what forms do we have?",
+  "list my sign up sheets",
+  "all intake forms",
+  "find the forms I've made"
+ ],
+ "M18.A04": [
+  "add a phone number box to the signup sheet",
+  "one more question on my form",
+  "extra form field",
+  "add one more question to a simple form"
+ ],
+ "M18.A05": [
+  "make the email box required",
+  "change the label on the name field",
+  "edit form field",
+  "edit a question on a simple form"
+ ],
+ "M18.A06": [
+  "put the email box above the name box",
+  "shuffle the order of questions on my form",
+  "field order",
+  "move form fields into a different order"
+ ],
+ "M18.A07": [
+  "only accept valid emails in the form",
+  "limit message length to 500 characters",
+  "form input rules",
+  "add rules for what a form field accepts"
+ ],
+ "M18.A08": [
+  "put the signup sheet live",
+  "go live with my contact form",
+  "form live",
+  "make a form live"
+ ],
+ "M18.A09": [
+  "pretend someone filled in the signup sheet",
+  "try a fake entry on my form",
+  "test entry",
+  "make believe someone filled in a form"
+ ],
+ "M18.A10": [
+  "who filled in the signup sheet yesterday?",
+  "see entries on my contact form",
+  "form entries",
+  "see replies sent through a simple form"
+ ],
+ "M19.A01": [
+  "build a customer satisfaction questionnaire with skip logic",
+  "I need a feedback questionaire",
+  "new feedback poll",
+  "create a questionnaire with skip logic"
+ ],
+ "M19.A02": [
+  "show questions in survey 4",
+  "open the saitsfaction poll setup",
+  "survey by id",
+  "survey number in hand, see its questions"
+ ],
+ "M19.A03": [
+  "what polls have we made?",
+  "list my questionnaires",
+  "all surveys",
+  "find questionnaires I've made"
+ ],
+ "M19.A04": [
+  "add a question asking how likely they are to recommend us",
+  "one more qusetion in the poll",
+  "extra poll question",
+  "add another question to a questionnaire"
+ ],
+ "M19.A05": [
+  "reword question 3 of the satisfaction poll",
+  "change the answer choices on that question",
+  "edit poll question",
+  "edit a question in a questionnaire"
+ ],
+ "M19.A06": [
+  "skip the follow-up if they answer 9 or 10",
+  "only show this question to unhappy customers",
+  "skip logic",
+  "show a question only if an earlier answer matches"
+ ],
+ "M19.A07": [
+  "send the satisfaction poll live",
+  "open the questionnaire to customers",
+  "poll live",
+  "make a questionnaire live"
+ ],
+ "M19.A08": [
+  "enough answers, stop collecting",
+  "shut the poll",
+  "end poll",
+  "stop taking answers on a questionnaire"
+ ],
+ "M19.A09": [
+  "pretend a customer filled in the satisfaction poll",
+  "try fake answers on my questionnaire",
+  "test poll anwser",
+  "make believe someone answered a questionnaire"
+ ],
+ "M19.A10": [
+  "what did people say in the satisfaction poll?",
+  "average score on the feedback questionnaire",
+  "poll results",
+  "averages and counts from questionnaire answers"
+ ],
+ "M20.A01": [
+  "set up a calendar for the downtown salon",
+  "I need a separate schedule for each consultant",
+  "new schedule",
+  "create a schedule people can be booked on"
+ ],
+ "M20.A02": [
+  "how is the downtown calendar configured?",
+  "open calendar 3",
+  "calendar by id",
+  "calendar number in hand, see how it is set up"
+ ],
+ "M20.A03": [
+  "what calendars do we have?",
+  "list schedules",
+  "all calendars",
+  "find calendars so I can grab an id"
+ ],
+ "M20.A04": [
+  "rename the downtown calendar to Main Street Salon",
+  "edit the blurb on that schedule",
+  "calendar name",
+  "change the name or blurb of a schedule"
+ ],
+ "M20.A05": [
+  "the downtown calendar should run on Eastern time",
+  "fix the time zone on my schedule",
+  "calendar tz",
+  "fix the time zone a schedule runs on"
+ ],
+ "M20.A06": [
+  "Lena should be the one taking bookings on that calendar",
+  "change who hosts the downtown schedule",
+  "calendar host",
+  "choose who the schedule belongs to"
+ ],
+ "M20.A07": [
+  "bookings on this calendar should last 45 minutes",
+  "deafult meeting length for my schedule",
+  "slot length",
+  "how long each booking on a schedule lasts"
+ ],
+ "M20.A08": [
+  "leave 15 minutes between bookings",
+  "add a gap after each meeting",
+  "gap between meetings",
+  "the pause between bookings on a schedule"
+ ],
+ "M20.A09": [
+  "hide the downtown calendar from the public",
+  "make my scehdule private",
+  "calendar privacy",
+  "who can see a schedule from outside"
+ ],
+ "M20.A10": [
+  "we closed that location, put its calendar away",
+  "shelve the old schedule",
+  "retire calendar",
+  "retire a schedule"
+ ],
+ "M21.A01": [
+  "book a 30 minute call with Ana next Thursday at 2",
+  "put a meeting on the calendar for tomorrow",
+  "new booking",
+  "book a one-to-one call"
+ ],
+ "M21.A02": [
+  "open the booking 9012",
+  "what time is the meeting with Ana?",
+  "meteing by id",
+  "meeting number in hand, show its details"
+ ],
+ "M21.A03": [
+  "what meetings do I have tomorrow?",
+  "find calls booked with Ben this month",
+  "look up bookings",
+  "find calendar meetings"
+ ],
+ "M21.A04": [
+  "move the call with Ana to Friday morning",
+  "can we push this meeting back an hour?",
+  "chnage meeting time",
+  "move a meeting to a different time"
+ ],
+ "M21.A05": [
+  "cancel my call with Ana on Thursday",
+  "the meeting is off, free the slot",
+  "scrap the booking",
+  "call off a meeting or call"
+ ],
+ "M21.A06": [
+  "Lena will take the Thursday call instead",
+  "switch who is running this meeting",
+  "meeting host",
+  "change who runs a meeting"
+ ],
+ "M21.A07": [
+  "invite Ben to join the meeting too",
+  "one more person on the call",
+  "add guest",
+  "add another person to a meeting"
+ ],
+ "M21.A08": [
+  "Ben can't join the meeting any more, take him off",
+  "remove a guest from the call",
+  "drop guest",
+  "take someone out of a meeting"
+ ],
+ "M21.A09": [
+  "Ana didn't show up for the call",
+  "client was a no show for their slot",
+  "missed meeting",
+  "a guest skipped the meeting without telling us"
+ ],
+ "M21.A10": [
+  "the call with Ana went fine, tick it as completed",
+  "meeting is over",
+  "finished meeting",
+  "the meeting took place, mark it done"
+ ],
+ "M22.A01": [
+  "I work Monday to Friday 9 to 5",
+  "set my open hours to 10 to 6 on weekdays",
+  "regular hours",
+  "set my usual open hours each week"
+ ],
+ "M22.A02": [
+  "what hours am I open each week?",
+  "show my reuglar schedule",
+  "weekly hours",
+  "see my usual open hours each week"
+ ],
+ "M22.A03": [
+  "I can work this Saturday 10 to 2",
+  "open up extra hours on December 23",
+  "one-off open day",
+  "open extra hours on one specific day"
+ ],
+ "M22.A04": [
+  "forget the extra Saturday hours I added",
+  "cacnel the special opening on the 23rd",
+  "undo special hours",
+  "cancel the extra hours I opened on one day"
+ ],
+ "M22.A05": [
+  "I'm out Wednesday from 1 to 3 for the dentist",
+  "close off the afternoon of the 14th",
+  "busy slot",
+  "close off a window of time so nobody books it"
+ ],
+ "M22.A06": [
+  "the dentist got cancelled, free up Wednesday afternoon",
+  "take away that blocked time",
+  "unblock slot",
+  "reopen a window I closed"
+ ],
+ "M22.A07": [
+  "nobody should book less than 24 hours ahead",
+  "require a day of notice for meetings",
+  "lead time rule",
+  "how much advance warning clients must give"
+ ],
+ "M22.A08": [
+  "only let people book up to 2 months out",
+  "no bookings further than 30 days away",
+  "booking window",
+  "how far ahead clients may book"
+ ],
+ "M22.A09": [
+  "what times are free on Thursday?",
+  "find an open slot next week for a 30 minute meeting",
+  "free times",
+  "when am I free for a meeting"
+ ],
+ "M22.A10": [
+  "does a meeting at 3pm on Friday clash with anything?",
+  "will this overlap something I've already got",
+  "double booked?",
+  "see if a proposed meeting time collides with others"
+ ],
+ "M23.A01": [
+  "set up a page where clients book their own time",
+  "I need a self-serve booking link",
+  "public booking link",
+  "create the page where clients book time"
+ ],
+ "M23.A02": [
+  "open the booking page 5",
+  "what does the consult page show?",
+  "booking page by id",
+  "booking page number in hand, show it"
+ ],
+ "M23.A03": [
+  "what booking links do we have?",
+  "list the self-serve pages",
+  "all booking pages",
+  "find the pages clients book on"
+ ],
+ "M23.A04": [
+  "change the headline and intro text on the booking page",
+  "update the blurb my clients see",
+  "booking page text",
+  "reword the text shown on the booking page"
+ ],
+ "M23.A05": [
+  "show the downtown calendar on the consult booking page",
+  "which schedule feeds this page?",
+  "page calendar",
+  "choose which schedule clients book on"
+ ],
+ "M23.A06": [
+  "ask clients for their phone and what they need before booking",
+  "add a question to the booking form",
+  "booking questions",
+  "ask extra questions when clients book"
+ ],
+ "M23.A07": [
+  "change the thank-you text people see after booking",
+  "write a cofnirmation line for booked clients",
+  "booked message",
+  "the thank-you message after booking"
+ ],
+ "M23.A08": [
+  "send people to my pricing page after they book",
+  "redirect clients to another site once booked",
+  "after-booking link",
+  "where clients go once they've booked"
+ ],
+ "M23.A09": [
+  "make the consult booking link live",
+  "open my bokoing page to the public",
+  "booking go live",
+  "make a booking page live"
+ ],
+ "M23.A10": [
+  "take my booking link offline",
+  "hide the consult page for now",
+  "booking page down",
+  "take a booking page offline"
+ ],
+ "M24.A01": [
+  "plan a workshop for 30 people on April 12",
+  "set up a webinar with sign ups",
+  "new group session",
+  "create a group session with many sign-ups"
+ ],
+ "M24.A02": [
+  "open the workshop event details",
+  "when and where is the April event?",
+  "event by id",
+  "event number in hand, show it"
+ ],
+ "M24.A03": [
+  "what workshops are coming up?",
+  "find webinars next month",
+  "look up sessions",
+  "find workshops and webinars"
+ ],
+ "M24.A04": [
+  "move the workshop venue and change the title",
+  "edit the description of my webinar",
+  "event edit",
+  "change the date or location of a workshop"
+ ],
+ "M24.A05": [
+  "raise the workshop cap to 50 seats",
+  "limit the webinar to 20 people",
+  "seat limit",
+  "limit how many can come to a workshop"
+ ],
+ "M24.A06": [
+  "sign Ana up for the April workshop",
+  "put Ben on the webinar list",
+  "enter guest",
+  "sign someone up for a workshop"
+ ],
+ "M24.A07": [
+  "Ana can't come to the workshop, take her off",
+  "drop Ben's seat for the webinar",
+  "cancel sign up",
+  "cancel one person's spot at a workshop"
+ ],
+ "M24.A08": [
+  "the workshop is full, put Ben in the queue",
+  "add this person to the wait list",
+  "standby list",
+  "put someone in line for a full workshop"
+ ],
+ "M24.A09": [
+  "a seat opened up, let Ben in from the queue",
+  "move the next person in line to confirmed",
+  "bump from waitlist",
+  "let the next person in line into a workshop"
+ ],
+ "M24.A10": [
+  "Ana just arrived at the workshop, tick her in",
+  "mark Ben as present at the event",
+  "door check",
+  "mark someone as arrived at the workshop"
+ ],
+ "M25.A01": [
+  "add a new item to sell, a ceramic mug",
+  "I'm starting to sell coaching sessions",
+  "new item",
+  "define something that can be sold, prices come later"
+ ],
+ "M25.A02": [
+  "show me the mug listing",
+  "open prdouct 88",
+  "product by id",
+  "product number in hand, show the item"
+ ],
+ "M25.A03": [
+  "what items do we sell that are under 20 dollars?",
+  "find the mug in the shop",
+  "look through catalog",
+  "search items for sale"
+ ],
+ "M25.A04": [
+  "change the mug description and photos",
+  "reanme the item to Large Mug",
+  "edit item",
+  "edit an item's name, description or photo"
+ ],
+ "M25.A05": [
+  "we stopped making mugs, retire the item",
+  "take the mug off the catalogue",
+  "shelve item",
+  "retire an item for sale"
+ ],
+ "M25.A06": [
+  "the mug also comes in blue and green",
+  "add a size option to this shirt",
+  "new option",
+  "add a color or size option to an item"
+ ],
+ "M25.A07": [
+  "the blue mug is now glazed, update that option",
+  "edit one size or color variant",
+  "tweak vairant",
+  "edit a color or size option of an item"
+ ],
+ "M25.A08": [
+  "stock code for the mug should be MUG-001",
+  "assign a barcode id to the item",
+  "item code",
+  "set the stock code for an item"
+ ],
+ "M25.A09": [
+  "we have 40 mugs on the shelf now",
+  "stock count for blue mugs is 12",
+  "stock level",
+  "set how many of an item are in stock"
+ ],
+ "M25.A10": [
+  "do we still have mugs in stock?",
+  "how many units of this item can I sell",
+  "stock check",
+  "how many of an item are left to sell"
+ ],
+ "M26.A01": [
+  "the mug costs 18 dollars, set that up",
+  "give this item a monthly 49 dollar fee",
+  "new price tag",
+  "set how much an item costs"
+ ],
+ "M26.A02": [
+  "show price 230",
+  "how is this fee configured?",
+  "price by id",
+  "price number in hand, show it"
+ ],
+ "M26.A03": [
+  "what do we charge for the mug?",
+  "pricing for the coaching package",
+  "cost list",
+  "see what an item costs"
+ ],
+ "M26.A04": [
+  "rename that price to Early Bird",
+  "change the caption on the 49 dollar fee",
+  "fee label",
+  "rename a price so it reads differently"
+ ],
+ "M26.A05": [
+  "raise the monthly fee to 59",
+  "the mug should cost 20",
+  "change the amount",
+  "change how much a price charges"
+ ],
+ "M26.A06": [
+  "charge that price in euros instead",
+  "switch this fee to Canadian dollars",
+  "currency swap",
+  "change the money a price is charged in"
+ ],
+ "M26.A07": [
+  "bill this one yearly",
+  "make that fee reucrring every 3 months",
+  "billing cycle",
+  "make a price repeat monthly or yearly"
+ ],
+ "M26.A08": [
+  "give new members a 14 day free trial on this fee",
+  "add a free week before they pay",
+  "free period",
+  "give buyers a free trial before this price bills"
+ ],
+ "M26.A09": [
+  "make the 49 dollar fee the standard for this product",
+  "which price shows up first by default?",
+  "main price",
+  "choose the price shown first for an item"
+ ],
+ "M26.A10": [
+  "we don't offer that fee anymore, retire it",
+  "hide the old 39 dollar price",
+  "shelve price",
+  "retire a price"
+ ],
+ "M27.A01": [
+  "draft a proposal for Hartley with three services",
+  "prepare an estimate before they agree",
+  "new estimate",
+  "prepare a proposal before the customer agrees"
+ ],
+ "M27.A02": [
+  "open quote 61",
+  "what's in the proposal I sent Hartley?",
+  "quote by id",
+  "quote number in hand, show the proposal"
+ ],
+ "M27.A03": [
+  "find proposals sent last month that were never answered",
+  "all estimates for Hartley",
+  "look up estimates",
+  "find proposals"
+ ],
+ "M27.A04": [
+  "add 5 hours of consulting to the estimate",
+  "one more line on the proposal",
+  "extra esitmate line",
+  "add a service line to a proposal"
+ ],
+ "M27.A05": [
+  "change the quantity on the setup line of the proposal",
+  "fix the price of the second item on the estimate",
+  "edit estimate line",
+  "edit a line on a proposal"
+ ],
+ "M27.A06": [
+  "this proposal is only good for 30 days",
+  "make the estimate lapse on March 1",
+  "valid until",
+  "make a proposal stop being valid after a date"
+ ],
+ "M27.A07": [
+  "give Hartley 10 percent off the estimate",
+  "knock 200 off the proposal total",
+  "proposal discount",
+  "take some money off a proposal"
+ ],
+ "M27.A08": [
+  "send the Hartley proposal to them to approve",
+  "email the estimate for a yes or no",
+  "ask for sign off",
+  "email a proposal for the customer to approve"
+ ],
+ "M27.A09": [
+  "Hartley said yes to the proposal",
+  "they approved the estimate over the phone",
+  "client agreed",
+  "note that the customer agreed to a proposal"
+ ],
+ "M27.A10": [
+  "they accepted, now bill them for that proposal",
+  "turn the approved estimate into a bill",
+  "quote to bill",
+  "turn an approved proposal into a bill"
+ ],
+ "M28.A01": [
+  "bill Hartley for the website work we did",
+  "make a bill for 3 hours of consulting",
+  "new bill",
+  "bill for work agreed"
+ ],
+ "M28.A02": [
+  "show bill 1043",
+  "what's on inovice 1043?",
+  "invoice by id",
+  "invoice number in hand, show the bill"
+ ],
+ "M28.A03": [
+  "find unpaid bills for Hartley from last quarter",
+  "all invoices above 500",
+  "look up bills",
+  "browse or filter bills"
+ ],
+ "M28.A04": [
+  "add a travel charge to Hartley's bill",
+  "one more row on the inovice",
+  "extra bill line",
+  "add a charge to a bill"
+ ],
+ "M28.A05": [
+  "fix the quantity on the draft bill before it goes out",
+  "edit the draft invoice's customer note",
+  "change draft bill",
+  "change a bill that hasn't been sent yet"
+ ],
+ "M28.A06": [
+  "make the Hartley bill due in 45 days",
+  "move the payment deadline to the 30th",
+  "pay-by date",
+  "change the deadline on a bill"
+ ],
+ "M28.A07": [
+  "the draft bill looks right, make it official",
+  "finalize the invoice so Hartley can see it",
+  "lock in bill",
+  "turn a draft bill into a real one"
+ ],
+ "M28.A08": [
+  "Hartley still hasn't paid, chase them",
+  "nudge the customer about the overdue bill",
+  "payment nag",
+  "chase an unpaid bill"
+ ],
+ "M28.A09": [
+  "that bill was a mistake, cancel it, nothing was paid",
+  "write off an unpaid invoice we raised in error",
+  "kill bill",
+  "cancel a bill nobody has paid anything on"
+ ],
+ "M28.A10": [
+  "who owes us money and for how long?",
+  "ranked list of late bills",
+  "overdue list",
+  "ranked list of overdue bills with days late"
+ ],
+ "M29.A01": [
+  "ask Hartley to pay 250 now",
+  "create a request for payment of 80 dollars",
+  "ask for money",
+  "ask for money"
+ ],
+ "M29.A02": [
+  "open payment request 77",
+  "is that payment ask still pending?",
+  "pay request by id",
+  "payment request number in hand, show it"
+ ],
+ "M29.A03": [
+  "withdraw the request for 250 that we haven't been paid on",
+  "stop asking Hartley for that money",
+  "drop pay ask",
+  "cancel a pending payment ask"
+ ],
+ "M29.A04": [
+  "Hartley handed me 250 in cash, log it",
+  "note a bank transfer we received today",
+  "money received",
+  "log money already received"
+ ],
+ "M29.A05": [
+  "show payment 410",
+  "what was paid on the 5th?",
+  "payment by id",
+  "payment number in hand, show it"
+ ],
+ "M29.A06": [
+  "find payments over 500 from last month",
+  "all card payments from Ben",
+  "look up payments",
+  "find money received"
+ ],
+ "M29.A07": [
+  "apply the 250 from Hartley to bill 1043",
+  "match that pamyent to the right invoice",
+  "pay off bill",
+  "connect a payment to a bill it settles"
+ ],
+ "M29.A08": [
+  "that payment was applied to the wrong bill, unlink it",
+  "undo matching the 250 to the invoice",
+  "unmatch payment",
+  "undo connecting a payment to a bill"
+ ],
+ "M29.A09": [
+  "give Hartley a proof of payment",
+  "make a reecipt for the 250",
+  "payment slip",
+  "create the proof for money received"
+ ],
+ "M29.A10": [
+  "why did Ben's card payment fail?",
+  "what went wrong with that charge",
+  "declined reason",
+  "learn why a charge didn't go through"
+ ],
+ "M30.A01": [
+  "start charging Ben 49 a month",
+  "sign Hartley up for the coaching plan",
+  "start recurring",
+  "start recurring billing"
+ ],
+ "M30.A02": [
+  "open subscription 55",
+  "what's Ben on right now?",
+  "plan by id",
+  "subscription number in hand, show it"
+ ],
+ "M30.A03": [
+  "who is on the monthly plan?",
+  "find all recurring customers renewing in March",
+  "look up plans",
+  "find recurring plans"
+ ],
+ "M30.A04": [
+  "move Ben from the basic to the pro plan",
+  "upgrade this customer's recurring plan",
+  "swtich plan",
+  "move a customer to another recurring plan"
+ ],
+ "M30.A05": [
+  "Hartley now has 5 seats",
+  "bump the licence count on that plan",
+  "seat count",
+  "change how many seats or units a plan has"
+ ],
+ "M30.A06": [
+  "extend Ben's free trial to the end of the month",
+  "change when his trial finishes",
+  "trial end",
+  "change when a free trial ends"
+ ],
+ "M30.A07": [
+  "freeze Ben's recurring billing for two months",
+  "hold off charging him while he travels",
+  "billing break",
+  "hold recurring billing for a while"
+ ],
+ "M30.A08": [
+  "Ben is back, start charging him again",
+  "unfreeze his recurring plan",
+  "restart billing",
+  "start recurring billing again after a hold"
+ ],
+ "M30.A09": [
+  "Ben wants to quit the monthly plan",
+  "stop billing this customer going forward",
+  "end recurring",
+  "end recurring billing"
+ ],
+ "M30.A10": [
+  "what will Ben's next monthly bill look like?",
+  "preview the coming charge for this plan",
+  "upcoming charge",
+  "preview the next recurring bill"
+ ],
+ "M31.A01": [
+  "make a SPRING20 code for twenty percent off",
+  "I want a promo code for newsletter readers",
+  "new promo code",
+  "create a discount code"
+ ],
+ "M31.A02": [
+  "show coupon SPRING20",
+  "what does that promo code do?",
+  "code by id",
+  "coupon number in hand, show the discount code"
+ ],
+ "M31.A03": [
+  "find all codes that are still active",
+  "which promo codes expire this month?",
+  "look up promo codes",
+  "find discount codes"
+ ],
+ "M31.A04": [
+  "change what the SPRING20 blurb says",
+  "edit the note on that promo code",
+  "code description",
+  "edit the wording describing a discount code"
+ ],
+ "M31.A05": [
+  "make that code 15 percent",
+  "switch the promo to 10 dollars off",
+  "discount size",
+  "change how big a discount is"
+ ],
+ "M31.A06": [
+  "the code should only work from March 1 to March 31",
+  "give the promo an end date",
+  "valid dates",
+  "set start and end dates on a discount code"
+ ],
+ "M31.A07": [
+  "only the first 100 people can use it",
+  "limit each customer to one use of the code",
+  "usage cap",
+  "cap how many times a discount code can be used"
+ ],
+ "M31.A08": [
+  "the code only applies to the mug and the tote",
+  "exclude coaching from that promo",
+  "product limit",
+  "limit a discount code to certain items"
+ ],
+ "M31.A09": [
+  "will SPRING20 work on Ben's cart?",
+  "check if this promo is okay for that purchase",
+  "code test",
+  "test a discount code against a purchase"
+ ],
+ "M31.A10": [
+  "switch off SPRING20, the sale is over",
+  "kill that promo code",
+  "stop promo",
+  "end a discount code"
+ ],
+ "M32.A01": [
+  "start a new order for Ben with two mugs",
+  "open a purchase for a customer",
+  "new purchase",
+  "create a purchase for a customer"
+ ],
+ "M32.A02": [
+  "open order 2201",
+  "what did Ben buy?",
+  "order by id",
+  "order number in hand, show the purchase"
+ ],
+ "M32.A03": [
+  "find orders placed this week that haven't shipped",
+  "all purchases by Ben",
+  "look up purchases",
+  "find purchases"
+ ],
+ "M32.A04": [
+  "add a tote bag to Ben's order",
+  "one more item in the cart",
+  "extra item",
+  "add another item to a purchase"
+ ],
+ "M32.A05": [
+  "make it three mugs",
+  "change the amount of tote bags",
+  "item count",
+  "change how many of an item are in a purchase"
+ ],
+ "M32.A06": [
+  "ship Ben's order to 12 Elm Street",
+  "change the delivery address on this purchase",
+  "deliver to",
+  "where a purchase gets delivered"
+ ],
+ "M32.A07": [
+  "use SPRING20 on Ben's order",
+  "put the promo code on this pucrhase",
+  "order promo",
+  "use a discount code on a purchase"
+ ],
+ "M32.A08": [
+  "Ben is happy with the cart, place the order",
+  "finalize this purchase",
+  "confirm purchase",
+  "confirm a purchase the customer has agreed to"
+ ],
+ "M32.A09": [
+  "Ben changed his mind, scrap his order",
+  "kill pucrhase 2201 before it ships",
+  "void purchase",
+  "call off a purchase"
+ ],
+ "M32.A10": [
+  "Ben's package has gone out, mark it shipped",
+  "mark this purchase as delivered",
+  "sent off",
+  "the purchase has shipped, mark it"
+ ],
+ "M33.A01": [
+  "Ben wants his money back for the mug",
+  "start a return of 18 dollars on that payment",
+  "money back",
+  "ask for money back on a payment received"
+ ],
+ "M33.A02": [
+  "open refund 31",
+  "what's the status of Ben's return?",
+  "reufnd by id",
+  "refund number in hand, show it"
+ ],
+ "M33.A03": [
+  "find pending refunds from this month",
+  "all returns over 100 dollars",
+  "look up returns",
+  "find money-back requests"
+ ],
+ "M33.A04": [
+  "note that the refund is because the mug arrived broken",
+  "why is Ben getting money back?",
+  "reufnd cause",
+  "write down why money is being returned"
+ ],
+ "M33.A05": [
+  "only give back 10 of the 18 dollars",
+  "refund half of what Ben paid",
+  "part refund",
+  "return only a portion of the money"
+ ],
+ "M33.A06": [
+  "how much can I still return to Ben on that payment?",
+  "is there anything left to refund",
+  "refundable amount",
+  "see how much of a payment can still be returned"
+ ],
+ "M33.A07": [
+  "ok, the return for Ben is fine, go ahead",
+  "sign off on the money back request",
+  "refund yes",
+  "okay a money-back request"
+ ],
+ "M33.A08": [
+  "no money back for Ben, it's past 30 days",
+  "turn down that return request",
+  "refund no",
+  "refuse a money-back request"
+ ],
+ "M33.A09": [
+  "now actually send Ben's money back",
+  "process the approved return",
+  "pay it back",
+  "send the approved money back"
+ ],
+ "M33.A10": [
+  "did Ben's money come back yet?",
+  "where is the return payment at",
+  "refund progress",
+  "see whether money-back has gone through"
+ ],
+ "M34.A01": [
+  "add a 7 percent sales tax for Ohio",
+  "define a new tax rate",
+  "new tax",
+  "define a tax rate"
+ ],
+ "M34.A02": [
+  "show tax rule 3",
+  "what's the Ohio tax set to?",
+  "tax by id",
+  "tax rule number in hand, show it"
+ ],
+ "M34.A03": [
+  "what taxes have we set up?",
+  "list all the rates",
+  "tax rates",
+  "see which tax rates exist"
+ ],
+ "M34.A04": [
+  "Ohio tax went up to 7.5",
+  "chnage that tax rate to 8 percent",
+  "rate edit",
+  "change a tax percentage"
+ ],
+ "M34.A05": [
+  "this tax applies only to California",
+  "restrict the VAT to EU customers",
+  "tax region",
+  "limit a tax rate to certain places"
+ ],
+ "M34.A06": [
+  "books count as zero rated, tag the item that way",
+  "classify the mug as a taxable good",
+  "tax class",
+  "classify an item for tax purposes"
+ ],
+ "M34.A07": [
+  "our prices already include tax",
+  "show prices with the tax included",
+  "gross prcies",
+  "decide whether listed prices include tax"
+ ],
+ "M34.A08": [
+  "Hartley is a charity and shouldn't pay tax",
+  "this customer is exempt from sales tax",
+  "tax free client",
+  "a customer who doesn't pay tax"
+ ],
+ "M34.A09": [
+  "how much tax is on Ben's order?",
+  "work out tax for this purchase",
+  "tax total",
+  "work out the tax on a purchase"
+ ],
+ "M34.A10": [
+  "stop charging the old Ohio tax",
+  "switch off that rate",
+  "retire tax",
+  "stop using a tax rate"
+ ],
+ "M35.A01": [
+  "set up a site for the bakery",
+  "start a brand new web presence",
+  "new site",
+  "create a full multi-page site"
+ ],
+ "M35.A02": [
+  "how is my site configured?",
+  "open website 2",
+  "site by id",
+  "website number in hand, show its settings"
+ ],
+ "M35.A03": [
+  "what sites do we run?",
+  "list all my websites",
+  "sites available",
+  "see the sites we run"
+ ],
+ "M35.A04": [
+  "change the site's name to Sweet Crumbs",
+  "call the website something else",
+  "site name",
+  "rename a whole site"
+ ],
+ "M35.A05": [
+  "add an About Us page to my site",
+  "one more page on the site",
+  "new site page",
+  "add a new page to a site"
+ ],
+ "M35.A06": [
+  "make the Services page the front page of the site",
+  "pick which page opens first",
+  "site landing",
+  "choose the page visitors see first"
+ ],
+ "M35.A07": [
+  "change the menu at the top of my site",
+  "add Prciing to the navigation bar",
+  "site menu",
+  "change the menu across the site"
+ ],
+ "M35.A08": [
+  "set the default search engine title for the whole site",
+  "site-wide meta description",
+  "site seo",
+  "default search-engine title for the whole site"
+ ],
+ "M35.A09": [
+  "put the whole site online",
+  "go live with all the pages at once",
+  "site live",
+  "make a whole site visible to the world"
+ ],
+ "M35.A10": [
+  "take the whole site offline for maintenance",
+  "pull my entire website down",
+  "site down",
+  "take a whole site off the internet"
+ ],
+ "M36.A01": [
+  "build a sales journey from ad to checkout",
+  "I need a step-by-step path that ends in a purchase",
+  "new journey",
+  "create a conversion journey of ordered steps"
+ ],
+ "M36.A02": [
+  "show what steps my sales journey has",
+  "open funnel 4",
+  "funnel by id",
+  "funnel number in hand, show its steps"
+ ],
+ "M36.A03": [
+  "what journeys do we have?",
+  "list my funnels",
+  "all funnels",
+  "see the journeys that exist"
+ ],
+ "M36.A04": [
+  "add an upsell step after checkout",
+  "one more stage in the journey",
+  "extra funnel stage",
+  "add another stage to a journey"
+ ],
+ "M36.A05": [
+  "move the thank-you step to the end of the journey",
+  "change the order of steps in my funnel",
+  "step order",
+  "reorder the stages of a journey"
+ ],
+ "M36.A06": [
+  "drop the survey stage from the journey",
+  "take a step out of the funnel",
+  "cut funnel stage",
+  "remove a stage from a journey"
+ ],
+ "M36.A07": [
+  "use the webinar page for step two of the journey",
+  "put a landing page on that funnel stage",
+  "step page",
+  "put a promo page on a stage of a journey"
+ ],
+ "M36.A08": [
+  "success for this journey means a completed purchase",
+  "what counts as a win in the funnel?",
+  "funnel goal",
+  "define what counts as a conversion for a journey"
+ ],
+ "M36.A09": [
+  "put the sales journey live",
+  "go live with my funnel",
+  "funnel live",
+  "make a journey live"
+ ],
+ "M36.A10": [
+  "how many visitors drop off in each step of my journey?",
+  "funnel conversion rate",
+  "funnel numbers",
+  "visitor drop-off at each stage of a journey"
+ ],
+ "M37.A01": [
+  "build a single page to promote the spring sale",
+  "set up a squeeze page for my free guide",
+  "new promo page",
+  "create one conversion page"
+ ],
+ "M37.A02": [
+  "open the spring sale page",
+  "show ladning page 19",
+  "promo page by id",
+  "promo page number in hand, show it"
+ ],
+ "M37.A03": [
+  "find my promo pages that are still drafts",
+  "all landing pages about the free guide",
+  "look up promo pages",
+  "find promo pages"
+ ],
+ "M37.A04": [
+  "rewrite the headline on the spring page",
+  "chnage the text of my promo page",
+  "page copy",
+  "edit the content of a promo page"
+ ],
+ "M37.A05": [
+  "add a testimonials block to the promo page",
+  "one more section lower on the page",
+  "extra page block",
+  "add another block to a promo page"
+ ],
+ "M37.A06": [
+  "put pricing above testimonials on the promo page",
+  "shuffle the blocks on my page",
+  "block order",
+  "change the order of blocks on a promo page"
+ ],
+ "M37.A07": [
+  "embed the signup sheet on the spring page",
+  "show my contact form on the promo page",
+  "form on page",
+  "put a form onto a promo page"
+ ],
+ "M37.A08": [
+  "set the search title and description for the spring page",
+  "what Google shows for my promo page",
+  "page meta",
+  "search-engine title for one promo page"
+ ],
+ "M37.A09": [
+  "put the spring sale page live",
+  "publish my promo page",
+  "page live",
+  "make a single promo page visible"
+ ],
+ "M37.A10": [
+  "take the spring sale page offline",
+  "the promo is over, hide that page",
+  "page down",
+  "take a single promo page offline"
+ ],
+ "M38.A01": [
+  "write a new article about winter baking tips",
+  "start a post for the company blog",
+  "new article",
+  "write an article"
+ ],
+ "M38.A02": [
+  "open the winter baking article",
+  "show blog post 52",
+  "article by id",
+  "article number in hand, show it"
+ ],
+ "M38.A03": [
+  "find articles about gardening from last year",
+  "which posts are still drafts?",
+  "look up articles",
+  "find articles"
+ ],
+ "M38.A04": [
+  "fix the intro paragraph of my baking post",
+  "change the title of the article",
+  "article edit",
+  "edit an article's body or title"
+ ],
+ "M38.A05": [
+  "Ana wrote this article, credit her",
+  "set Lena as the byline on the post",
+  "by-line",
+  "credit a writer on an article"
+ ],
+ "M38.A06": [
+  "file the article under Recipes and Tips",
+  "put the post in the news category",
+  "topic labels",
+  "file an article under topics"
+ ],
+ "M38.A07": [
+  "set the search snippet for my baking article",
+  "meta title for that blog post",
+  "article seo",
+  "search-engine snippet for one article"
+ ],
+ "M38.A08": [
+  "have the baking article go out next Tuesday at 8am",
+  "queue the post for later",
+  "timed post",
+  "time an article to go live later"
+ ],
+ "M38.A09": [
+  "put the baking article on the blog now",
+  "pulbish my post today",
+  "article live",
+  "make an article public now"
+ ],
+ "M38.A10": [
+  "take the baking article down from the blog",
+  "hide that post, it's outdated",
+  "article offline",
+  "take an article off the blog"
+ ],
+ "M39.A01": [
+  "add the logo image to my library",
+  "put this product photo in the media folder",
+  "new image",
+  "add a file to the media library"
+ ],
+ "M39.A02": [
+  "what size is the logo file?",
+  "show asset 300",
+  "file info",
+  "file number in hand, show its details"
+ ],
+ "M39.A03": [
+  "find all the images about mugs",
+  "which pdfs did we upload last month?",
+  "look up files",
+  "find pictures and documents in the library"
+ ],
+ "M39.A04": [
+  "call the logo file logo-2025 instead",
+  "rename that picture",
+  "file name",
+  "rename a file in the library"
+ ],
+ "M39.A05": [
+  "add a description to the mug photo for screen readers",
+  "image alt text",
+  "picture caption",
+  "describe a picture for accessibility"
+ ],
+ "M39.A06": [
+  "put the logo in the Branding folder",
+  "tidy my files into the Photos folder",
+  "file move",
+  "put a file in a folder"
+ ],
+ "M39.A07": [
+  "swap in the new version of the logo file",
+  "upload a fresh image over the old one",
+  "overwrite file",
+  "swap a file for a new version"
+ ],
+ "M39.A08": [
+  "where is the logo used on my pages?",
+  "which pages show this image",
+  "image usage",
+  "see where a file is used"
+ ],
+ "M39.A09": [
+  "make a shareable link to the price list pdf",
+  "give me a download link for that file",
+  "file link",
+  "make a shareable link for a file"
+ ],
+ "M39.A10": [
+  "remove images no page uses anymore",
+  "delete that old photo, nothing links to it",
+  "junk file",
+  "clear out a file nothing uses"
+ ],
+ "M40.A01": [
+  "set up an online class on pastry basics",
+  "build a new training program",
+  "new class",
+  "create a learning program"
+ ],
+ "M40.A02": [
+  "open the pastry class",
+  "show coruse 8",
+  "class by id",
+  "course number in hand, show it"
+ ],
+ "M40.A03": [
+  "what classes do we offer?",
+  "find courses about baking",
+  "look up classes",
+  "find courses"
+ ],
+ "M40.A04": [
+  "change the pastry class description and price",
+  "reanme that training program",
+  "class edit",
+  "edit a course's description or price"
+ ],
+ "M40.A05": [
+  "add a Week 1 module to the pastry class",
+  "one more chapter in my course",
+  "new chapter",
+  "add a chapter to a course"
+ ],
+ "M40.A06": [
+  "put Week 2 before Week 1 in the class",
+  "shuffle the chapters of my course",
+  "chapter order",
+  "change the order of chapters in a course"
+ ],
+ "M40.A07": [
+  "Chef Lena will teach the pastry class",
+  "who is the teacher on this course?",
+  "coruse teacher",
+  "choose the teacher for a course"
+ ],
+ "M40.A08": [
+  "students must finish basics before taking advanced pastry",
+  "require another class first",
+  "required class",
+  "require another course first"
+ ],
+ "M40.A09": [
+  "open the pastry class to students",
+  "make my course available",
+  "class live",
+  "make a course open to students"
+ ],
+ "M40.A10": [
+  "we're done running the pastry class, shelve it",
+  "retire the old training program",
+  "class retire",
+  "retire a course"
+ ],
+ "M41.A01": [
+  "write a lesson on kneading dough inside the pastry class",
+  "add a new video lesson to my course",
+  "new module",
+  "create a lesson inside a course"
+ ],
+ "M41.A02": [
+  "open the kneading lesson",
+  "show lesson 120",
+  "lesson by id",
+  "lesson number in hand, show it"
+ ],
+ "M41.A03": [
+  "find lessons about piping",
+  "all video lessons in the pastry class",
+  "look up lessons",
+  "find lessons"
+ ],
+ "M41.A04": [
+  "fix the text in the kneading lesson",
+  "rewrite the intro of that lesson",
+  "lesson edit",
+  "edit the content of a lesson"
+ ],
+ "M41.A05": [
+  "put the dough video on the kneading lesson",
+  "add a pdf worksheet to a lesson",
+  "lesson files",
+  "put a video or file on a lesson"
+ ],
+ "M41.A06": [
+  "move the piping lesson to the Week 2 chapter",
+  "shift this lesson into another section",
+  "lesson relocate",
+  "move a lesson into a different chapter"
+ ],
+ "M41.A07": [
+  "drip the kneading lesson out a week after joining",
+  "unolck this lesson on March 10",
+  "lesson timing",
+  "drip a lesson out later"
+ ],
+ "M41.A08": [
+  "students must watch the whole video to finish the lesson",
+  "require a quiz pass to complete",
+  "finish rule",
+  "define what counts as finishing a lesson"
+ ],
+ "M41.A09": [
+  "make the kneading lesson visible to students",
+  "reelase that lesson",
+  "lesson live",
+  "make a lesson visible to students"
+ ],
+ "M41.A10": [
+  "hide the kneading lesson from students for now",
+  "pull that lesson back",
+  "lesson offline",
+  "hide a lesson from students"
+ ],
+ "M42.A01": [
+  "sign Ben up for the pastry class",
+  "give Ana access to the baking course",
+  "add student",
+  "sign a student up for a course"
+ ],
+ "M42.A02": [
+  "open enrolment 1450",
+  "what's Ben's access status in the class?",
+  "stduent record",
+  "enrolment number in hand, show their access"
+ ],
+ "M42.A03": [
+  "who is in the pastry class?",
+  "list students signed up for baking courses",
+  "class roster",
+  "find who is signed up to which course"
+ ],
+ "M42.A04": [
+  "Ben's access to the class ends June 30",
+  "give Ana 6 months of access",
+  "acecss end date",
+  "set when a student's access runs out"
+ ],
+ "M42.A05": [
+  "freeze Ben's class access for now, he's behind on payments",
+  "temporarily lock out a student",
+  "hold access",
+  "pause a student's access for now"
+ ],
+ "M42.A06": [
+  "Ben paid up, let him back in the class",
+  "restore a student's access",
+  "unlock student",
+  "give a paused student their access back"
+ ],
+ "M42.A07": [
+  "remove Ben from the class permanently",
+  "end this student's course access",
+  "kick student",
+  "end a student's access for good"
+ ],
+ "M42.A08": [
+  "Ben finished the kneading lesson",
+  "tick off lesson 3 for Ana",
+  "lesson done",
+  "note that a student finished a lesson"
+ ],
+ "M42.A09": [
+  "how far along is Ben in the pastry class?",
+  "percent done for this student",
+  "student progress",
+  "learner progress as a percent"
+ ],
+ "M42.A10": [
+  "Ben finished everything, give him his diploma",
+  "send Ana her course certificate",
+  "graduation paper",
+  "give a student proof they finished a course"
+ ],
+ "M43.A01": [
+  "start a members' forum for our bakers",
+  "set up a discussion space for customers",
+  "new forum",
+  "create a whole discussion space"
+ ],
+ "M43.A02": [
+  "open the bakers' forum",
+  "show community 6",
+  "forum by id",
+  "community number in hand, show it"
+ ],
+ "M43.A03": [
+  "change the rules of the bakers' forum",
+  "update the house rules members agree to",
+  "forum rules",
+  "edit the rules members must follow"
+ ],
+ "M43.A04": [
+  "add a Recipes room to the bakers' forum",
+  "one more topic chnanel inside the community",
+  "new room",
+  "add a room inside an existing discussion space"
+ ],
+ "M43.A05": [
+  "let Ben into the bakers' forum",
+  "put me in the community",
+  "enter forum",
+  "sign up for a discussion space"
+ ],
+ "M43.A06": [
+  "Ben wants out of the bakers' forum",
+  "drop out of that community",
+  "exit forum",
+  "leave a discussion space"
+ ],
+ "M43.A07": [
+  "start a thread asking for sourdough tips in the forum",
+  "post a new topic to the bakers' room",
+  "new topic",
+  "start a new thread"
+ ],
+ "M43.A08": [
+  "answer Ben's question in the forum thread",
+  "comment on someone's post in the community",
+  "forum reply",
+  "answer an existing thread"
+ ],
+ "M43.A09": [
+  "keep the welcome thread stuck at the top of the forum",
+  "make that discussion post sticky",
+  "stciky thread",
+  "keep a thread at the top of a community"
+ ],
+ "M43.A10": [
+  "members flagged that thread, take it down",
+  "delete the spam post in the forum",
+  "flagged post",
+  "remove a post members reported"
+ ],
+ "M44.A01": [
+  "set up a Gold membership plan",
+  "create a club package that unlocks courses",
+  "new club tier",
+  "define a membership package"
+ ],
+ "M44.A02": [
+  "show what the Gold plan includes",
+  "open plan 3",
+  "club tier lookup",
+  "plan number in hand, show the package"
+ ],
+ "M44.A03": [
+  "what membership tiers do we offer?",
+  "list the club packages",
+  "all tiers",
+  "see the packages we offer"
+ ],
+ "M44.A04": [
+  "reword the description of the Gold plan",
+  "change the blurb on that club tier",
+  "plan blurb",
+  "edit the wording of a package"
+ ],
+ "M44.A05": [
+  "Gold should also unlock the baking course",
+  "include the forum in this package",
+  "add perk",
+  "add something a package unlocks"
+ ],
+ "M44.A06": [
+  "Gold shouldn't include the forum anymore",
+  "take the baking course out of this package",
+  "drop perk",
+  "remove something a package unlocks, memberships untouched"
+ ],
+ "M44.A07": [
+  "give Ben the Gold membership",
+  "make Ana a mebmer of the club",
+  "add member",
+  "give a person a membership package"
+ ],
+ "M44.A08": [
+  "Ben's Gold access should run until December 31",
+  "extend Ana's club membership by 3 months",
+  "member end date",
+  "change when a membership ends"
+ ],
+ "M44.A09": [
+  "Ben's club access should end today",
+  "take away Ana's Gold tier",
+  "cut membership",
+  "end a person's membership"
+ ],
+ "M44.A10": [
+  "does Ben still get into the Gold courses?",
+  "can Ana open the forum with her plan",
+  "member entry",
+  "check what a member can get into"
+ ],
+ "M45.A01": [
+  "get ready a message asking Ben for a review",
+  "prepare a request for feedback on Google",
+  "review ask",
+  "prepare an ask for reviews"
+ ],
+ "M45.A02": [
+  "ask Ben for a review now",
+  "fire off the review ask to Ana",
+  "send reivew ask",
+  "send an ask for reviews"
+ ],
+ "M45.A03": [
+  "don't send the review ask to Ben after all",
+  "scrap the draft request for a rating",
+  "drop review ask",
+  "cancel a review ask that was never sent"
+ ],
+ "M45.A04": [
+  "which customers have we asked for reviews?",
+  "review asks sent last week",
+  "ask list",
+  "look at the asks we've sent"
+ ],
+ "M45.A05": [
+  "Ben left us 5 stars, log it",
+  "note a 3 star rating from Ana",
+  "log a rating",
+  "log a review a customer gave us"
+ ],
+ "M45.A06": [
+  "any one star reviews this month?",
+  "find reviews that mention delivery",
+  "look up ratings",
+  "find reviews customers left"
+ ],
+ "M45.A07": [
+  "open review 140",
+  "what did Ben write in his review?",
+  "review by id",
+  "review number in hand, show it"
+ ],
+ "M45.A08": [
+  "write a reply to Ben's bad review but don't post it",
+  "prepare a thank-you answer for the 5 star rating",
+  "reply draft",
+  "write a reply to a review without posting"
+ ],
+ "M45.A09": [
+  "post my reply to Ben's review",
+  "make the review answer visible",
+  "reply live",
+  "post a reply to a review"
+ ],
+ "M45.A10": [
+  "what's our average rating?",
+  "star score overall",
+  "rating stats",
+  "overall rating stats"
+ ],
+ "M46.A01": [
+  "set up our shop's profile for online maps",
+  "add the bakery to local directories",
+  "new directory entry",
+  "create a directory profile"
+ ],
+ "M46.A02": [
+  "open the bakery directory entry",
+  "show litsing 12",
+  "listing by id",
+  "listing number in hand, show it"
+ ],
+ "M46.A03": [
+  "find our directory profiles",
+  "which of our listings are unpublished?",
+  "look up directory entries",
+  "find directory profiles"
+ ],
+ "M46.A04": [
+  "our shop is now called Sweet Crumbs in the directories",
+  "chnage the title on the map profile",
+  "listing title",
+  "change the name shown on a directory profile"
+ ],
+ "M46.A05": [
+  "we moved to 12 Elm Street, change the map pin",
+  "new street address for the directory entry",
+  "listing location",
+  "change the address on a directory profile"
+ ],
+ "M46.A06": [
+  "change the phone number shown on our map profile",
+  "new contact line for the directory entry",
+  "listing phone",
+  "change the phone on a directory profile"
+ ],
+ "M46.A07": [
+  "we're open 8 to 4 on weekends in the directories",
+  "change the opening times shown online",
+  "litsing hours",
+  "change opening times on a directory profile"
+ ],
+ "M46.A08": [
+  "list us as a bakery and cafe in the directory",
+  "change the category on the map profile",
+  "listing type",
+  "choose categories for a directory profile"
+ ],
+ "M46.A09": [
+  "push our shop's profile live to the map directory",
+  "send my changes to the listing sites",
+  "go live on maps",
+  "push a directory profile out to the directory"
+ ],
+ "M46.A10": [
+  "did my directory changes go through?",
+  "is the map profile up to date yet",
+  "listing sync",
+  "whether the directory shows our latest details"
+ ],
+ "M47.A01": [
+  "Ben says his order never arrived, log a problem",
+  "open a case for a customer complaint",
+  "new case",
+  "log a customer problem"
+ ],
+ "M47.A02": [
+  "open case 880",
+  "what is going on with Ben's complaint?",
+  "ticket by id",
+  "case number in hand, show the complaint"
+ ],
+ "M47.A03": [
+  "find open complaints from this week",
+  "all high priority issues from Ben",
+  "look up cases",
+  "find customer problems"
+ ],
+ "M47.A04": [
+  "Lena should handle Ben's complaint",
+  "who is working this support case? set Joe",
+  "case owner",
+  "choose who handles a support case"
+ ],
+ "M47.A05": [
+  "Ben's complaint is urgent",
+  "lower the priority of this support issue",
+  "case urgency",
+  "change how urgent a support case is"
+ ],
+ "M47.A06": [
+  "mark Ben's case as solved",
+  "put the complaint on hold waiting for the customer",
+  "case status",
+  "change where a case stands"
+ ],
+ "M47.A07": [
+  "leave a private remark on Ben's case that he already called",
+  "team-only comment on this complaint",
+  "case note",
+  "staff-only comment on a case"
+ ],
+ "M47.A08": [
+  "write back to Ben about his missing order",
+  "answer the customer on this complaint",
+  "reply to customer",
+  "write to the customer about a case"
+ ],
+ "M47.A09": [
+  "this case belongs to Ben, connect them",
+  "atatch the complaint to a customer record",
+  "case contact",
+  "connect a support case to the customer"
+ ],
+ "M47.A10": [
+  "are we about to miss the deadline on Ben's case?",
+  "has this complaint breached our response time",
+  "sla check",
+  "whether a case is within our response deadline"
+ ],
+ "M48.A01": [
+  "add Sam to the platform as staff",
+  "send a login invite to our new hire",
+  "new staff login",
+  "bring a staff member in"
+ ],
+ "M48.A02": [
+  "show profile for user 14",
+  "what's Sam's account info?",
+  "staff by id",
+  "user number in hand, show their account"
+ ],
+ "M48.A03": [
+  "which staff accounts do we have?",
+  "find the user id for Sam",
+  "staff list",
+  "see staff accounts"
+ ],
+ "M48.A04": [
+  "change Sam's display name and phone",
+  "update my own profile photo",
+  "staff deatils",
+  "edit a staff member's profile"
+ ],
+ "M48.A05": [
+  "make Sam an admin",
+  "change Lena from agent to manager",
+  "give role",
+  "change a staff member's role"
+ ],
+ "M48.A06": [
+  "Sam shouldn't be a manager anymore",
+  "take admin rights off Lena",
+  "strip role",
+  "take a role away from a staff member"
+ ],
+ "M48.A07": [
+  "Sam left the company, turn off his login",
+  "lock this staff account",
+  "offboard staff",
+  "turn off a staff member's login when they leave"
+ ],
+ "M48.A08": [
+  "Sam is coming back, turn his login on again",
+  "switch Lena's account back on",
+  "restore staff login",
+  "turn a staff login back on"
+ ],
+ "M48.A09": [
+  "what is Sam allowed to do?",
+  "which permissions does Lena have",
+  "access rights",
+  "what a staff member may do"
+ ],
+ "M48.A10": [
+  "what did Sam change in the system yesterday?",
+  "trace Lena's recent actions",
+  "staff activity log",
+  "what a staff member did in the system"
+ ],
+ "M49.A01": [
+  "set up a support crew",
+  "make a group for the sales staff",
+  "new squad",
+  "create a staff group"
+ ],
+ "M49.A02": [
+  "show the sales crew details",
+  "open team 5",
+  "team by id",
+  "team number in hand, show the group"
+ ],
+ "M49.A03": [
+  "what teams do we have?",
+  "find the id of the support group",
+  "all squads",
+  "see the staff groups"
+ ],
+ "M49.A04": [
+  "call the support crew Customer Care instead",
+  "new name for the sales group",
+  "team name",
+  "rename a staff group"
+ ],
+ "M49.A05": [
+  "put Sam on the support crew",
+  "add Lena to the sales group",
+  "team join",
+  "add a staff member to a group"
+ ],
+ "M49.A06": [
+  "Sam isn't on the support crew anymore",
+  "take Lena off the sales group",
+  "team leave",
+  "take a staff member off a group"
+ ],
+ "M49.A07": [
+  "Lena is now the boss of the support crew",
+  "choose who leads the sales group",
+  "team lead",
+  "choose who leads a group"
+ ],
+ "M49.A08": [
+  "share new tickets round robin among the support crew",
+  "route work to whoever has the fewest",
+  "auto spread",
+  "decide how work is shared out within a group"
+ ],
+ "M49.A09": [
+  "who on the support crew is overloaded?",
+  "how many open items does each person on the team have",
+  "team load",
+  "how busy each person in a group is"
+ ],
+ "M49.A10": [
+  "we're disbanding the old sales group",
+  "shelve that team, staff stay",
+  "team retire",
+  "retire a group, staff stay active"
+ ],
+ "M50.A01": [
+  "save a monthly sales summary I can run again",
+  "make a reusable report of deals won",
+  "store report",
+  "define a reusable report to run again"
+ ],
+ "M50.A02": [
+  "what's inside my monthly sales report?",
+  "show how that saved report is set up",
+  "report setup",
+  "read the setup of a saved report"
+ ],
+ "M50.A03": [
+  "what reports have I saved?",
+  "find my revenue report",
+  "my reports",
+  "see saved reports"
+ ],
+ "M50.A04": [
+  "only include deals above 5k in my sales report",
+  "filter that report by owner",
+  "report filter",
+  "change what a saved report includes"
+ ],
+ "M50.A05": [
+  "make my sales report cover last quarter",
+  "change the report to show this year to date",
+  "report period",
+  "change the time window of a report"
+ ],
+ "M50.A06": [
+  "break the sales report down by rep",
+  "group my report numbers by month",
+  "report breakdown",
+  "choose how report numbers are broken down"
+ ],
+ "M50.A07": [
+  "give me the numbers for my sales report",
+  "exceute that saved report now",
+  "get the figures",
+  "get the actual numbers from a report"
+ ],
+ "M50.A08": [
+  "how does this month compare with last month on my sales report?",
+  "this quarter versus last year",
+  "period vs period",
+  "set two periods side by side"
+ ],
+ "M50.A09": [
+  "send me my sales report as a spreadsheet",
+  "donwload the report numbers as a file",
+  "report file",
+  "get report numbers as a file"
+ ],
+ "M50.A10": [
+  "email me my sales report every Monday morning",
+  "deliver that report weekly to the team",
+  "recurring report",
+  "have a report arrive on a repeating schedule"
+ ]
+}
