@@ -94,7 +94,8 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 
 ### D-15 Re-applying the current value returns CONFLICT; the executor decides whether that's fine
 - **Observed:** several actions (e.g. `M03.A05` assigning the owner a lead already has, or publishing something already published) throw CONFLICT when the change is a no-op. Others (mark read/unread, record lesson completion) are idempotent no-ops.
-- **Decision:** handlers stay strict and honest, saying "nothing changed". The **executor** treats CONFLICT as "already in the desired state" (a success, reported as *unchanged*) **only** for steps whose action `kind` is `patch`, `link` or `transition` **and** whose target value equals the current value. Every other CONFLICT (a duplicate email, a duplicate join) stays a failure.
+- **Decision:** handlers stay strict and honest, saying "nothing changed". The **executor** treats CONFLICT as "already in the desired state" (a success, reported as *unchanged*, and the answer says e.g. "already assigned") **only** for actions whose `kind` is `patch`, `link`, `unlink` or `transition`. For those kinds a CONFLICT can only mean "already so". A CONFLICT from a `create` or `custom` action (duplicate email, duplicate review) stays a failure.
+- *(Revised 21 Dec, while writing the executor tests: the first version also required "target equals current", which the executor can't check generically without module-specific code; that would break CLAUDE.md rule 3. Keying on the action kind gives the same result for every case in the catalog.)*
 - **Why:** retries and post-execution follow-ups must not turn into spurious failures, but real conflicts must still surface.
 - **Alternatives:** make every handler idempotent (a larger change across 5 agents' code, and it hides useful signal); treat all CONFLICTs as success (hides real duplicates).
 - **Cost:** a little executor logic (C3.4), with a unit test for each case.
