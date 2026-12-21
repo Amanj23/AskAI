@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { repoRoot } from '../util/root.ts';
 import type { ActionDef, ActionId } from '../types.ts';
 import type { Embedder } from './types.ts';
 
@@ -23,15 +23,6 @@ export function vectorTexts(actions: ActionDef[], paraphrases: Record<string, st
     for (const p of paraphrases[a.id] ?? []) out.push({ owner: a.id, text: p });
   }
   return out;
-}
-
-export function repoRoot(): string {
-  let dir = dirname(fileURLToPath(import.meta.url));
-  for (let i = 0; i < 8; i++) {
-    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir;
-    dir = resolve(dir, '..');
-  }
-  return process.cwd();
 }
 
 export function defaultCacheDir(): string {

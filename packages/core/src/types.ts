@@ -356,6 +356,8 @@ export interface LlmRequest {
   temperature?: number;
   /** For tracing. */
   purpose: 'triage' | 'fastpath' | 'planner' | 'repair' | 'replan' | 'summary' | 'baseline';
+  /** Streaming: called with the accumulated JSON text as it arrives (plan streaming, spike F6). */
+  onPartialJson?: (accumulated: string) => void;
 }
 
 export interface LlmResponse {
@@ -364,4 +366,8 @@ export interface LlmResponse {
   usage: { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number };
   model: string;
   durationMs: number;
+  /** Time to first streamed token (ms), when streaming. */
+  firstTokenMs?: number;
+  /** True when served from a recorded cassette (LLM_MODE=replay): timings are the recorded ones. */
+  replayed?: boolean;
 }
