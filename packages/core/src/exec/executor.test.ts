@@ -279,3 +279,34 @@ describe('execute: preview then resume (confirmation flow, DESIGN §5)', () => {
     expect(w.tasks).toHaveLength(2);
   });
 });
+
+describe('execute: lookups that must match exactly one record (expect: "one")', () => {
+  const SARAHS = [{ id: 'con_1', firstName: 'Sarah', lastName: 'Lee' }, { id: 'con_2', firstName: 'Sarah', lastName: 'Khan' }];
+  const plan: Plan = { intent: 'email Sarah', steps: [
+    { id: 's1', action: 'M03.A03', args: { query: 'Sarah' }, expect: 'one', label: 'Find Sarah' },
+    { id: 's2', action: 'M06.A01', args: { title: 'Email {{s1.items[0].firstName}}' }, label: 'Task' },
+  ] };
+
+  it('several matches stop before anything depends on the lookup, with the matches as options', async () => {
+    const { opts, w } = setup({ 'M03.A03': { handler: () => ({ items: SARAHS, total: 2 }) } });
+    const r = await execute(plan, opts());
+    expect(r.status).toBe('needs_clarification');
+    expect(r.clarify).toMatchObject({ stepId: 's1', label: 'Find Sarah', count: 2 });
+    expect(r.clarify!.options.map((o) => o.lastName)).toEqual(['Lee', 'Khan']);
+    expect(r.results.s2!.status).toBe('pending');
+    expect(w.tasks).toHaveLength(0);
+  });
+
+  it('no match also asks (count 0) instead of failing silently', async () => {
+    const { opts } = setup({ 'M03.A03': { handler: () => ({ items: [], total: 0 }) } });
+    const r = await execute(plan, opts());
+    expect(r).toMatchObject({ status: 'needs_clarification', clarify: { count: 0, options: [] } });
+  });
+
+  it('exactly one match continues normally', async () => {
+    const { opts, w } = setup({ 'M03.A03': { handler: () => ({ items: [SARAHS[0]], total: 1 }) } });
+    const r = await execute(plan, opts());
+    expect(r.status).toBe('done');
+    expect(w.tasks.map((t) => t.title)).toEqual(['Email Sarah']);
+  });
+});

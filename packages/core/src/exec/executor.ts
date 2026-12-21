@@ -26,11 +26,13 @@ export interface ExecuteOptions {
 }
 
 export interface ExecuteResult {
-  status: 'done' | 'partial' | 'failed' | 'needs_replan' | 'preview' | 'invalid';
+  status: 'done' | 'partial' | 'failed' | 'needs_replan' | 'needs_clarification' | 'preview' | 'invalid';
   results: Record<string, StepResult>;
   ledger: LedgerEntry[];
   validationErrors?: PlanError[];
   replan?: { after: string[]; reason: string };
+  /** A lookup marked `expect: "one"` matched zero or several records: ask the user (DESIGN §4.2). */
+  clarify?: { stepId: string; label: string; count: number; options: Record<string, unknown>[] };
   /** Preview: records each held write step would touch. */
   writeTargets?: Record<string, number>;
 }
@@ -72,6 +74,7 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
   const branchSkipped = new Set<string>();
   const held = new Set<string>(); // readsOnly: left pending
   let replan: ExecuteResult['replan'];
+  let clarify: ExecuteResult['clarify'];
   // Writes are recorded one at a time: a recorder that diffs a shared audit log would mix up concurrent writes.
   let writeLock: Promise<unknown> = Promise.resolve();
   const record: ChangeRecorder = (fn) => { const run = writeLock.then(() => opts.recordChanges(fn)); writeLock = run.catch(() => undefined); return run; };
@@ -188,16 +191,21 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
     if (result.status === 'failed') failedish.add(step.id);
     if (result.handle) env.steps[step.id] = result.handle;
     finish(result);
+    const h = result.handle;
+    if ('action' in step && step.expect === 'one' && result.status === 'done' && h && h.count !== 1) {
+      clarify ??= { stepId: step.id, label: step.label, count: h.count, options: h.preview };
+    }
   }
 
   for (const wave of validation.waves) {
     await mapLimit(wave.map((id) => byId.get(id)!), limit, runStep);
-    if (replan) break;
+    if (replan || clarify) break;
   }
 
   const all = Object.values(results);
   const base = { results, ledger };
   if (replan) return { ...base, status: 'needs_replan', replan };
+  if (clarify) return { ...base, status: 'needs_clarification', clarify };
   const anyFailure = failedish.size > 0 || itemFailed;
   if (!anyFailure && held.size > 0) return { ...base, status: 'preview', writeTargets };
   if (!anyFailure) return { ...base, status: 'done' };

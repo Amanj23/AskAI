@@ -190,6 +190,11 @@ export interface ActionStep {
   forEach?: Ref;
   /** Explicit ordering beyond what Refs imply. */
   dependsOn?: string[];
+  /**
+   * "one": this lookup must match exactly one record (e.g. "Sarah" → one contact).
+   * Zero or several matches stop execution and ask the user, with the matches as options.
+   */
+  expect?: 'one';
   /** One short line shown in the plan card. */
   label: string;
 }
