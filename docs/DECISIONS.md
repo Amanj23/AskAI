@@ -207,3 +207,16 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Clarification options:** show short human-readable fields (name, email, title). They leave out ids, dates and long free text, so the user sees "Ana Stone · ana.stone@x.io", not "con_1 · …".
 - **Bug found by a new test:** a `replan` step reached during the read-only preview was recorded as done, so the real run never replanned. Replan steps are now excluded from preview results. There's a regression test, and the planner prompt now says how to answer a replan (keep the done steps).
 - **Accepted as is:** a clarification raised during the preview re-runs its (cheap, local) reads after the user answers, instead of persisting the preview results. That keeps `PendingState` simple.
+
+### D-27 No LangChain / LangGraph: libraries for solved problems, our own flow for the part being graded
+- **Decision:** no agent framework. We use standard libraries for well-defined problems (the official Anthropic SDK, Zod, MiniSearch, transformers.js), and keep the turn flow and plan executor as our own explicit code (~575 lines including the executor).
+- **Why:**
+  1. The design's advantage is structural: one planner call plus deterministic execution, versus a model-driven tool loop. LangGraph's common pattern is that loop, which is our *baseline*. Hosting our flow inside LangGraph would add a layer without replacing the plan language or executor.
+  2. Latency and cost are graded. An explicit flow keeps every model call visible in the trace (1 for direct requests, 2–3 for complex ones), with no framework-internal calls to account for.
+  3. The full flow is tested on a scripted model with no key, in milliseconds.
+  4. Minimal code: a large dependency would replace roughly 100 lines of flow logic.
+- **Alternatives:**
+  - (a) LangGraph for the turn state machine. It brings persistent checkpoints and interrupts, but we don't need durability across restarts.
+  - (b) LangChain wrappers for models, tools and retrievers. These are redundant with the official SDK, our typed registry and our retriever.
+  - (c) LangGraph's prebuilt ReAct agent as the baseline B0. It would make the baseline undeniably standard, at the cost of a dependency used only for comparison. Rejected: B0 is hand-written (~80 lines) and documented.
+- **When we would adopt it:** long-running workflows that must survive restarts, multi-agent handoffs, or a team standard. Noted in the README "scaling" section.
