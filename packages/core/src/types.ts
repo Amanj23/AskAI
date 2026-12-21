@@ -248,6 +248,8 @@ export interface StepResult {
   items?: { key: string; status: 'done' | 'failed'; error?: ActionErrorShape; id?: RecordId }[];
   /** Why a step was skipped, e.g. "depends on s3 (failed)". */
   skippedBecause?: string;
+  /** D-15: the action reported CONFLICT on a patch/link/unlink/transition, i.e. it was already in the desired state. */
+  unchanged?: boolean;
   attempts: number;
   ms: number;
 }

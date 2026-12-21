@@ -176,3 +176,14 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - `M33.A01` and `M33.A06` needed `M29.A03` (Cancel payment request) instead of `M29.A06` (Search payments).
 - **Why:** these are genuine catalog quality issues, not test-specific tuning. Each fix makes the card describe the action's real purpose or a real dependency.
 - **Guard against overfitting:** no dev-scenario wording was copied into any card. The held-out test set will show whether the gains generalize.
+
+### D-23 Executor: reads in parallel, writes one at a time
+- **Decision:** independent read and operator steps run concurrently (up to 4). State-changing calls go through the change recorder **one at a time**, including the items of a `forEach` write.
+- **Why:** the ledger records what each step changed by diffing the store's audit log around the call. With two writes in flight, each would pick up the other's records, so follow-up deltas and duplicate checks would point at the wrong records. Correct attribution matters more than parallel writes, and a mock write takes about a millisecond.
+- **Alternatives:**
+  - (a) Tag every audit entry with the calling step's idempotency key and diff by tag. This allows parallel writes, but every store write has to carry the key.
+  - (b) Snapshot the store per write. Too slow.
+- **Cost:** a `forEach` over N items takes N sequential write calls. That's negligible with the mock store. Against a real backend, option (a) would be the upgrade path (noted for the README "scaling" section).
+
+### D-24 One dependency rule, owned by the validator
+- `validatePlan` now returns each step's direct dependencies (`deps`), and the executor uses them to skip the dependents of a failed step. The executor first had its own copy of the same regex logic, and that copy was removed. One definition means "what depends on what" can't drift between validation and execution.

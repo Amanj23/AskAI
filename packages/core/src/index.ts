@@ -6,3 +6,5 @@ export * from './retrieval/index.ts';
 export * from './llm/index.ts';
 export * from './trace/index.ts';
 export * from './plan/index.ts';
+export * from './policy/confirm.ts';
+export * from './exec/executor.ts';

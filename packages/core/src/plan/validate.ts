@@ -5,7 +5,13 @@ import { isSymbolicDate } from '../dates.ts';
 import { REF_RE } from './refs.ts';
 
 export interface PlanError { stepId: string; code: string; message: string }
-export interface PlanValidation { ok: boolean; errors: PlanError[]; waves: string[][] }
+export interface PlanValidation {
+  ok: boolean;
+  errors: PlanError[];
+  waves: string[][];
+  /** Direct dependencies of each step (refs + dependsOn); the executor uses them to skip dependents of failures. */
+  deps: Record<string, string[]>;
+}
 
 const OPS = new Set(['filter', 'exclude', 'intersect', 'pick', 'dedupe', 'sort', 'limit', 'group_count', 'assign_round_robin', 'if', 'replan']);
 const STEP_REF = /(?:\$|\{\{\s*)(s\d+)\b/g;
@@ -23,7 +29,7 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
   const err = (stepId: string, code: string, message: string): void => { errors.push({ stepId, code, message }); };
   if (plan.steps.length === 0) {
     err('', 'EMPTY_PLAN', 'The plan has no steps. Add at least one action or operator step.');
-    return { ok: false, errors, waves: [] };
+    return { ok: false, errors, waves: [], deps: {} };
   }
 
   const allIds = new Set(plan.steps.map((s) => s.id));
@@ -94,5 +100,5 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
     wave.forEach((id) => done.add(id));
     remaining = remaining.filter((id) => !done.has(id));
   }
-  return { ok: errors.length === 0, errors, waves };
+  return { ok: errors.length === 0, errors, waves, deps: Object.fromEntries([...deps].map(([k, v]) => [k, [...v]])) };
 }
