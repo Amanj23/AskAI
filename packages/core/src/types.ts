@@ -300,6 +300,8 @@ export interface SessionContext {
   lastPlan?: { planId: string; plan: Plan; executed: boolean };
   /** One line per turn; never the raw transcript. */
   turnSummaries: string[];
+  /** The previous typed user message (D-20 retrieval context and clarify replies). */
+  lastUserMessage?: string;
   ledger: LedgerEntry[];
 }
 

@@ -8,3 +8,4 @@ export * from './trace/index.ts';
 export * from './plan/index.ts';
 export * from './policy/confirm.ts';
 export * from './exec/executor.ts';
+export * from './agent/agent.ts';

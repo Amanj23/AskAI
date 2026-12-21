@@ -1,0 +1,284 @@
+/** Agent turn orchestrator (DECISIONS D-25; DESIGN §1). Core never names a module or an action: selection is retrieval + models. */
+import { z } from 'zod';
+import type {
+  ActionId, AgentEvent, Clock, HandlerContext, LedgerEntry, LlmClient, LlmRequest, Plan, Registry, SessionContext, StepResult, TraceSpan,
+} from '../types.ts';
+import { execute, type ChangeRecorder, type ExecuteResult } from '../exec/executor.ts';
+import { validatePlan } from '../plan/index.ts';
+import { confirmationFor } from '../policy/confirm.ts';
+import type { Retriever } from '../retrieval/index.ts';
+import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/index.ts';
+import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
+import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, summaryLine } from './session.ts';
+
+export type TurnInput = { text: string } | { confirm: { planId: string; decision: 'yes' | 'no' } };
+export interface AgentDeps {
+  registry: Registry; retriever: Retriever; llm: LlmClient; clock: Clock;
+  models: { fast: string; strong: string };
+  makeContext(idempotencyKey?: string): HandlerContext;
+  recordChanges: ChangeRecorder;
+  pricing?: Pricing; traceSink?: (s: TraceSpan) => void;
+  config?: { bulkThreshold?: number; triageK?: number; plannerK?: number; maxRepairs?: number; maxReplans?: number };
+}
+
+interface Turn {
+  s: SessionContext; id: string; text: string; planId: string; tr: Tracer; llm: LlmClient;
+  ids: ActionId[]; ended: boolean; outcome: string; say(e: AgentEvent): void;
+}
+type Msg = LlmRequest['messages'][number];
+const ZERO = { done: 0, failed: 0, skipped: 0, pending: 0 };
+const TRIAGE_SCHEMA = z.toJSONSchema(triageOutput) as Record<string, unknown>;
+const PLANNER_SCHEMA = z.toJSONSchema(plannerOutput) as Record<string, unknown>;
+const uniq = <T>(xs: T[]): T[] => [...new Set(xs)];
+const resumeFrom = (handles: Record<string, StepResult['handle']>): Record<string, StepResult> =>
+  Object.fromEntries(Object.entries(handles).map(([stepId, handle]) => [stepId, { stepId, status: 'done' as const, handle, attempts: 0, ms: 0 }]));
+
+/** One readable line per match: text fields first (name, email, title…), ids only as a last resort. */
+function optionLine(row: Record<string, unknown>): string {
+  const text = Object.entries(row)
+    .filter(([k, v]) => typeof v === 'string' && v !== '' && v.length <= 60 && k !== 'id' && !/Id$|At$|Date$/.test(k))
+    .map(([, v]) => v as string);
+  return (text.length ? text.slice(0, 3) : [String(row.id ?? '')]).join(' · ');
+}
+
+export function createAgent(deps: AgentDeps): { turn(session: SessionContext, input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>; newSession(id: string): SessionContext } {
+  const { registry, retriever, clock, models } = deps;
+  const { triageK = 8, plannerK = 20, maxRepairs = 1, maxReplans = 1 } = deps.config ?? {};
+  const pricing = deps.pricing ?? loadPricing();
+  const now = (): string => `${clock.now().toLocaleString('sv-SE', { timeZone: clock.timeZone })} (${clock.timeZone})`;
+
+  async function ask(t: Turn, purpose: LlmRequest['purpose'], model: string, system: string, messages: Msg[], schema: Record<string, unknown> | undefined, maxTokens: number): Promise<unknown> {
+    const r = await t.llm.complete({
+      model, system, messages, maxTokens, purpose, temperature: 0, ...(schema ? { outputSchema: schema } : {}),
+      ...(schema === PLANNER_SCHEMA ? { onPartialJson: () => undefined } : {}),
+    });
+    if (r.json !== undefined) return r.json;
+    try { return JSON.parse(r.text); } catch { return r.text; }
+  }
+
+  async function candidates(t: Turn, query: string, k: number, moduleHints?: string[]): Promise<ActionId[]> {
+    const hits = await t.tr.span('retrieve', 'retrieval', () => retriever.retrieve(query, { k, ...(moduleHints?.length ? { moduleHints } : {}) }), { k });
+    return uniq([...hits.map((h) => h.id), ...expansionIds(t.s, registry)]);
+  }
+
+  const fail = (t: Turn, message: string): void => t.say({ kind: 'final', turnId: t.id, message, summary: { ...ZERO, failed: 1 } });
+
+  /* ---------------- triage ---------------- */
+  async function triage(t: Turn): Promise<TriageOutput> {
+    const t0 = performance.now();
+    const user = `CONTEXT\n${contextBlock(t.s, false)}\n\nAVAILABLE ACTIONS\n${renderActions(registry, t.ids)}\n\nNOW: ${now()}\n\nUSER: ${t.text}`;
+    const parsed = triageOutput.safeParse(await ask(t, 'triage', models.fast, TRIAGE_SYSTEM, [{ role: 'user', content: user }], TRIAGE_SCHEMA, 800));
+    const out: TriageOutput = parsed.success ? parsed.data : { route: 'complex', searchQuery: t.text };
+    t.say({ kind: 'triage', turnId: t.id, route: out.route, ms: performance.now() - t0 });
+    return out;
+  }
+
+  /* ---------------- planner (also used for replans) ---------------- */
+  async function planner(t: Turn, o: { detail: boolean; purpose: 'planner' | 'replan'; extra?: string }): Promise<Plan | undefined> {
+    const { s } = t;
+    const build = (): Msg[] => {
+      const cards = uniq(t.ids.flatMap((id) => registry.action(id)?.entity ?? [])).flatMap((e) => registry.entityCard(e) ?? []);
+      const pending = s.pending?.kind === 'clarify' ? s.pending : undefined;
+      const clarify = pending ? `CLARIFICATION\nOriginal request: ${previousUser(s) ?? '(unknown)'}\nQuestion asked: ${pending.question}\nUser's answer: ${t.text}\n\n` : '';
+      const user = `CONTEXT\n${contextBlock(s, o.detail)}\n\n${o.extra ? `${o.extra}\n\n` : ''}${clarify}ENTITY CARDS\n${renderEntityCards(cards)}\n\nAVAILABLE ACTIONS\n${renderActions(registry, t.ids)}\n\nNOW: ${now()}\n\nUSER: ${t.text}`;
+      return [{ role: 'user', content: user }];
+    };
+    const call = (purpose: LlmRequest['purpose'], messages: Msg[]): Promise<unknown> => ask(t, purpose, models.strong, PLANNER_SYSTEM, messages, PLANNER_SCHEMA, 2500);
+    let msgs = build();
+    let raw = await call(o.purpose, msgs);
+    let out = plannerOutput.safeParse(raw).data;
+    if (out?.type === 'need_actions') {
+      t.ids = uniq([...t.ids, ...(await candidates(t, out.query, 10))]);
+      msgs = build();
+      raw = await call(o.purpose, msgs);
+      out = plannerOutput.safeParse(raw).data;
+    }
+    for (let repairs = 0; ; repairs++) {
+      if (out?.type === 'clarify') {
+        const prev = s.pending && 'plan' in s.pending ? s.pending.plan : undefined;
+        s.pending = { kind: 'clarify', planId: t.planId, ...(prev ? { plan: prev } : {}), question: out.question, ...(out.options ? { options: out.options } : {}), missing: out.missing };
+        t.say({ kind: 'clarify', turnId: t.id, question: out.question, ...(out.options ? { options: out.options } : {}) });
+        return undefined;
+      }
+      if (out?.type === 'unsupported') {
+        const nearest = out.nearest.flatMap((id) => registry.action(id as ActionId) ?? []).map((a) => ({ id: a.id, name: a.name }));
+        t.say({ kind: 'unsupported', turnId: t.id, message: out.reason, nearest });
+        return undefined;
+      }
+      let errors = ['The response was not a valid plan, clarify or unsupported JSON object.'];
+      if (out?.type === 'plan') {
+        const plan = out.plan as unknown as Plan;
+        const v = validatePlan(plan, registry);
+        if (v.ok) return plan;
+        errors = v.errors.map((e) => `${e.stepId ? `${e.stepId}: ` : ''}${e.message}`);
+      }
+      if (repairs >= maxRepairs) { fail(t, `I couldn't build a valid plan: ${errors.join('; ')}`); return undefined; }
+      msgs = [...msgs, { role: 'assistant', content: JSON.stringify(raw) }, { role: 'user', content: `Your plan failed validation:\n${errors.map((e) => `- ${e}`).join('\n')}\nReturn the corrected JSON.` }];
+      raw = await call('repair', msgs);
+      out = plannerOutput.safeParse(raw).data;
+    }
+  }
+
+  /* ---------------- preview + policy; resolves to the results to resume from, or undefined when the turn ended ---------------- */
+  const execOpts = (t: Turn) => ({ registry, clock, turnId: t.id, planId: t.planId, makeContext: deps.makeContext, recordChanges: deps.recordChanges, retry: { max: 2, backoffMs: 100 }, last: lastEnv(t.s) });
+
+  async function gate(t: Turn, plan: Plan, resume?: Record<string, StepResult>): Promise<Record<string, StepResult> | undefined> {
+    const pv = await t.tr.span('preview', 'agent', () => execute(plan, { ...execOpts(t), readsOnly: true, ...(resume ? { resume } : {}) }));
+    // A replan step reached during the preview must fire again in the real run, so it never counts as done.
+    for (const st of plan.steps) if ('op' in st && st.op === 'replan') delete pv.results[st.id];
+    if (pv.status === 'invalid') { fail(t, `I couldn't build a valid plan: ${(pv.validationErrors ?? []).map((e) => e.message).join('; ')}`); return undefined; }
+    if (pv.clarify) {
+      const c = pv.clarify;
+      const options = c.options.map(optionLine);
+      const question = c.count === 0 ? `I couldn't find anything for "${c.label}". Which one did you mean?` : `"${c.label}" matched ${c.count} records. Which one did you mean?`;
+      t.s.pending = { kind: 'clarify', planId: t.planId, plan, question, ...(options.length ? { options } : {}), missing: [c.stepId] };
+      t.say({ kind: 'clarify', turnId: t.id, question, ...(options.length ? { options } : {}) });
+      return undefined;
+    }
+    const compensatingSteps = actionSteps(plan).filter((st) => JSON.stringify([st.args, st.forEach]).includes('$last.')).map((st) => st.id);
+    const handles = Object.fromEntries(Object.entries(pv.results).flatMap(([id, r]) => (r.status === 'done' && r.handle ? [[id, r.handle]] : [])));
+    const request = await t.tr.span('policy', 'policy', async () => confirmationFor({
+      plan, planId: t.planId, registry, writeTargets: pv.writeTargets ?? {}, previewHandles: handles, compensatingSteps,
+      ...(deps.config?.bulkThreshold !== undefined ? { bulkThreshold: deps.config.bulkThreshold } : {}),
+    }));
+    if (request) {
+      t.s.pending = { kind: 'confirm', planId: t.planId, plan, request, readResults: handles };
+      t.say({ kind: 'plan', turnId: t.id, planId: t.planId, plan, needsConfirmation: true, confirmation: request });
+      return undefined;
+    }
+    t.say({ kind: 'plan', turnId: t.id, planId: t.planId, plan, needsConfirmation: false });
+    return pv.results;
+  }
+
+  /* ---------------- execute, replan, answer ---------------- */
+  async function run(t: Turn, first: Plan, first0: Record<string, StepResult>): Promise<void> {
+    let plan = first;
+    let resume = first0;
+    let r: ExecuteResult;
+    const ledger: LedgerEntry[] = [];
+    for (let replans = 0; ; replans++) {
+      for (const done of Object.values(resume)) if (done.status === 'done') t.say({ kind: 'step', turnId: t.id, result: done, label: plan.steps.find((st) => st.id === done.stepId)?.label ?? done.stepId });
+      const current = plan;
+      r = await t.tr.span('execute', 'agent', () => execute(current, {
+        ...execOpts(t), resume,
+        onStep: (res) => t.say({ kind: 'step', turnId: t.id, result: res, label: current.steps.find((st) => st.id === res.stepId)?.label ?? res.stepId }),
+      }));
+      ledger.push(...r.ledger);
+      t.s.ledger.push(...r.ledger);
+      if (r.status === 'invalid') return fail(t, `I couldn't run that plan: ${(r.validationErrors ?? []).map((e) => e.message).join('; ')}`);
+      if (r.status !== 'needs_replan' || replans >= maxReplans) break;
+      const extra = `REPLAN: ${r.replan?.reason ?? ''}\nCurrent plan:\n${JSON.stringify(plan)}\nResults so far (count + preview only):\n${renderResults(plan, r.results)}\nReturn the complete revised plan; keep the ids of steps that are already done.`;
+      const next = await planner(t, { detail: true, purpose: 'replan', extra });
+      if (!next) return;
+      const g = await gate(t, next, r.results);
+      if (!g) return;
+      plan = next; resume = g;
+    }
+    const message = await answer(t, plan, r.results);
+    const counts = { ...ZERO };
+    for (const st of plan.steps) {
+      const status = r.results[st.id]?.status;
+      if (status === 'done' || status === 'failed' || status === 'skipped') counts[status]++; else counts.pending++;
+    }
+    commit(t, plan, r.results, ledger);
+    t.say({ kind: 'final', turnId: t.id, message, summary: counts });
+  }
+
+  async function answer(t: Turn, plan: Plan, results: Record<string, StepResult>): Promise<string> {
+    const only = plan.steps.length === 1 ? plan.steps[0]! : undefined;
+    const res = only && 'action' in only ? results[only.id] : undefined;
+    if (only && res?.status === 'done' && !res.unchanged && !res.items?.some((i) => i.status === 'failed')) {
+      const h = res.handle;
+      const row = h?.preview[0];
+      const detail = !h ? '' : h.kind === 'record' ? ` ${[h.ids[0], typeof (row?.name ?? row?.title) === 'string' ? `(${String(row?.name ?? row?.title)})` : ''].filter(Boolean).join(' ')}` : h.kind === 'list' ? ` ${h.count} result${h.count === 1 ? '' : 's'}.` : '';
+      return `${only.label}: done.${detail}`;
+    }
+    try {
+      const out = await ask(t, 'summary', models.fast, SUMMARY_SYSTEM, [{ role: 'user', content: `REQUEST: ${t.text}\n\nRESULTS:\n${renderResults(plan, results)}` }], undefined, 500);
+      if (typeof out === 'string' && out.trim()) return out.trim();
+    } catch { /* fall through to the plain report */ }
+    return plan.steps.map((st) => `${st.label}: ${results[st.id]?.status ?? 'pending'}`).join('\n');
+  }
+
+  function commit(t: Turn, plan: Plan, results: Record<string, StepResult>, ledger: LedgerEntry[]): void {
+    const { s } = t;
+    delete s.pending;
+    s.lastPlan = { planId: planIdFor(t.id), plan, executed: true };
+    for (const st of actionSteps(plan)) {
+      const h = results[st.id]?.handle;
+      const entity = registry.action(st.action)?.entity;
+      if (st.expect === 'one' && h?.ids.length && entity) s.focus[entity] = h.ids;
+    }
+    const created: Record<string, string[]> = {};
+    for (const e of ledger) for (const c of e.created) (created[c.entity] ??= []).push(c.id);
+    Object.assign(s.focus, created);
+  }
+
+  async function confirm(t: Turn, decision: 'yes' | 'no', planId?: string): Promise<void> {
+    const p = t.s.pending;
+    if (p?.kind !== 'confirm' || (planId !== undefined && p.planId !== planId)) return t.say({ kind: 'final', turnId: t.id, message: 'There is nothing waiting for confirmation.', summary: ZERO });
+    if (decision === 'no') { delete t.s.pending; return t.say({ kind: 'final', turnId: t.id, message: 'Cancelled — nothing was changed.', summary: ZERO }); }
+    t.planId = p.planId;
+    await run(t, p.plan, resumeFrom(p.readResults));
+  }
+
+  async function converse(t: Turn): Promise<void> {
+    const { s, text } = t;
+    const prev = previousUser(s);
+    t.ids = await candidates(t, [prev, text].filter(Boolean).join(' '), triageK);
+    const tri = await triage(t);
+    const done = (message: string): void => t.say({ kind: 'final', turnId: t.id, message, summary: ZERO });
+    if (tri.route === 'smalltalk') return done(tri.answer ?? 'Hi! Tell me what you would like to do and I will take care of it.');
+    if (tri.route === 'unsupported') {
+      const nearest = t.ids.slice(0, 3).flatMap((id) => registry.action(id) ?? []).map((a) => ({ id: a.id, name: a.name }));
+      return t.say({ kind: 'unsupported', turnId: t.id, message: tri.answer ?? 'That is not something I can do with the available actions.', nearest });
+    }
+    if (tri.route === 'confirm_reply' && s.pending?.kind === 'confirm' && tri.confirm) return confirm(t, tri.confirm);
+
+    const only = tri.plan?.steps.length === 1 ? tri.plan : undefined;
+    if (tri.route === 'direct' && only && 'action' in only.steps[0]! && s.pending?.kind !== 'clarify') {
+      const plan = only as unknown as Plan;
+      const v = validatePlan(plan, registry);
+      if (v.ok) {
+        const resume = await gate(t, plan);
+        return resume ? run(t, plan, resume) : undefined;
+      }
+      await t.tr.span('triage.direct_rejected', 'agent', async () => undefined, { errors: v.errors.map((e) => e.message) });
+    }
+
+    t.ids = await candidates(t, [prev, text, tri.searchQuery].filter(Boolean).join(' '), plannerK, tri.moduleHints);
+    const detail = tri.route === 'followup' || tri.route === 'clarify_reply' || tri.route === 'confirm_reply' || s.pending !== undefined;
+    const plan = await planner(t, { detail, purpose: 'planner' });
+    if (!plan) return;
+    const resume = await gate(t, plan);
+    if (resume) await run(t, plan, resume);
+  }
+
+  return {
+    newSession,
+    async turn(session, input, emit) {
+      const id = nextTurnId(session);
+      const tr = createTracer({ traceId: id, pricing, sink: (span) => { deps.traceSink?.(span); t.say({ kind: 'trace', turnId: id, span }); } });
+      const t: Turn = {
+        s: session, id, text: 'text' in input ? input.text : '', planId: planIdFor(id), tr, llm: tr.llm(deps.llm), ids: [], ended: false, outcome: '',
+        say(e) {
+          if (e.kind === 'final') { this.outcome = e.message; this.ended = true; }
+          else if (e.kind === 'clarify') { this.outcome = `asked: ${e.question}`; this.ended = true; }
+          else if (e.kind === 'unsupported') { this.outcome = e.message; this.ended = true; }
+          else if (e.kind === 'plan' && e.needsConfirmation) { this.outcome = `awaiting confirmation for: ${e.plan.intent}`; this.ended = true; }
+          try { emit(e); } catch { /* a broken listener must not break the turn */ }
+        },
+      };
+      try {
+        if ('confirm' in input) { t.text = ''; await confirm(t, input.confirm.decision, input.confirm.planId); } else await converse(t);
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        t.say({ kind: 'error', turnId: id, message });
+        if (!t.ended) fail(t, `Something went wrong: ${message}`);
+      } finally {
+        session.turnSummaries.push(summaryLine(t.text, t.outcome || 'no result'));
+        if (t.text) session.lastUserMessage = t.text;
+      }
+    },
+  };
+}

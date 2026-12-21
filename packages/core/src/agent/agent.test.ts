@@ -1,0 +1,325 @@
+/** Agent turn tests (C3.6–C3.8): scripted LLM, fake registry over an in-memory world, real BM25 retriever. */
+import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { ActionError, type ActionDef, type AgentEvent, type Clock, type LlmResponse, type ModuleDef, type Registry, type RiskLevel } from '../types.ts';
+import type { ChangeRecorder } from '../exec/executor.ts';
+import { createRetriever } from '../retrieval/index.ts';
+import { createScriptedClient, type ScriptEntry } from '../llm/scripted.ts';
+import { createAgent } from './agent.ts';
+
+const FAST = 'claude-haiku-5-5';
+const STRONG = 'claude-sonnet-5-5';
+const clock: Clock = { now: () => new Date('2026-12-17T10:00:00+05:30'), timeZone: 'Asia/Kolkata' };
+const usage = { inputTokens: 100, outputTokens: 20, cacheReadTokens: 0, cacheWriteTokens: 0 };
+
+/* ---------- in-memory world ---------- */
+type Row = Record<string, unknown> & { id: string };
+interface World { contacts: Row[]; tasks: Row[]; emails: Row[]; log: { k: 'c' | 'u' | 'x'; entity: string; id: string }[]; searches: number }
+const LONG = `SECRETNOTE ${'x'.repeat(200)} TAILMARK`;
+function makeWorld(): World {
+  return {
+    contacts: [
+      { id: 'con_1', name: 'Ana Stone', email: 'ana.stone@x.io', note: LONG },
+      { id: 'con_2', name: 'Ana Ray', email: 'ana.ray@x.io' },
+      { id: 'con_3', name: 'Bo Lee', email: 'bo@x.io' },
+      { id: 'con_4', name: 'Cy Tan', email: 'cy@x.io', note: LONG },
+      { id: 'con_5', name: 'Di Park', email: 'di@x.io', note: LONG },
+    ],
+    tasks: [], emails: [], log: [], searches: 0,
+  };
+}
+
+function build(w: World): Registry {
+  const act = (id: ActionDef['id'], name: string, description: string, risk: RiskLevel, entity: string, input: z.ZodType, handler: (i: never, ctx: never) => unknown, kind: ActionDef['kind'] = 'custom'): ActionDef => ({
+    id, moduleId: id.split('.')[0] as ActionDef['moduleId'], key: name.toLowerCase().replace(/\W+/g, '_'), name, description, kind, risk, entity,
+    input, output: z.unknown(), synonyms: [], idempotent: risk === 'read', handler: handler as ActionDef['handler'],
+  });
+  const taskById = (id: string): Row => w.tasks.find((t) => t.id === id) ?? (() => { throw new ActionError('NOT_FOUND', `task ${id} not found`); })();
+  const search = (rows: Row[]) => (i: { query?: string }) => { w.searches++; const q = i.query?.toLowerCase(); return { items: q ? rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q)) : rows }; };
+  const create = (entity: string, rows: Row[], prefix: string) => (i: Record<string, unknown>, ctx: { idempotencyKey?: string }): Row => {
+    const dup = rows.find((r) => r.key && r.key === ctx.idempotencyKey);
+    if (dup) return dup;
+    const row: Row = { id: `${prefix}_${rows.length + 1}`, ...i, status: 'open', ...(ctx.idempotencyKey ? { key: ctx.idempotencyKey } : {}) };
+    rows.push(row); w.log.push({ k: 'c', entity, id: row.id });
+    return row;
+  };
+  const actions = [
+    act('M01.A01', 'Search contacts', 'Find contacts by name or email.', 'read', 'contacts', z.object({ query: z.string().optional() }), search(w.contacts), 'search'),
+    act('M01.A02', 'Create contact', 'Add a new contact.', 'write', 'contacts', z.object({ name: z.string().min(1) }), create('contacts', w.contacts, 'con'), 'create'),
+    act('M02.A01', 'Create task', 'Create a task, optionally linked to a contact.', 'write', 'tasks', z.object({ title: z.string().min(1), contactId: z.string().optional(), dueDate: z.string().optional() }), create('tasks', w.tasks, 'tsk'), 'create'),
+    act('M02.A02', 'Cancel task', 'Cancel a task.', 'write', 'tasks', z.object({ taskId: z.string() }), ({ taskId }: { taskId: string }) => {
+      const t = taskById(taskId);
+      if (t.status === 'cancelled') throw new ActionError('CONFLICT', 'already cancelled');
+      t.status = 'cancelled'; w.log.push({ k: 'u', entity: 'tasks', id: taskId });
+      return t;
+    }, 'transition'),
+    act('M02.A03', 'Set task due date', 'Change when a task is due.', 'write', 'tasks', z.object({ taskId: z.string(), dueDate: z.string() }), ({ taskId, dueDate }: { taskId: string; dueDate: string }) => {
+      const t = taskById(taskId); t.dueDate = dueDate; w.log.push({ k: 'u', entity: 'tasks', id: taskId });
+      return t;
+    }, 'patch'),
+    act('M02.A04', 'Delete task', 'Permanently delete a task.', 'destructive', 'tasks', z.object({ taskId: z.string() }), ({ taskId }: { taskId: string }) => { w.tasks.splice(w.tasks.indexOf(taskById(taskId)), 1); return { id: taskId }; }),
+    act('M02.A05', 'List tasks', 'List tasks.', 'read', 'tasks', z.object({}), () => ({ items: w.tasks }), 'search'),
+    act('M03.A01', 'Search emails', 'Find sent or received emails.', 'read', 'emails', z.object({ query: z.string().optional() }), search(w.emails), 'search'),
+    act('M03.A02', 'Send email', 'Send an email to a contact now.', 'external', 'emails', z.object({ to: z.string(), subject: z.string() }), create('emails', w.emails, 'eml')),
+    act('M03.A03', 'Draft email', 'Save an email draft; sends nothing.', 'write', 'emails', z.object({ to: z.string(), subject: z.string() }), create('emails', w.emails, 'eml'), 'create'),
+  ];
+  const modules: ModuleDef[] = [
+    { id: 'M01', key: 'contacts', name: 'Contacts', description: 'People and companies.', entity: 'contacts', actions: actions.filter((a) => a.moduleId === 'M01') },
+    { id: 'M02', key: 'tasks', name: 'Tasks', description: 'Work items with due dates.', entity: 'tasks', actions: actions.filter((a) => a.moduleId === 'M02') },
+    { id: 'M03', key: 'email', name: 'Email', description: 'Email messages and drafts.', entity: 'emails', actions: actions.filter((a) => a.moduleId === 'M03') },
+  ];
+  return {
+    modules: () => modules, actions: () => actions, action: (id) => actions.find((a) => a.id === id),
+    entityCard: (entity) => ({ entity, fields: [{ name: 'id', type: 'id' }, { name: 'name', type: 'string' }], sample: {} }),
+  };
+}
+
+/* ---------- scripted responses ---------- */
+const resp = (json: unknown, model = FAST): LlmResponse => ({ text: JSON.stringify(json), json, usage, model, durationMs: 1 });
+const triage = (o: Record<string, unknown>): ScriptEntry => resp({ searchQuery: 'tasks', ...o });
+const planner = (o: Record<string, unknown>): ScriptEntry => resp(o, STRONG);
+const summary = (text: string): ScriptEntry => ({ text, usage, model: FAST, durationMs: 1 });
+const taskStep = (id: string, title: string, extra: Record<string, unknown> = {}) => ({ id, action: 'M02.A01', args: { title }, label: `Create task ${title}`, ...extra });
+const directTask = (title: string): ScriptEntry => triage({ route: 'direct', plan: { intent: title, steps: [taskStep('s1', title)] } });
+const bulkPlan = { intent: 'task per contact', steps: [
+  { id: 's1', action: 'M01.A01', args: {}, label: 'All contacts' },
+  { id: 's2', action: 'M02.A01', forEach: '$s1', args: { title: 'Follow up {{item.name}}', contactId: '$item.id' }, label: 'Create tasks' },
+] };
+
+async function setup(script: ScriptEntry[], config: Parameters<typeof createAgent>[0]['config'] = {}) {
+  const w = makeWorld();
+  const registry = build(w);
+  const llm = createScriptedClient(script);
+  const recordChanges: ChangeRecorder = async (fn) => {
+    const n = w.log.length;
+    const value = await fn();
+    const ch = w.log.slice(n);
+    return { value, changes: {
+      created: ch.filter((c) => c.k === 'c').map(({ entity, id }) => ({ entity, id })),
+      updated: ch.filter((c) => c.k === 'u').map(({ entity, id }) => ({ entity, id, before: {}, after: {} })),
+      deleted: [], external: [],
+    } };
+  };
+  const agent = createAgent({
+    registry, retriever: await createRetriever({ registry, embedder: null }), llm, clock, models: { fast: FAST, strong: STRONG }, recordChanges, config,
+    makeContext: (idempotencyKey) => ({ store: w, clock, actor: { userId: 'usr_1', name: 'Admin', role: 'admin' }, ...(idempotencyKey ? { idempotencyKey } : {}) }),
+  });
+  const session = agent.newSession('s');
+  const events: AgentEvent[] = [];
+  const say = async (text: string): Promise<AgentEvent[]> => { const from = events.length; await agent.turn(session, { text }, (e) => events.push(e)); return events.slice(from); };
+  const press = async (decision: 'yes' | 'no'): Promise<AgentEvent[]> => {
+    const planId = (session.pending as { planId: string }).planId;
+    const from = events.length;
+    await agent.turn(session, { confirm: { planId, decision } }, (e) => events.push(e));
+    return events.slice(from);
+  };
+  return { w, llm, agent, session, say, press, purposes: () => llm.calls.map((c) => c.purpose) };
+}
+const kinds = (es: AgentEvent[]): string[] => es.map((e) => e.kind).filter((k) => k !== 'trace' && k !== 'triage');
+const finalOf = (es: AgentEvent[]) => es.filter((e): e is Extract<AgentEvent, { kind: 'final' }> => e.kind === 'final');
+
+describe('agent turn', () => {
+  it('1. direct request: one LLM call, template answer, action executed', async () => {
+    const a = await setup([directTask('Call Ana')]);
+    const es = await a.say('create a task to call Ana');
+    expect(a.llm.calls).toHaveLength(1);
+    expect(a.purposes()).toEqual(['triage']);
+    expect(a.w.tasks).toHaveLength(1);
+    expect(finalOf(es)).toHaveLength(1);
+    expect(finalOf(es)[0]!.message).toBe('Create task Call Ana: done. tsk_1 (Call Ana)');
+    expect(finalOf(es)[0]!.summary).toEqual({ done: 1, failed: 0, skipped: 0, pending: 0 });
+    expect(a.session.lastPlan?.executed).toBe(true);
+    expect(a.session.focus['tasks']).toEqual(['tsk_1']);
+    expect(a.session.turnSummaries).toHaveLength(1);
+  });
+
+  it('2. complex request: triage + planner + summary, events in order', async () => {
+    const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }), summary('Created 5 tasks.')], { bulkThreshold: 10 });
+    const es = await a.say('follow up with everyone');
+    expect(a.purposes()).toEqual(['triage', 'planner', 'summary']);
+    expect(a.llm.calls[1]!.model).toBe(STRONG);
+    expect(es[0]!.kind).toBe('trace');
+    const k = kinds(es);
+    expect(k[0]).toBe('plan');
+    expect(k.at(-1)).toBe('final');
+    expect(k.slice(1, -1).every((x) => x === 'step')).toBe(true);
+    expect(finalOf(es)[0]!.message).toBe('Created 5 tasks.');
+    expect(a.w.tasks).toHaveLength(5);
+  });
+
+  it('3. invalid plan: one repair call, then success', async () => {
+    const bad = { type: 'plan', plan: { intent: 'x', steps: [{ id: 's1', action: 'M99.A01', args: {}, label: 'bad' }] } };
+    const a = await setup([triage({ route: 'complex' }), planner(bad), planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'Review')] } })]);
+    const es = await a.say('please review');
+    expect(a.purposes()).toEqual(['triage', 'planner', 'repair']);
+    expect(a.llm.calls[2]!.messages.at(-1)!.content).toContain('M99.A01');
+    expect(a.w.tasks).toHaveLength(1);
+    expect(finalOf(es)[0]!.message).toContain('done');
+  });
+
+  it('4. invalid twice: honest final, nothing executed', async () => {
+    const bad = planner({ type: 'plan', plan: { intent: 'x', steps: [{ id: 's1', action: 'M99.A01', args: {}, label: 'bad' }] } });
+    const a = await setup([triage({ route: 'complex' }), bad, bad]);
+    const es = await a.say('do something odd');
+    expect(a.purposes()).toEqual(['triage', 'planner', 'repair']);
+    expect(finalOf(es)).toHaveLength(1);
+    expect(finalOf(es)[0]!.message).toMatch(/^I couldn't build a valid plan: /);
+    expect(a.w.tasks).toHaveLength(0);
+    expect(es.some((e) => e.kind === 'plan')).toBe(false);
+  });
+
+  it('5. bulk write waits for confirmation; yes runs with no new planning and no repeated reads; no cancels', async () => {
+    const script = [triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }), summary('Created 5 tasks.')];
+    const a = await setup(script);
+    const es = await a.say('follow up with everyone');
+    const plan = es.find((e) => e.kind === 'plan');
+    expect(plan).toMatchObject({ needsConfirmation: true });
+    expect(a.w.tasks).toHaveLength(0);
+    expect(a.w.searches).toBe(1);
+    expect(a.session.pending?.kind).toBe('confirm');
+    expect(finalOf(es)).toHaveLength(0);
+
+    const yes = await a.press('yes');
+    expect(a.purposes()).toEqual(['triage', 'planner', 'summary']);
+    expect(a.w.searches).toBe(1);
+    expect(a.w.tasks).toHaveLength(5);
+    expect(finalOf(yes)).toHaveLength(1);
+    expect(a.session.pending).toBeUndefined();
+
+    const b = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan })]);
+    await b.say('follow up with everyone');
+    const no = await b.press('no');
+    expect(finalOf(no)[0]!.message).toBe('Cancelled — nothing was changed.');
+    expect(b.w.tasks).toHaveLength(0);
+    expect(b.llm.calls).toHaveLength(2);
+  });
+
+  it('6. expect:"one" with two matches asks with options; the reply goes to the planner with question and answer', async () => {
+    const lookup = (q: string) => [
+      { id: 's1', action: 'M01.A01', args: { query: q }, expect: 'one', label: 'Find the contact' },
+      { id: 's2', action: 'M02.A01', args: { title: 'Call', contactId: '$s1.items[0].id' }, label: 'Create the task' },
+    ];
+    const a = await setup([
+      triage({ route: 'complex' }), planner({ type: 'plan', plan: { intent: 'call Ana', steps: lookup('Ana') } }),
+      triage({ route: 'clarify_reply' }), planner({ type: 'plan', plan: { intent: 'call Ana Ray', steps: lookup('Ana Ray') } }), summary('Created the task for Ana Ray.'),
+    ]);
+    const es = await a.say('create a call task for Ana');
+    const clarify = es.find((e): e is Extract<AgentEvent, { kind: 'clarify' }> => e.kind === 'clarify');
+    expect(clarify?.options).toHaveLength(2);
+    expect(clarify?.options?.[0]).toBe('Ana Stone · ana.stone@x.io'); // readable fields, no ids (review change)
+    expect(a.w.tasks).toHaveLength(0);
+    expect(a.session.pending?.kind).toBe('clarify');
+
+    const es2 = await a.say('Ana Ray');
+    const planMsg = a.llm.calls[3]!.messages[0]!.content;
+    expect(planMsg).toContain(clarify!.question);
+    expect(planMsg).toContain('User\'s answer: Ana Ray');
+    expect(planMsg).toContain('create a call task for Ana');
+    expect(a.w.tasks).toHaveLength(1);
+    expect(a.w.tasks[0]!.contactId).toBe('con_2');
+    expect(finalOf(es2)).toHaveLength(1);
+  });
+
+  it('7. unsupported route: unsupported event, nothing executed', async () => {
+    const a = await setup([triage({ route: 'unsupported', answer: 'There is no outside social network integration.' })]);
+    const es = await a.say('post this on an outside network');
+    const u = es.find((e): e is Extract<AgentEvent, { kind: 'unsupported' }> => e.kind === 'unsupported');
+    expect(u?.message).toContain('no outside social');
+    expect(u!.nearest.length).toBeGreaterThan(0);
+    expect(u!.nearest.length).toBeLessThanOrEqual(3);
+    expect(a.llm.calls).toHaveLength(1);
+    expect(a.w.log).toHaveLength(0);
+    expect(finalOf(es)).toHaveLength(0);
+  });
+
+  it('8. follow-up after execution: planner sees the executed plan; $last works; compensating step needs confirmation', async () => {
+    const cancel = { intent: 'cancel it', steps: [{ id: 's1', action: 'M02.A02', forEach: '$last.s1.created', args: { taskId: '$item' }, label: 'Cancel the new task' }] };
+    const a = await setup([directTask('Call Ana'), triage({ route: 'followup' }), planner({ type: 'plan', plan: cancel })]);
+    await a.say('create a task to call Ana');
+    const es = await a.say('actually cancel that');
+    const msg = a.llm.calls[2]!.messages[0]!.content;
+    expect(msg).toContain('EXECUTED plan');
+    expect(msg).toContain('"M02.A01"');
+    expect(msg).toMatch(/step s1 created 1 records \(tsk_1\)/);
+    const plan = es.find((e): e is Extract<AgentEvent, { kind: 'plan' }> => e.kind === 'plan')!;
+    expect(plan.needsConfirmation).toBe(true);
+    expect(plan.confirmation?.reasons.map((r) => r.reason)).toContain('compensating');
+    expect(a.w.tasks[0]!.status).toBe('open');
+
+    await a.press('yes');
+    expect(a.w.tasks[0]!.status).toBe('cancelled');
+    expect(a.purposes()).toEqual(['triage', 'triage', 'planner']);
+  });
+
+  it('9. unexpected exceptions never escape turn()', async () => {
+    const boom: ScriptEntry = () => { throw new Error('provider down'); };
+    const a = await setup([boom]);
+    const es = await a.say('anything');
+    expect(es.some((e) => e.kind === 'error')).toBe(true);
+    expect(finalOf(es)).toHaveLength(1);
+
+    const b = await setup([directTask('Call Ana'), summary('The task could not be created.')]);
+    const original = b.w.tasks.push.bind(b.w.tasks);
+    b.w.tasks.push = () => { throw new Error('disk full'); };
+    const es2 = await b.say('create a task');
+    b.w.tasks.push = original;
+    expect(finalOf(es2)).toHaveLength(1);
+    expect(finalOf(es2)[0]!.summary.failed).toBe(1);
+    expect(b.w.tasks).toHaveLength(0);
+  });
+
+  it('10. prompts carry only counts and preview rows, never other record fields', async () => {
+    const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }), summary('Created 5 tasks.')], { bulkThreshold: 10 });
+    await a.say('follow up with everyone');
+    const sent = a.llm.calls.map((c) => `${c.system}\n${c.messages.map((m) => m.content).join('\n')}`).join('\n');
+    expect(a.purposes()).toContain('summary');
+    expect(sent).not.toContain('TAILMARK');
+    expect(sent).not.toContain('cy@x.io');
+    expect(sent).toContain('count 5');
+  });
+
+  it('11. D-20: a follow-up turn offers the last plan\'s actions and its module\'s write actions', async () => {
+    const a = await setup([directTask('Call Ana'), triage({ route: 'smalltalk', answer: 'ok' })]);
+    await a.say('create a task to call Ana');
+    await a.say('hmm');
+    const prompt = a.llm.calls[1]!.messages[0]!.content;
+    for (const id of ['M02.A01', 'M02.A02', 'M02.A03', 'M02.A04']) expect(prompt).toContain(id);
+    const fresh = await setup([triage({ route: 'smalltalk', answer: 'ok' })]);
+    await fresh.say('hmm');
+    expect(fresh.llm.calls[0]!.messages[0]!.content).not.toContain('M02.A04');
+  });
+});
+
+describe('replan (added in review)', () => {
+  it('a plan with a replan step stops, the planner revises it once, done reads are not repeated', async () => {
+    const first = { intent: 'look then act', steps: [
+      { id: 's1', action: 'M01.A01', args: { query: 'bo' }, label: 'Find Bo' },
+      { id: 's2', op: 'replan', after: ['s1'], reason: 'need to see who matched', label: 'Check matches' },
+    ] };
+    const revised = { intent: 'look then act', steps: [
+      { id: 's1', action: 'M01.A01', args: { query: 'bo' }, label: 'Find Bo' },
+      { id: 's3', action: 'M02.A01', args: { title: 'Call Bo', contactId: '$s1.items[0].id' }, label: 'Task for Bo' },
+    ] };
+    const { w, say, llm, purposes } = await setup([
+      triage({ route: 'complex' }), planner({ type: 'plan', plan: first }), planner({ type: 'plan', plan: revised }), summary('Created a task for Bo.'),
+    ]);
+    const ev = await say('look up Bo and then make him a task');
+    expect(purposes()).toEqual(['triage', 'planner', 'replan', 'summary']);
+    expect(llm.calls[2]!.messages.at(-1)!.content).toContain('need to see who matched');
+    expect(w.searches).toBe(1); // s1 reused, not re-run
+    expect(w.tasks.map((t) => [t.title, t.contactId])).toEqual([['Call Bo', 'con_3']]);
+    expect(finalOf(ev)[0]!.message).toBe('Created a task for Bo.');
+  });
+
+  it('clarify options show readable fields, not ids', async () => {
+    const plan = { intent: 'email Ana', steps: [
+      { id: 's1', action: 'M01.A01', args: { query: 'ana' }, expect: 'one', label: 'Find Ana' },
+      { id: 's2', action: 'M03.A03', args: { to: '{{s1.items[0].email}}', subject: 'Hi' }, label: 'Draft' },
+    ] };
+    const { say } = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan })]);
+    const ev = await say('draft an email to Ana');
+    const c = ev.find((e): e is Extract<AgentEvent, { kind: 'clarify' }> => e.kind === 'clarify')!;
+    expect(c.options).toEqual(['Ana Stone · ana.stone@x.io', 'Ana Ray · ana.ray@x.io']); // long notes and ids left out
+    for (const o of c.options!) expect(o).not.toMatch(/^con_/);
+  });
+});

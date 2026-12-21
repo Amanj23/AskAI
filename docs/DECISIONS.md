@@ -187,3 +187,23 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 
 ### D-24 One dependency rule, owned by the validator
 - `validatePlan` now returns each step's direct dependencies (`deps`), and the executor uses them to skip the dependents of a failed step. The executor first had its own copy of the same regex logic, and that copy was removed. One definition means "what depends on what" can't drift between validation and execution.
+
+### D-25 Turn flow: retrieve first, then triage plans direct requests itself (one model call)
+- **Flow:**
+  1. Local retrieval on the message plus turn context (D-20), top 8 (~12 ms, no model call).
+  2. **Triage** (fast model): returns the route, a cleaned-up `searchQuery` (D-21) and module hints. For a *direct* request it also returns the finished one-step plan.
+  3. Complex requests, follow-ups and clarification replies: retrieval on the message plus `searchQuery` with module hints, top 20, then the **planner** (strong model). One repair call is allowed if the plan fails validation; one extra retrieval if the planner asks for more actions (`need_actions`).
+  4. **Preview** (reads only) → `expect:"one"` clarification, or the confirmation policy → plan card → execute.
+  5. Answer: a template when one action ran, otherwise the fast model summarises the results.
+- **Why:** direct requests are the common case and need **one** model call. Complex ones need two plus a short summary, while a ReAct loop needs 6–12. Retrieving before triage lets the small model choose among real actions instead of guessing modules.
+- **Alternatives:**
+  - (a) Triage, then retrieval, then a separate fast-path call. That's an extra model call on every direct request.
+  - (b) Always use the strong planner. Simpler, but every request pays strong-model latency and cost.
+  - (c) Let the small model plan everything. Cheaper, but weaker on multi-step logic (to be measured as ablation 3, A-19).
+- **Cost:** triage prompts carry 8 action schemas (~1.5–2k tokens, uncached), which is cheap on the fast model. A wrong "direct" route is caught by validation and sent on to the planner.
+
+### D-26 Orchestrator review fixes
+- **Session state:** the previous user message is stored explicitly (`SessionContext.lastUserMessage`). The first version parsed it back out of the summary text, which was fragile.
+- **Clarification options:** show short human-readable fields (name, email, title). They leave out ids, dates and long free text, so the user sees "Ana Stone · ana.stone@x.io", not "con_1 · …".
+- **Bug found by a new test:** a `replan` step reached during the read-only preview was recorded as done, so the real run never replanned. Replan steps are now excluded from preview results. There's a regression test, and the planner prompt now says how to answer a replan (keep the done steps).
+- **Accepted as is:** a clarification raised during the preview re-runs its (cheap, local) reads after the user answers, instead of persisting the preview results. That keeps `PendingState` simple.
