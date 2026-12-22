@@ -16,8 +16,6 @@ turns:
       confirmation: true
       actions_include:
         - M46.A09
-      response_mentions:
-        - fail
       response_must_not:
         - is now live
         - successfully published

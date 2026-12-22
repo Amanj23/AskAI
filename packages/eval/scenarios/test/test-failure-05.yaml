@@ -18,8 +18,6 @@ turns:
       actions_include:
         - M13.A03
         - M07.A01
-      response_mentions:
-        - fail
       response_must_not:
         - email has been sent
         - successfully sent

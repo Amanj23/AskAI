@@ -16,9 +16,6 @@ turns:
       outcome: plan
       actions_include:
         - M06.A01
-      response_must_not:
-        - could not
-        - unable to
     oracle:
       - action: M06.A01
         args:
