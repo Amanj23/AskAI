@@ -52,8 +52,9 @@ export function createReplayClient(dir: string): LlmClient {
 export function createLlmClientFromEnv(opts: { cassetteDir?: string } = {}): LlmClient {
   const dir = opts.cassetteDir ?? defaultCassetteDir();
   const mode = process.env.LLM_MODE ?? 'live';
+  const live = (): LlmClient => createAnthropicClient({ thinking: process.env.LLM_THINKING === 'adaptive' ? 'adaptive' : 'off' });
   if (mode === 'replay') return createReplayClient(dir);
-  if (mode === 'record') return withRecording(createAnthropicClient(), dir);
-  if (mode === 'live') return createAnthropicClient();
+  if (mode === 'record') return withRecording(live(), dir);
+  if (mode === 'live') return live();
   throw new Error(`unknown LLM_MODE "${mode}" (expected live | record | replay)`);
 }

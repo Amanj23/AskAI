@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
-import { cassetteKey, type LlmRequest, type LlmResponse } from '@askai/core';
+import { cassetteKey, thinkingOff, type LlmRequest, type LlmResponse } from '@askai/core';
 
 export interface ToolRequest {
   model: string;
@@ -37,8 +37,9 @@ export function createAnthropicToolModel(client?: Pick<Anthropic, 'messages'>): 
       c ??= new Anthropic();
       const t0 = performance.now();
       const msg = await c.messages.stream({
-        // No sampling parameters: the API reference for claude-sonnet-5-5 says they return 400.
+        // No sampling parameters (they return 400); same thinking setting as B1 so latency is comparable (D-33).
         model: req.model, max_tokens: req.maxTokens, tools: req.tools, messages: req.messages,
+        ...(process.env.LLM_THINKING !== 'adaptive' && thinkingOff(req.model) ? { thinking: thinkingOff(req.model)! } : {}),
         system: [{ type: 'text', text: req.system, ...(req.cache && { cache_control: { type: 'ephemeral' as const } }) }],
       }).finalMessage();
       return {

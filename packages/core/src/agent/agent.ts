@@ -50,7 +50,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
 
   async function ask(t: Turn, purpose: LlmRequest['purpose'], model: string, system: string, messages: Msg[], schema: Record<string, unknown> | undefined, maxTokens: number): Promise<unknown> {
     const r = await t.llm.complete({
-      model, system, messages, maxTokens, purpose, temperature: 0, ...(schema ? { outputSchema: schema } : {}),
+      model, system, messages, maxTokens, purpose, ...(schema ? { outputSchema: schema } : {}),
       ...(schema === PLANNER_SCHEMA ? { onPartialJson: () => undefined } : {}),
     });
     if (r.json !== undefined) return r.json;

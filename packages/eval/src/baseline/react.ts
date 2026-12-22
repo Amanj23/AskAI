@@ -2,7 +2,7 @@
  * Baselines (ASSUMPTIONS A-05, ARCHITECTURE-OPTIONS Option 1): one strong model in a ReAct loop with native tool use,
  * over the same retriever, handlers, store and confirmation policy as the agent.
  *   B0  = top-40 tools, raw tool results, no caching. (Raw records in the prompt are the point of this baseline.)
- *   B0+ = top-20 tools, results cut to 20 rows / 3 KB, tools + system cached.
+ *   B0+ = top-20 tools, results cut to 10 rows plus the total count (A-05), 3 KB max, tools + system cached.
  *
  * How it maps onto AgentEvents (no plan DSL, so):
  *  - Confirmation: before running a model reply's calls, its writes go to `confirmationFor`; if flagged, the turn ends
@@ -25,7 +25,7 @@ import type { ReplyBlock, ToolModel, ToolResponse } from './model.ts';
 
 export const VARIANTS = {
   b0: { k: 40, cache: false, maxRows: Infinity, maxChars: Infinity },
-  b0plus: { k: 20, cache: true, maxRows: 20, maxChars: 3000 },
+  b0plus: { k: 20, cache: true, maxRows: 10, maxChars: 3000 },
 } as const;
 export type Variant = keyof typeof VARIANTS;
 

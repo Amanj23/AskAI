@@ -265,3 +265,20 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - (b) Always use templates. Deterministic, but multi-step answers read badly.
   - (c) Check names as well as numbers. Names are much harder to match reliably (formatting, partial names); numbers are where the risk is.
 - **Cost:** about 25 lines. False alarms only make the answer plainer, never wrong. Numbers written as words ("two") aren't checked.
+
+### D-33 Model requests follow the current API: no sampling parameters, no forced tool use, thinking off by default
+- **Found before any live call (from the eval agent's review, then checked against Anthropic's docs):**
+  - Current models return 400 for `temperature`, `top_p` or `top_k`, even at default values (Sonnet 5.5, Haiku 5.5, and every model from API version 2026-10-21).
+  - Sonnet 5.5 returns 400 for forced tool use (`tool_choice` "tool" or "any") on every request. Our planner used a forced `respond` tool for structured output.
+  - Both models think adaptively by default. That adds latency to calls that only need to emit JSON.
+  - Every live planner call would have failed. Scripted and replay tests couldn't show it.
+- **Decision:**
+  1. Send no sampling parameters.
+  2. Ask for the JSON object in the system prompt (schema appended; it is static, so it stays inside the cached prefix) and parse it from the text reply. The existing Zod parse, validator and one repair call handle a malformed reply.
+  3. Turn up-front thinking off by default: Haiku 5.5 `{type:"disabled"}`, Sonnet 5.5 `{type:"between_tools"}` (with no tools in the request, that means no thinking). Models that can't turn it off keep their default. `LLM_THINKING=adaptive` restores the model default and is an ablation candidate (quality vs latency).
+  4. The B0 baselines use the same thinking setting, so the latency comparison is fair.
+- **Alternatives:**
+  - (a) Structured outputs (`output_config.format`). This is the documented way to get guaranteed JSON, but it requires `additionalProperties: false` on every object, and plan `args` are open by design (each action has its own arguments). Usable for triage only if its plan is dropped, so not now.
+  - (b) Strict tools with `tool_choice: auto` and an instruction to call them. Same schema restriction, and the model may answer in text anyway.
+  - (c) Keep forced tools on Haiku (it still accepts them) and use text JSON only for Sonnet. Two code paths for one job.
+- **Cost:** JSON is no longer guaranteed by the API, only requested. A-17's "temperature 0" is no longer possible, so repeat runs vary more; 3 runs per scenario covers that.

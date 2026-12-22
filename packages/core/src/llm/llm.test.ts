@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { LlmRequest, LlmResponse } from '../types.ts';
-import { createAnthropicClient, type AnthropicLike } from './anthropic.ts';
+import { createAnthropicClient, extractJson, jsonInstruction, type AnthropicLike } from './anthropic.ts';
 import { createReplayClient, withRecording } from './replay.ts';
 import { createScriptedClient } from './scripted.ts';
 
@@ -29,18 +29,19 @@ function fake(events: unknown[], content: unknown[]) {
 const delta = (d: unknown) => ({ type: 'content_block_delta', index: 0, delta: d });
 
 describe('anthropic client', () => {
-  it('forces a tool for schemas, caches system, extracts json, maps usage', async () => {
+  it('asks for JSON in the system prompt (no forced tool, no sampling params), parses it from text, maps usage', async () => {
+    // D-33: Sonnet 5.5 rejects forced tool use and every current model rejects temperature/top_p/top_k with a 400.
     const { client, calls } = fake(
-      [delta({ type: 'input_json_delta', partial_json: '{"a":' }), delta({ type: 'input_json_delta', partial_json: '1}' })],
-      [{ type: 'tool_use', name: 'respond', input: { a: 1 } }],
+      [delta({ type: 'text_delta', text: '{"a":' }), delta({ type: 'text_delta', text: '1}' })],
+      [{ type: 'thinking', thinking: '' }, { type: 'text', text: '{"a":1}' }],
     );
     const partials: string[] = [];
     const r = await createAnthropicClient({ client }).complete(req({ outputSchema: { type: 'object' }, onPartialJson: (s) => partials.push(s) }));
     const p = calls[0]!;
-    expect(p.system).toEqual([{ type: 'text', text: 'sys', cache_control: { type: 'ephemeral' } }]);
-    expect(p.tool_choice).toEqual({ type: 'tool', name: 'respond' });
-    expect(p.temperature).toBe(0);
-    expect((p.tools as { name: string; input_schema: unknown }[])[0]).toMatchObject({ name: 'respond', input_schema: { type: 'object' } });
+    expect(p.system).toEqual([{ type: 'text', text: 'sys' + jsonInstruction({ type: 'object' }), cache_control: { type: 'ephemeral' } }]);
+    expect(p.tools).toBeUndefined();
+    expect(p.tool_choice).toBeUndefined();
+    for (const k of ['temperature', 'top_p', 'top_k']) expect(p).not.toHaveProperty(k);
     expect(r.json).toEqual({ a: 1 });
     expect(r.text).toBe('{"a":1}');
     expect(r.usage).toEqual({ inputTokens: 7, outputTokens: 9, cacheReadTokens: 11, cacheWriteTokens: 0 });
@@ -49,19 +50,38 @@ describe('anthropic client', () => {
     expect(r.durationMs).toBeGreaterThanOrEqual(r.firstTokenMs!);
   });
 
+  it('turns up-front thinking off per model unless asked for adaptive', async () => {
+    const run = async (model: string, thinking?: 'off' | 'adaptive') => {
+      const { client, calls } = fake([], [{ type: 'text', text: 'ok' }]);
+      await createAnthropicClient({ client, ...(thinking ? { thinking } : {}) }).complete(req({ model }));
+      return calls[0]!.thinking;
+    };
+    expect(await run('claude-haiku-5-5')).toEqual({ type: 'disabled' });
+    expect(await run('claude-sonnet-5-5')).toEqual({ type: 'between_tools' });
+    expect(await run('claude-opus-5-5')).toBeUndefined(); // cannot be turned off: leave the default
+    expect(await run('claude-sonnet-5-5', 'adaptive')).toBeUndefined();
+  });
+
+  it('extractJson tolerates fences and stray text, and gives undefined for no JSON', () => {
+    expect(extractJson('```json\n{"type":"plan","n":[1,2]}\n```')).toEqual({ type: 'plan', n: [1, 2] });
+    expect(extractJson('Here you go: {"a":{"b":1}} done')).toEqual({ a: { b: 1 } });
+    expect(extractJson('no json here')).toBeUndefined();
+    expect(extractJson('{"broken": ')).toBeUndefined();
+  });
+
   it('sends no cache_control when caching is off', async () => {
     const { client, calls } = fake([], [{ type: 'text', text: 'ok' }]);
     await createAnthropicClient({ client, cache: false }).complete(req());
     expect(calls[0]!.system).toEqual([{ type: 'text', text: 'sys' }]);
   });
 
-  it('returns text without schema and sends no tools', async () => {
+  it('returns text without schema and adds no JSON instruction', async () => {
     const { client, calls } = fake([delta({ type: 'text_delta', text: 'hel' }), delta({ type: 'text_delta', text: 'lo' })], [{ type: 'text', text: 'hello' }]);
     const partials: string[] = [];
     const r = await createAnthropicClient({ client }).complete(req({ onPartialJson: (s) => partials.push(s) }));
     expect(r.text).toBe('hello');
     expect(r.json).toBeUndefined();
-    expect(calls[0]!.tools).toBeUndefined();
+    expect(calls[0]!.system).toEqual([{ type: 'text', text: 'sys', cache_control: { type: 'ephemeral' } }]);
     expect(partials).toEqual(['hel', 'hello']);
   });
 
