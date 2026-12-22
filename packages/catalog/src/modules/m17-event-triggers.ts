@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ActionError, matchAll } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction, assertRef, eq, contains, gte, lte,
 } from '../factories/index.ts';
@@ -24,7 +25,7 @@ const condition = z.object({
 });
 const conditions = z.array(condition).max(20);
 
-const trgOut = z.object({ id: z.string(), enabled: z.boolean() }).passthrough();
+const trgOut = ENTITIES.eventTriggers.schema;
 
 /** Binds a trigger to a workflow, keeping both sides (trigger.workflowId, workflow.triggerId) consistent. */
 function bind(ctx: Ctx, triggerId: string, workflowId: string): void {
@@ -189,7 +190,7 @@ export default defineModule({
       input: z.object({ id: z.string(), sampleEvent: z.record(z.string(), z.unknown()).default({}).describe('event payload fields, e.g. {"formId":"frm_0001"}') }),
       output: z.object({
         matched: z.boolean(), wouldRunWorkflowId: z.string().nullable(), failedConditions: z.array(z.string()),
-        firing: z.object({ id: z.string() }).passthrough(),
+        firing: ENTITIES.triggerFirings.schema,
       }),
       handler: (i, ctx) => {
         const t = assertRef(ctx.store, 'eventTriggers', i.id);

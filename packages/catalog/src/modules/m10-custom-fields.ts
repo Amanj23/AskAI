@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, archiveAction, customAction, eq,
@@ -235,7 +236,7 @@ export default defineModule({
         fieldId: z.string(), recordId: z.string(),
         value: z.union([z.string(), z.number(), z.boolean(), z.null()]),
       }),
-      output: z.record(z.string(), z.unknown()),
+      output: ENTITIES.customFieldValues.schema,
       handler: (input, ctx) => {
         const { store } = ctx;
         const field = store.c('customFields').require(input.fieldId);

@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, searchAction, patchAction, transitionAction, customAction, assertRef, eq, inList, gte, lte, derived,
 } from '../factories/index.ts';
@@ -114,7 +115,7 @@ export default defineModule({
       entity: 'conversations',
       risk: 'write',
       input: z.object({ id: z.string(), body: z.string().min(1).max(2000), authorId: z.string().optional().describe('users id; defaults to the acting user') }),
-      output: z.object({ id: z.string(), comments: z.array(z.object({ id: z.string(), authorId: z.string(), body: z.string(), at: z.string() })) }).passthrough(),
+      output: ENTITIES.conversations.schema,
       handler: (input, ctx) => {
         const conv = assertRef(ctx.store, 'conversations', input.id);
         const authorId = input.authorId ?? ctx.actor.userId;
@@ -190,7 +191,7 @@ export default defineModule({
         limit: z.number().int().min(1).max(200).default(25),
         offset: z.number().int().min(0).default(0),
       }),
-      output: z.object({ items: z.array(z.object({ id: z.string() }).passthrough()), total: z.number() }),
+      output: z.object({ items: z.array(ENTITIES.conversations.schema.extend({ contactName: z.string().nullable(), waitingHours: z.number() })), total: z.number() }),
       handler: (input, ctx) => {
         if (input.ownerId) assertRef(ctx.store, 'users', input.ownerId);
         const now = ctx.clock.now().getTime();

@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, transitionAction, customAction,
   eq, inList, gte, lte, derived, assertRef,
@@ -133,7 +134,7 @@ export default defineModule({
       needs: ['M42.A03', 'M41.A03'],
       kind: 'patch', entity: 'enrollments', risk: 'write', idempotent: true,
       input: z.object({ enrollmentId: z.string(), lessonId: z.string() }),
-      output: z.object({ enrollment: z.unknown(), progress: progressShape, alreadyCompleted: z.boolean() }),
+      output: z.object({ enrollment: ENTITIES.enrollments.schema, progress: progressShape, alreadyCompleted: z.boolean() }),
       handler: (i, ctx) => {
         const enr = assertRef(ctx.store, 'enrollments', i.enrollmentId);
         const lesson = assertRef(ctx.store, 'lessons', i.lessonId);

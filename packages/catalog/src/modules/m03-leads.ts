@@ -3,6 +3,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
   defineModule, getAction, createAction, patchAction, transitionAction, customAction,
@@ -107,7 +108,9 @@ export default defineModule({
         limit: z.number().int().min(1).max(200).default(25),
         offset: z.number().int().min(0).default(0),
       }),
-      output: z.object({ items: z.array(z.record(z.string(), z.unknown())), total: z.number() }),
+      output: z.object({ items: z.array(ENTITIES.leads.schema.extend({
+        contactName: z.string(), contactEmail: z.string().nullable(), lastInboundAt: z.string().nullable(),
+      })), total: z.number() }),
       handler: (input, ctx) => {
         const { store } = ctx;
         const inbound = latestInboundByContact(store);
@@ -167,7 +170,7 @@ export default defineModule({
       useWhen: 'The record is a lead. For contacts, opportunities, tasks or tickets use that module\'s assign action.',
       needs: ['M03.A03', 'M48.A03'],
       input: z.object({ leadId: z.string(), ownerId: z.string() }),
-      output: z.record(z.string(), z.unknown()),
+      output: ENTITIES.leads.schema,
       handler: (input, ctx) => {
         const lead = ctx.store.c('leads').require(input.leadId);
         ctx.store.c('users').require(input.ownerId);
@@ -240,7 +243,7 @@ export default defineModule({
         currency: z.string().length(3).default('USD'),
         expectedCloseDate: iso.optional(),
       }),
-      output: z.object({ lead: z.record(z.string(), z.unknown()), opportunity: z.record(z.string(), z.unknown()) }),
+      output: z.object({ lead: ENTITIES.leads.schema, opportunity: ENTITIES.opportunities.schema }),
       handler: (input, ctx) => {
         const { store } = ctx;
         const key = ctx.idempotencyKey;

@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 import {
   defineModule, searchAction, createAction, patchAction, customAction, contains,
@@ -101,7 +102,7 @@ export default defineModule({
       useWhen: 'Adding a tag to a record. To undo use Remove tag from record.',
       needs: ['M08.A02', 'M01.A03'],
       input: z.object({ tagId: z.string(), entity: z.string().describe('collection name, e.g. contacts'), recordId: z.string() }),
-      output: z.record(z.string(), z.unknown()),
+      output: ENTITIES.tagAssignments.schema,
       handler: (input, ctx) => {
         const { store } = ctx;
         store.c('tags').require(input.tagId);
@@ -175,7 +176,7 @@ export default defineModule({
       useWhen: 'Two tags mean the same thing. Contacts and companies have their own merge actions.',
       needs: ['M08.A02'],
       input: z.object({ winnerId: z.string().describe('tags id that survives'), loserId: z.string().describe('tags id merged in and deleted') }),
-      output: z.object({ winner: z.record(z.string(), z.unknown()), moved: z.number(), duplicatesDropped: z.number(), deletedTagId: z.string() }),
+      output: z.object({ winner: ENTITIES.tags.schema, moved: z.number(), duplicatesDropped: z.number(), deletedTagId: z.string() }),
       handler: (input, ctx) => {
         const { store } = ctx;
         if (input.winnerId === input.loserId) throw new ActionError('VALIDATION', 'Cannot merge a tag into itself');

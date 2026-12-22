@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, transitionAction, customAction, assertRef, eq, inList, gte, lte,
 } from '../factories/index.ts';
@@ -44,7 +45,7 @@ function resolveCompose(ctx: Ctx, i: { messageId?: string | undefined; contactId
   return { contact: assertRef(ctx.store, 'contacts', i.contactId), body: i.body };
 }
 
-const smsOut = z.object({ id: z.string(), status }).passthrough();
+const smsOut = ENTITIES.smsMessages.schema;
 
 export default defineModule({
   id: 'M12',
@@ -221,7 +222,7 @@ export default defineModule({
       entity: 'smsMessages',
       risk: 'write',
       input: z.object({ contactId: z.string(), body }),
-      output: z.object({ message: z.object({ id: z.string() }).passthrough(), conversation: z.object({ id: z.string() }).passthrough() }),
+      output: z.object({ message: ENTITIES.smsMessages.schema, conversation: ENTITIES.conversations.schema }),
       handler: (i, ctx) => {
         const contact = assertRef(ctx.store, 'contacts', i.contactId);
         assertHasPhone(contact);
@@ -245,7 +246,7 @@ export default defineModule({
       entity: 'contacts',
       risk: 'write',
       input: z.object({ contactId: z.string() }),
-      output: z.object({ contact: z.object({ id: z.string() }).passthrough(), cancelledScheduledSms: z.number() }),
+      output: z.object({ contact: ENTITIES.contacts.schema, cancelledScheduledSms: z.number() }),
       handler: (i, ctx) => {
         const contact = assertRef(ctx.store, 'contacts', i.contactId);
         if (contact.communicationPreferences.smsOptOutAt) {

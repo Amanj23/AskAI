@@ -5,6 +5,7 @@
  * Edits are allowed only while draft or paused; publishing requires Validate workflow to pass.
  */
 import { z } from 'zod';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 import { ActionError } from '@askai/core';
 import {
@@ -87,7 +88,7 @@ export function validateWorkflowDef(ctx: Ctx, w: Workflow): WorkflowIssue[] {
 }
 
 const issueOut = z.object({ stepId: z.string().nullable(), severity: z.enum(['error', 'warning']), message: z.string() });
-const wfOut = z.object({ id: z.string(), status }).passthrough();
+const wfOut = ENTITIES.workflows.schema;
 
 export default defineModule({
   id: 'M16',
@@ -253,7 +254,7 @@ export default defineModule({
         limit: z.number().int().min(1).max(200).default(25), offset: z.number().int().min(0).default(0),
       }),
       output: z.object({
-        items: z.array(z.object({ id: z.string() }).passthrough()), total: z.number(),
+        items: z.array(ENTITIES.workflowRuns.schema), total: z.number(),
         summary: z.object({ running: z.number(), completed: z.number(), failed: z.number() }),
       }),
       handler: (i, ctx) => {

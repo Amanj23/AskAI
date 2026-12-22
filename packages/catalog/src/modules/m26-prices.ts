@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction, assertRef, eq, inList, derived,
 } from '../factories/index.ts';
@@ -136,7 +137,7 @@ export default defineModule({
       synonyms: ['make this the main price', 'primary price for product', 'default pricing'],
       kind: 'link', risk: 'write', entity: 'products',
       input: z.object({ id: z.string().describe('prices id to make the default') }),
-      output: z.object({ id: z.string() }).loose(),
+      output: ENTITIES.products.schema,
       handler: (input, ctx) => {
         const price = assertRef(ctx.store, 'prices', input.id);
         assertEditable(price);

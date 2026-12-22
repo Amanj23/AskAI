@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
 import type { HandlerContext } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction, assertRef,
@@ -17,7 +18,7 @@ type Ev = EntityTypes['events'];
 type Reg = EntityTypes['eventRegistrations'];
 type Ctx = HandlerContext<Store>;
 
-const regOut = z.object({ id: z.string() }).loose();
+const regOut = ENTITIES.eventRegistrations.schema;
 const ACTIVE: Reg['status'][] = ['registered', 'waitlisted', 'checked_in'];
 
 export function seatsTaken(store: Store, eventId: string): number {

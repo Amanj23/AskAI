@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
 import type { HandlerContext } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, transitionAction, customAction, assertRef, emitExternal, eq, inList, gte, lte, derived,
@@ -17,7 +18,11 @@ type Payment = EntityTypes['payments'];
 type Invoice = EntityTypes['invoices'];
 type Ctx = HandlerContext<Store>;
 
-const looseId = z.object({ id: z.string() }).loose();
+const paymentOut = ENTITIES.payments.schema;
+/** A payment plus the state of the invoice it was just (de)allocated against. */
+const paymentWithInvoice = paymentOut.extend({
+  invoice: ENTITIES.invoices.schema.pick({ id: true, status: true, amountPaid: true }).extend({ balanceMinor: z.number() }),
+});
 const methodEnum = z.enum(['card', 'upi', 'bank_transfer', 'cash']);
 const allocatedOf = (p: Payment): number => p.allocations.reduce((s, a) => s + a.amountMinor, 0);
 
@@ -122,7 +127,7 @@ export default defineModule({
         amountMinor: minor.positive().optional().describe('defaults to the request amount or the invoice balance'),
         currency: currencyCode.optional(),
       }),
-      output: looseId,
+      output: paymentOut,
       handler: (input, ctx) => {
         const key = ctx.idempotencyKey;
         if (key !== undefined) {
@@ -209,7 +214,7 @@ export default defineModule({
       needs: ['M29.A06', 'M28.A03'],
       kind: 'link', risk: 'write', entity: 'payments',
       input: z.object({ paymentId: z.string(), invoiceId: z.string(), amountMinor: minor.positive().optional() }),
-      output: looseId,
+      output: paymentWithInvoice,
       handler: (input, ctx) => {
         const payment = assertRef(ctx.store, 'payments', input.paymentId);
         const inv = assertRef(ctx.store, 'invoices', input.invoiceId);
@@ -227,7 +232,7 @@ export default defineModule({
       synonyms: ['unapply payment', 'undo allocation', 'detach payment from invoice', 'reverse reconciliation'],
       kind: 'unlink', risk: 'destructive', entity: 'payments',
       input: z.object({ paymentId: z.string(), invoiceId: z.string(), amountMinor: minor.positive().optional().describe('defaults to the whole allocation') }),
-      output: looseId,
+      output: paymentWithInvoice,
       handler: (input, ctx) => {
         const payment = assertRef(ctx.store, 'payments', input.paymentId);
         const inv = assertRef(ctx.store, 'invoices', input.invoiceId);

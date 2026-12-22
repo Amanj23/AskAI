@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, transitionAction, customAction, assertRef, eq, inList, gte, lte, derived,
 } from '../factories/index.ts';
@@ -42,7 +43,7 @@ function resolveCompose(ctx: Ctx, i: { messageId?: string | undefined; contactId
   return { contact: assertRef(ctx.store, 'contacts', i.contactId), subject: i.subject, body: i.body, purpose: i.purpose ?? 'general', relatedEntity: i.relatedEntity ?? null };
 }
 
-const emailOut = z.object({ id: z.string(), status }).passthrough();
+const emailOut = ENTITIES.emailMessages.schema;
 
 export default defineModule({
   id: 'M13',
@@ -239,7 +240,7 @@ export default defineModule({
       entity: 'emailMessages',
       risk: 'write',
       input: z.object({ contactId: z.string(), subject, body, inReplyToId: z.string().optional().describe('emailMessages id this replies to; its thread is used') }),
-      output: z.object({ message: z.object({ id: z.string() }).passthrough(), conversation: z.object({ id: z.string() }).passthrough() }),
+      output: z.object({ message: ENTITIES.emailMessages.schema, conversation: ENTITIES.conversations.schema }),
       handler: (i, ctx) => {
         const contact = assertRef(ctx.store, 'contacts', i.contactId);
         assertHasEmail(contact);
@@ -269,7 +270,7 @@ export default defineModule({
       entity: 'contacts',
       risk: 'write',
       input: z.object({ contactId: z.string() }),
-      output: z.object({ contact: z.object({ id: z.string() }).passthrough(), cancelledScheduledEmails: z.number() }),
+      output: z.object({ contact: ENTITIES.contacts.schema, cancelledScheduledEmails: z.number() }),
       handler: (i, ctx) => {
         const contact = assertRef(ctx.store, 'contacts', i.contactId);
         if (contact.communicationPreferences.emailUnsubscribedAt) {

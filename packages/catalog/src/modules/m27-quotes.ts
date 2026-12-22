@@ -7,6 +7,7 @@
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
 import type { HandlerContext } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, customAction, assertRef, eq, inList, gte, lte, derived,
@@ -18,7 +19,7 @@ import {
 type Quote = EntityTypes['quotes'];
 type Ctx = HandlerContext<Store>;
 
-const quoteOut = z.object({ id: z.string() }).loose();
+const quoteOut = ENTITIES.quotes.schema;
 const statusEnum = z.enum(['draft', 'sent', 'accepted', 'declined', 'expired', 'converted']);
 
 const isExpired = (q: Quote, ctx: Ctx): boolean => q.status === 'expired' || (q.expiresAt !== null && Date.parse(q.expiresAt) <= nowMs(ctx));
@@ -236,7 +237,7 @@ export default defineModule({
       needs: ['M27.A03'],
       kind: 'transition', risk: 'write', entity: 'quotes', idempotent: true,
       input: z.object({ id: z.string() }),
-      output: z.object({ id: z.string(), quoteId: z.string().nullable() }).loose(),
+      output: ENTITIES.invoices.schema,
       handler: (input, ctx) => {
         const q = assertRef(ctx.store, 'quotes', input.id);
         const key = ctx.idempotencyKey;

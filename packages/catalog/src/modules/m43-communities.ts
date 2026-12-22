@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, createAction, patchAction, customAction, assertRef,
 } from '../factories/index.ts';
@@ -73,13 +74,13 @@ export default defineModule({
       needs: ['M01.A03'],
       kind: 'link', entity: 'communities', risk: 'write',
       input: z.object({ communityId: z.string(), contactId: z.string() }),
-      output: z.unknown(),
+      output: ENTITIES.communities.schema,
       handler: (i, ctx) => {
         const com = assertRef(ctx.store, 'communities', i.communityId);
         const contact = assertRef(ctx.store, 'contacts', i.contactId);
         if (contact.archived || contact.mergedIntoId) throw new ActionError('GUARD_FAILED', `Contact ${contact.id} is archived or merged`);
         if (com.memberContactIds.includes(i.contactId)) throw new ActionError('CONFLICT', `Contact ${i.contactId} is already a member of ${com.id}`);
-        return ctx.store.c('communities').update(com.id, { memberContactIds: [...com.memberContactIds, i.contactId] }).after;
+        return ctx.store.c('communities').update(com.id, { memberContactIds: [...com.memberContactIds, i.contactId] }).after!;
       },
     }),
 
@@ -90,12 +91,12 @@ export default defineModule({
       needs: ['M01.A03'],
       kind: 'unlink', entity: 'communities', risk: 'write',
       input: z.object({ communityId: z.string(), contactId: z.string() }),
-      output: z.unknown(),
+      output: ENTITIES.communities.schema,
       handler: (i, ctx) => {
         const com = assertRef(ctx.store, 'communities', i.communityId);
         assertRef(ctx.store, 'contacts', i.contactId);
         if (!com.memberContactIds.includes(i.contactId)) throw new ActionError('CONFLICT', `Contact ${i.contactId} is not a member of ${com.id}`);
-        return ctx.store.c('communities').update(com.id, { memberContactIds: com.memberContactIds.filter((x) => x !== i.contactId) }).after;
+        return ctx.store.c('communities').update(com.id, { memberContactIds: com.memberContactIds.filter((x) => x !== i.contactId) }).after!;
       },
     }),
 

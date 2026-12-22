@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, customAction, assertRef, emitExternal, eq, inList, gte, lte, derived,
@@ -17,7 +18,7 @@ import {
 
 type Invoice = EntityTypes['invoices'];
 
-const invOut = z.object({ id: z.string() }).loose();
+const invOut = ENTITIES.invoices.schema;
 const statusEnum = z.enum(['draft', 'issued', 'paid', 'void']);
 
 /** Recomputes subtotal / total from lines, discount and tax. Tax is an absolute amount (minor units). */
@@ -220,7 +221,7 @@ export default defineModule({
       needs: ['M28.A10', 'M28.A03'],
       kind: 'custom', risk: 'external', entity: 'emailMessages', idempotent: true,
       input: z.object({ id: z.string().describe('invoices id'), note: z.string().max(1000).optional().describe('extra text appended to the reminder') }),
-      output: z.object({ id: z.string() }).loose(),
+      output: ENTITIES.emailMessages.schema,
       handler: (input, ctx) => {
         const inv = assertRef(ctx.store, 'invoices', input.id);
         if (inv.status !== 'issued') throw new ActionError('GUARD_FAILED', `Invoice ${inv.number} is ${inv.status}; reminders are only for issued invoices`);
@@ -272,7 +273,7 @@ export default defineModule({
         limit: z.number().int().min(1).max(200).default(25),
         offset: z.number().int().min(0).default(0),
       }),
-      output: z.object({ items: z.array(z.object({ id: z.string(), daysOverdue: z.number(), balanceMinor: z.number(), paymentState: z.enum(['unpaid', 'partially_paid']) }).loose()), total: z.number() }),
+      output: z.object({ items: z.array(ENTITIES.invoices.schema.extend({ daysOverdue: z.number(), balanceMinor: z.number(), paymentState: z.enum(['unpaid', 'partially_paid']) })), total: z.number() }),
       handler: (input, ctx) => {
         if (input.contactId) assertRef(ctx.store, 'contacts', input.contactId);
         const now = nowMs(ctx);

@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { ActionError, toZonedIso } from '@askai/core';
 import type { HandlerContext } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import { defineModule, customAction, assertRef } from '../factories/index.ts';
 import {
@@ -16,7 +17,7 @@ type Avail = EntityTypes['availability'];
 type Ctx = HandlerContext<Store>;
 
 const dateStr = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD').refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)), 'invalid date');
-const availOut = z.object({ id: z.string(), calendarId: z.string() }).loose();
+const availOut = ENTITIES.availability.schema;
 const DEFAULTS = { minNoticeMinutes: 60, maxHorizonDays: 60 };
 const EMPTY_WEEK: Avail['weeklyHours'] = { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] };
 
@@ -165,7 +166,10 @@ export default defineModule({
       needs: ['M20.A03'],
       kind: 'patch', risk: 'write', entity: 'availability',
       input: z.object({ calendarId: z.string(), startAt: iso, endAt: iso, reason: z.string().min(1).max(200).default('Blocked') }),
-      output: availOut,
+      output: availOut.extend({
+        block: ENTITIES.availability.schema.shape.blocks.element,
+        affectedAppointmentIds: z.array(z.string()),
+      }),
       handler: (input, ctx) => {
         const cal = requireCalendar(ctx, input.calendarId);
         const range = parseRange(input.startAt, input.endAt);

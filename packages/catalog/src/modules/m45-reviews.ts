@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, transitionAction, customAction,
   eq, inList, gte, lte, derived, assertRef, emitExternal,
@@ -54,7 +55,7 @@ export default defineModule({
       needs: ['M45.A04'],
       kind: 'transition', entity: 'reviewRequests', risk: 'external', idempotent: false,
       input: z.object({ id: z.string().describe('reviewRequests id') }),
-      output: z.unknown(),
+      output: ENTITIES.reviewRequests.schema,
       handler: (i, ctx) => {
         const req = assertRef(ctx.store, 'reviewRequests', i.id);
         if (req.status === 'sent' || req.status === 'completed') throw new ActionError('CONFLICT', `Review request ${req.id} was already sent at ${req.sentAt}`);
@@ -65,7 +66,7 @@ export default defineModule({
         if (req.channel === 'email' && (!c.email || prefs.emailUnsubscribedAt)) throw new ActionError('GUARD_FAILED', `Contact ${c.id} cannot receive email (no address or unsubscribed)`);
         const to = req.channel === 'sms' ? c.phone : c.email;
         emitExternal(ctx, req.channel, { kind: 'review_request', reviewRequestId: req.id, contactId: c.id, to });
-        return ctx.store.c('reviewRequests').update(req.id, { status: 'sent', sentAt: ctx.clock.now().toISOString() }).after;
+        return ctx.store.c('reviewRequests').update(req.id, { status: 'sent', sentAt: ctx.clock.now().toISOString() }).after!;
       },
     }),
 
@@ -179,13 +180,13 @@ export default defineModule({
       needs: ['M45.A08'],
       kind: 'transition', entity: 'reviews', risk: 'external', idempotent: false,
       input: z.object({ id: z.string().describe('reviews id') }),
-      output: z.unknown(),
+      output: ENTITIES.reviews.schema,
       handler: (i, ctx) => {
         const r = assertRef(ctx.store, 'reviews', i.id);
         if (r.responseStatus === 'published') throw new ActionError('CONFLICT', `Review ${r.id} response is already published`);
         if (r.responseStatus !== 'draft' || !r.responseText) throw new ActionError('GUARD_FAILED', `Review ${r.id} has no drafted response; draft one first`);
         emitExternal(ctx, 'publish', { kind: 'review_response', reviewId: r.id, source: r.source, text: r.responseText });
-        return ctx.store.c('reviews').update(r.id, { responseStatus: 'published', respondedAt: ctx.clock.now().toISOString() }).after;
+        return ctx.store.c('reviews').update(r.id, { responseStatus: 'published', respondedAt: ctx.clock.now().toISOString() }).after!;
       },
     }),
 

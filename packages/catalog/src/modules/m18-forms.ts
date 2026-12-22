@@ -4,6 +4,7 @@
  * and needs at least one field to be published.
  */
 import { z } from 'zod';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 import { ActionError } from '@askai/core';
 import {
@@ -41,7 +42,7 @@ const toField = (fi: FieldInput, id: string, order: number): Field => ({
   validation: { minLength: null, maxLength: null, pattern: null },
 });
 
-const formOut = z.object({ id: z.string(), status }).passthrough();
+const formOut = ENTITIES.forms.schema;
 
 /** Validates one submitted value against its field; returns an error message or null. */
 function fieldError(f: Field, value: string): string | null {
@@ -230,7 +231,7 @@ export default defineModule({
       entity: 'formSubmissions',
       risk: 'write',
       input: z.object({ id: z.string().describe('forms id'), data: z.record(z.string(), z.string()), contactId: z.string().optional() }),
-      output: z.object({ id: z.string() }).passthrough(),
+      output: ENTITIES.formSubmissions.schema,
       handler: (i, ctx) => {
         const form = assertPublishedForm(ctx, i.id);
         if (i.contactId) assertRef(ctx.store, 'contacts', i.contactId);
@@ -272,7 +273,7 @@ export default defineModule({
         formId: z.string(), contactId: z.string().optional(), submittedFrom: iso.optional(), submittedTo: iso.optional(),
         limit: z.number().int().min(1).max(200).default(25), offset: z.number().int().min(0).default(0),
       }),
-      output: z.object({ items: z.array(z.object({ id: z.string() }).passthrough()), total: z.number() }),
+      output: z.object({ items: z.array(ENTITIES.formSubmissions.schema), total: z.number() }),
       handler: (i, ctx) => {
         assertRef(ctx.store, 'forms', i.formId);
         const from = i.submittedFrom ? Date.parse(i.submittedFrom) : -Infinity;

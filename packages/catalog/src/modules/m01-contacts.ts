@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
 import { ENTITY_KEYS } from '@askai/store';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, archiveAction, customAction,
@@ -154,7 +155,7 @@ export default defineModule({
         loserId: z.string().describe('contacts id that is merged into the winner and archived'),
       }),
       output: z.object({
-        winner: z.record(z.string(), z.unknown()), loser: z.record(z.string(), z.unknown()),
+        winner: ENTITIES.contacts.schema, loser: ENTITIES.contacts.schema,
         moved: z.record(z.string(), z.number()), dropped: z.record(z.string(), z.number()),
       }),
       handler: (input, ctx) => {

@@ -12,6 +12,7 @@ import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction,
   eq, contains, assertRef, emitExternal,
 } from '../factories/index.ts';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import { csvCell, resolveBound } from './_shared-e.ts';
 
@@ -317,12 +318,12 @@ export default defineModule({
       needs: ['M50.A03'],
       kind: 'patch', entity: 'savedReports', risk: 'external', idempotent: false,
       input: z.object({ id: z.string(), frequency: z.enum(['daily', 'weekly', 'monthly']), recipients: z.array(z.email()).min(1).max(20) }),
-      output: z.unknown(),
+      output: ENTITIES.savedReports.schema,
       handler: (i, ctx) => {
         const r = assertRef(ctx.store, 'savedReports', i.id);
         const recipients = [...new Set(i.recipients.map((e) => e.toLowerCase()))];
         emitExternal(ctx, 'email', { kind: 'report_schedule', reportId: r.id, reportName: r.name, frequency: i.frequency, recipients });
-        return ctx.store.c('savedReports').update(r.id, { schedule: { frequency: i.frequency, recipients } }).after;
+        return ctx.store.c('savedReports').update(r.id, { schedule: { frequency: i.frequency, recipients } }).after!;
       },
     }),
   ],

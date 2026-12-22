@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
 import type { HandlerContext } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction, assertRef, eq, contains, derived,
@@ -17,7 +18,7 @@ type Ctx = HandlerContext<Store>;
 const slugSchema = z.string().min(2).max(80).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'lowercase letters, digits and single hyphens');
 const toSlug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
 const intakeField = z.object({ id: z.string().optional(), label: z.string().min(1).max(120), required: z.boolean().default(false) });
-const pageOut = z.object({ id: z.string() }).loose();
+const pageOut = ENTITIES.bookingPages.schema;
 
 function assertCalendarUsable(ctx: Ctx, calendarId: string): void {
   const cal = assertRef(ctx.store, 'calendars', calendarId);

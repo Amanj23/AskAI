@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, searchAction, patchAction, customAction, assertRef, eq, inList, contains,
 } from '../factories/index.ts';
@@ -15,7 +16,7 @@ const duration = z.number().int().min(5).max(480).describe('minutes');
 const buffer = z.number().int().min(0).max(240).describe('minutes between bookings');
 
 const assertTz = (t: string): void => { if (!isTimeZone(t)) throw new ActionError('VALIDATION', `"${t}" is not a valid IANA time zone`); };
-const calOut = z.object({ id: z.string() }).passthrough();
+const calOut = ENTITIES.calendars.schema;
 
 export default defineModule({
   id: 'M20',
@@ -72,7 +73,7 @@ export default defineModule({
       risk: 'read',
       input: z.object({ id: z.string() }),
       output: calOut.extend({
-        availability: z.object({ weeklyHours: z.unknown(), minNoticeMinutes: z.number(), maxHorizonDays: z.number() }).nullable(),
+        availability: z.object({ weeklyHours: ENTITIES.availability.schema.shape.weeklyHours, minNoticeMinutes: z.number(), maxHorizonDays: z.number() }).nullable(),
         upcomingBookedAppointments: z.number(),
       }),
       handler: (i, ctx) => {

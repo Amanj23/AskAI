@@ -10,6 +10,7 @@ import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction,
   eq, derived, assertRef, emitExternal,
 } from '../factories/index.ts';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 
 type User = EntityTypes['users'];
@@ -152,7 +153,7 @@ export default defineModule({
       useWhen: 'Offboarding a staff user. Reversible with Reactivate user (team membership is not restored).',
       kind: 'transition', entity: 'users', risk: 'destructive', idempotent: false,
       input: z.object({ id: z.string().describe('users id') }),
-      output: z.object({ user: z.unknown(), removedFromTeamIds: z.array(z.string()), clearedManagerOfTeamIds: z.array(z.string()) }),
+      output: z.object({ user: ENTITIES.users.schema, removedFromTeamIds: z.array(z.string()), clearedManagerOfTeamIds: z.array(z.string()) }),
       handler: (i, ctx) => {
         const u = assertRef(ctx.store, 'users', i.id);
         if (u.status === 'deactivated') throw new ActionError('CONFLICT', `${u.name} is already deactivated`);
@@ -165,7 +166,7 @@ export default defineModule({
           if (t.memberIds.includes(u.id)) removed.push(t.id);
           if (wasManager) cleared.push(t.id);
         }
-        const user = ctx.store.c('users').update(u.id, { status: 'deactivated' }).after;
+        const user = ctx.store.c('users').update(u.id, { status: 'deactivated' }).after!;
         return { user, removedFromTeamIds: removed, clearedManagerOfTeamIds: cleared };
       },
     }),

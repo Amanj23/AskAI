@@ -3,6 +3,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, archiveAction, customAction,
@@ -151,7 +152,7 @@ export default defineModule({
         contactId: z.string(), companyId: z.string(),
         replace: z.boolean().default(false).describe('move the contact if already linked to another company'),
       }),
-      output: z.object({ contact: z.record(z.string(), z.unknown()), previousCompanyId: z.string().nullable() }),
+      output: z.object({ contact: ENTITIES.contacts.schema, previousCompanyId: z.string().nullable() }),
       handler: (input, ctx) => {
         const contact = ctx.store.c('contacts').require(input.contactId);
         const company = ctx.store.c('companies').require(input.companyId);
@@ -172,7 +173,7 @@ export default defineModule({
       synonyms: ['remove contact from company', 'detach person from account', 'no longer works at', 'disassociate contact'],
       needs: ['M01.A03'],
       input: z.object({ contactId: z.string(), companyId: z.string().optional().describe('expected current company; refused if different') }),
-      output: z.record(z.string(), z.unknown()),
+      output: ENTITIES.contacts.schema,
       handler: (input, ctx) => {
         const contact = ctx.store.c('contacts').require(input.contactId);
         if (input.companyId) ctx.store.c('companies').require(input.companyId);
@@ -208,7 +209,7 @@ export default defineModule({
       needs: ['M02.A03'],
       input: z.object({ winnerId: z.string().describe('companies id that survives'), loserId: z.string().describe('companies id merged in and archived') }),
       output: z.object({
-        winner: z.record(z.string(), z.unknown()), loser: z.record(z.string(), z.unknown()),
+        winner: ENTITIES.companies.schema, loser: ENTITIES.companies.schema,
         moved: z.record(z.string(), z.number()), dropped: z.record(z.string(), z.number()),
       }),
       handler: (input, ctx) => {
@@ -243,7 +244,7 @@ export default defineModule({
         companyId: z.string(), includeArchived: z.boolean().default(false),
         limit: z.number().int().min(1).max(200).default(50), offset: z.number().int().min(0).default(0),
       }),
-      output: z.object({ companyId: z.string(), items: z.array(z.record(z.string(), z.unknown())), total: z.number() }),
+      output: z.object({ companyId: z.string(), items: z.array(ENTITIES.contacts.schema), total: z.number() }),
       handler: (input, ctx) => {
         const company = ctx.store.c('companies').require(input.companyId);
         const all = ctx.store.c('contacts')

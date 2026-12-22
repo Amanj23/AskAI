@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, transitionAction, customAction,
   inList, eq, gte, lte, derived,
@@ -113,7 +114,7 @@ export default defineModule({
       risk: 'write',
       entity: 'appointments',
       input: z.object({ id: z.string(), startAt: iso, endAt: iso.optional() }),
-      output: z.object({ id: z.string() }).loose(),
+      output: ENTITIES.appointments.schema,
       handler: (input, ctx) => {
         const appt = ctx.store.c('appointments').require(input.id);
         if (appt.status !== 'booked') throw new ActionError('GUARD_FAILED', `Appointment ${appt.id} is ${appt.status}; only booked appointments can be rescheduled`);
@@ -199,7 +200,7 @@ export default defineModule({
       risk: 'write',
       entity: 'appointments',
       input: z.object({ id: z.string(), contactId: z.string().optional().describe('attendee contacts id; defaults to the primary contact') }),
-      output: z.object({ id: z.string() }).loose(),
+      output: ENTITIES.appointments.schema,
       handler: (input, ctx) => {
         const appt = ctx.store.c('appointments').require(input.id);
         if (appt.status !== 'booked') throw new ActionError('INVALID_TRANSITION', `Cannot mark a no-show on a ${appt.status} appointment`, { from: appt.status, to: 'no_show' });

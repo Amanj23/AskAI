@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, archiveAction, customAction, assertRef, eq, inList, contains,
 } from '../factories/index.ts';
@@ -122,7 +123,7 @@ export default defineModule({
       entity: 'messageTemplates',
       risk: 'write',
       input: z.object({ id: z.string(), name: nameField.optional() }),
-      output: z.object({ id: z.string() }).passthrough(),
+      output: ENTITIES.messageTemplates.schema,
       handler: (i, ctx) => {
         const src = assertRef(ctx.store, 'messageTemplates', i.id);
         const name = i.name ?? `${src.name} (copy)`;
@@ -213,7 +214,7 @@ export default defineModule({
       entity: 'messageTemplates',
       risk: 'write',
       input: z.object({ id: z.string(), version: z.number().int().positive() }),
-      output: z.object({ id: z.string(), version: z.number() }).passthrough(),
+      output: ENTITIES.messageTemplates.schema,
       handler: (i, ctx) => {
         const t = assertRef(ctx.store, 'messageTemplates', i.id);
         if (t.archived) throw new ActionError('GUARD_FAILED', `Template ${t.id} is archived`);

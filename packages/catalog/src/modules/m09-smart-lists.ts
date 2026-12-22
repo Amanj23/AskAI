@@ -192,7 +192,7 @@ export default defineModule({
       useWhen: 'Starting a new list from an existing one. To change the original use Update filter rules.',
       needs: ['M09.A03'],
       input: z.object({ id: z.string(), name: z.string().min(1).max(100).optional() }),
-      output: z.record(z.string(), z.unknown()),
+      output: ENTITIES.smartLists.schema,
       handler: (input, ctx) => {
         const src = ctx.store.c('smartLists').require(input.id);
         const name = (input.name ?? `${src.name} (copy)`).trim();

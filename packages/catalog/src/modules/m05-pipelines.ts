@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction, contains,
@@ -122,7 +123,7 @@ export default defineModule({
       overlapGroup: 'archive',
       useWhen: 'The thing to archive is a sales pipeline.',
       input: z.object({ id: z.string() }),
-      output: z.record(z.string(), z.unknown()),
+      output: ENTITIES.pipelines.schema,
       handler: (input, ctx) => {
         const p = ctx.store.c('pipelines').require(input.id);
         if (p.archived) throw new ActionError('CONFLICT', `Pipeline ${p.id} is already archived`);

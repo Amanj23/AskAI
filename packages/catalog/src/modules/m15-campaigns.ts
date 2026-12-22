@@ -5,6 +5,7 @@
  * later steps are not simulated (there is no scheduler).
  */
 import { z } from 'zod';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 import { ActionError, matchAll } from '@askai/core';
 import {
@@ -17,7 +18,7 @@ import {
 const status = z.enum(['draft', 'scheduled', 'running', 'paused', 'completed']);
 type Campaign = EntityTypes['campaigns'];
 
-const campaignOut = z.object({ id: z.string(), status }).passthrough();
+const campaignOut = ENTITIES.campaigns.schema;
 
 /** Audience from a smart list: its rules evaluated over non-archived contacts (symbolic dates resolve now). */
 function audienceFromSmartList(ctx: Ctx, smartListId: string): string[] {

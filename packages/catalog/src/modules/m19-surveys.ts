@@ -4,6 +4,7 @@
  * so a response path can never loop. Multi-choice answers are option texts joined with "|".
  */
 import { z } from 'zod';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 import { ActionError } from '@askai/core';
 import {
@@ -50,7 +51,7 @@ function assertDraft(s: Survey): void {
   if (s.status !== 'draft') throw new ActionError('GUARD_FAILED', `Survey ${s.id} is ${s.status}; questions can only be changed while it is a draft`);
 }
 
-const svOut = z.object({ id: z.string(), status }).passthrough();
+const svOut = ENTITIES.surveys.schema;
 
 /** Questions on the path a respondent could take: an unanswered question falls through to the next one. */
 function walkPath(qs: Question[], answers: Map<string, string>): Set<string> {
@@ -221,7 +222,7 @@ export default defineModule({
         answers: z.array(z.object({ questionId: z.string(), answer: z.string().min(1).max(2000) })).min(1).max(50),
         contactId: z.string().optional(),
       }),
-      output: z.object({ id: z.string() }).passthrough(),
+      output: ENTITIES.surveyResponses.schema,
       handler: (i, ctx) => {
         const s = assertRef(ctx.store, 'surveys', i.id);
         if (s.status !== 'published') throw new ActionError('GUARD_FAILED', `Survey ${s.id} is ${s.status}; only published surveys accept responses`);

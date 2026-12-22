@@ -10,6 +10,7 @@ import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction,
   eq, inList, derived, assertRef, emitExternal,
 } from '../factories/index.ts';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 
 type Listing = EntityTypes['businessListings'];
@@ -167,7 +168,7 @@ export default defineModule({
       needs: ['M46.A03'],
       kind: 'transition', entity: 'businessListings', risk: 'external', idempotent: false,
       input: z.object({ id: z.string().describe('businessListings id') }),
-      output: z.unknown(),
+      output: ENTITIES.businessListings.schema,
       handler: (i, ctx) => {
         const l = assertRef(ctx.store, 'businessListings', i.id);
         const missing: string[] = [];
@@ -182,7 +183,7 @@ export default defineModule({
           profile: { name: l.name, address: l.address, phone: l.phone, hours: l.hours, categories: l.categories },
         });
         const now = ctx.clock.now().toISOString();
-        return ctx.store.c('businessListings').update(l.id, { status: 'published', syncStatus: 'synced', lastSyncedAt: now, updatedAt: now }).after;
+        return ctx.store.c('businessListings').update(l.id, { status: 'published', syncStatus: 'synced', lastSyncedAt: now, updatedAt: now }).after!;
       },
     }),
 

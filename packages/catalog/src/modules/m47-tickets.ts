@@ -10,6 +10,7 @@ import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction,
   eq, inList, gte, lte, derived, assertRef, emitExternal,
 } from '../factories/index.ts';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 import type { Clock } from '@askai/core';
 
@@ -195,7 +196,7 @@ export default defineModule({
       needs: ['M47.A03'],
       kind: 'patch', entity: 'tickets', risk: 'external', idempotent: false,
       input: z.object({ id: z.string(), body: z.string().min(1).max(10000), authorId: z.string().optional().describe('users id; defaults to the actor') }),
-      output: z.unknown(),
+      output: ENTITIES.tickets.schema,
       handler: (i, ctx) => {
         const t = assertRef(ctx.store, 'tickets', i.id);
         if (i.authorId) assertRef(ctx.store, 'users', i.authorId);
@@ -210,7 +211,7 @@ export default defineModule({
           replies: [...t.replies, { id: nextId('tr', t.replies), authorId: i.authorId ?? ctx.actor.userId, body: i.body, at: now }],
           firstResponseAt: t.firstResponseAt ?? now,
           ...(t.status === 'open' ? { status: 'pending' as const } : {}),
-        }).after;
+        }).after!;
       },
     }),
 

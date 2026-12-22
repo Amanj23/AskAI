@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
+import { ENTITIES } from '@askai/store';
 import type { EntityTypes } from '@askai/store';
 import {
   defineModule, getAction, searchAction, createAction, patchAction, customAction,
@@ -95,7 +96,7 @@ export default defineModule({
       overlapGroup: 'delete',
       useWhen: 'Removing a note entirely. To just unlink it from a record use Detach note from record.',
       input: z.object({ id: z.string() }),
-      output: z.object({ deleted: z.literal(true), id: z.string(), note: z.record(z.string(), z.unknown()) }),
+      output: z.object({ deleted: z.literal(true), id: z.string(), note: ENTITIES.notes.schema }),
       handler: (input, ctx) => {
         const note = ctx.store.c('notes').delete(input.id).before as Note;
         return { deleted: true as const, id: note.id, note };
