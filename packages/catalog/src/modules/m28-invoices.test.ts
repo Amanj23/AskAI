@@ -142,6 +142,19 @@ describe('M28 Invoices', () => {
     expect(store.c('emailMessages').count()).toBe(mails + 1);
   });
 
+  it('reminder: refused for a contact who unsubscribed or turned email off, like M13 Send email; nothing is sent', async () => {
+    const [od] = (await run('M28.A10', { limit: 1 })).items;
+    const c = store.c('contacts').require(od.contactId);
+    const mails = store.c('emailMessages').count();
+    const outbox = store.outbox.count();
+    store.c('contacts').update(c.id, { communicationPreferences: { ...c.communicationPreferences, emailUnsubscribedAt: inDays(-3) } });
+    await expect(run('M28.A08', { id: od.id })).rejects.toMatchObject({ code: 'GUARD_FAILED', message: expect.stringContaining('unsubscribed') });
+    store.c('contacts').update(c.id, { communicationPreferences: { ...c.communicationPreferences, emailUnsubscribedAt: null, email: false } });
+    await expect(run('M28.A08', { id: od.id })).rejects.toMatchObject({ code: 'GUARD_FAILED' });
+    expect(store.c('emailMessages').count()).toBe(mails);
+    expect(store.outbox.count()).toBe(outbox);
+  });
+
   it('reminder subject differs before the due date (not yet overdue)', async () => {
     const upcoming = store.c('invoices').all().find((i) => i.status === 'issued' && i.amountPaid === 0 && Date.parse(i.dueDate!) > store.clock.now().getTime())!;
     const msg = await run('M28.A08', { id: upcoming.id });

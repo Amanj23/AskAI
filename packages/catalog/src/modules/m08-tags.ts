@@ -109,9 +109,12 @@ export default defineModule({
         assertRecordEntity(store, input.entity);
         const rec = store.c(input.entity).require(input.recordId) as unknown as { archived?: boolean };
         if (rec.archived) throw new ActionError('GUARD_FAILED', `${input.entity} ${input.recordId} is archived`);
+        const key = ctx.idempotencyKey;
+        const replayId = key === undefined ? undefined : store.idempotency.get(key);
+        const replay = replayId === undefined ? undefined : store.c('tagAssignments').get(replayId);
+        if (replay) return replay; // same request retried: return the first result
         const dup = store.c('tagAssignments').find((a) => a.tagId === input.tagId && a.entity === input.entity && a.recordId === input.recordId)[0];
         if (dup) throw new ActionError('CONFLICT', `Record already has tag ${input.tagId}`, { existingId: dup.id });
-        const key = ctx.idempotencyKey;
         const created = store.c('tagAssignments').insert({ tagId: input.tagId, entity: input.entity, recordId: input.recordId });
         if (key !== undefined) store.idempotency.set(key, created.id);
         return created;

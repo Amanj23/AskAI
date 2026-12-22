@@ -7,6 +7,7 @@ import { ActionError } from '@askai/core';
 import type { Clock, HandlerContext } from '@askai/core';
 import type { EntityTypes, Store } from '@askai/store';
 import { emitExternal } from '../factories/index.ts';
+import { assertCanEmail } from './_shared-b.ts';
 
 type Ctx = HandlerContext<Store>;
 export type LineItem = EntityTypes['invoices']['lineItems'][number];
@@ -248,7 +249,7 @@ export function sendSimulatedEmail(
     if (existing) return existing;
   }
   const contact = ctx.store.c('contacts').require(spec.contactId);
-  if (!contact.email) throw new ActionError('GUARD_FAILED', `${contact.firstName} ${contact.lastName} has no email address`);
+  assertCanEmail(contact); // same consent rules as M13 Send email: unsubscribed, email off, archived, no address
   const nowIso = ctx.clock.now().toISOString();
   const msg = ctx.store.c('emailMessages').insert({
     conversationId: null, contactId: contact.id, direction: 'outbound', status: 'sent', purpose: spec.purpose, relatedEntity: spec.relatedEntity,

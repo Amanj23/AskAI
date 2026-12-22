@@ -52,6 +52,18 @@ describe('M08 Tags', () => {
     await expect(run('M08.A07', { tagId: tag.id, entity: 'contacts', recordId: ct.id })).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  it('apply: a retry with the same idempotency key returns the first assignment instead of CONFLICT', async () => {
+    const tag = store.c('tags').all()[0]!;
+    const ct = store.c('contacts').find((c) => !c.archived && store.c('tagAssignments').count((a) => a.recordId === c.id && a.tagId === tag.id) === 0)[0]!;
+    ctx = { ...ctx, idempotencyKey: 'turn1:s2:con' };
+    const a = await run('M08.A06', { tagId: tag.id, entity: 'contacts', recordId: ct.id });
+    const n = store.c('tagAssignments').count();
+    expect(await run('M08.A06', { tagId: tag.id, entity: 'contacts', recordId: ct.id })).toEqual(a);
+    expect(store.c('tagAssignments').count()).toBe(n);
+    ctx = { ...ctx, idempotencyKey: 'turn2:s1:con' }; // a different request still sees the duplicate
+    await expect(run('M08.A06', { tagId: tag.id, entity: 'contacts', recordId: ct.id })).rejects.toMatchObject({ code: 'CONFLICT' });
+  });
+
   it('applied tags are visible to M01 search (tagIds) and List records with tag', async () => {
     const tag = await run('M08.A01', { name: 'Brand new' });
     const ct = store.c('contacts').find((c) => !c.archived)[0]!;
