@@ -1,6 +1,6 @@
 /** The composition root on the real catalog and seeded store, with a scripted model (no key, no network). */
 import { describe, expect, it } from 'vitest';
-import { ActionError, createScriptedClient, type AgentEvent, type LlmResponse, type ScriptEntry } from '@askai/core';
+import { ActionError, createScriptedClient, validatePlan, type Plan, type Registry, type AgentEvent, type LlmResponse, type ScriptEntry } from '@askai/core';
 import { createRegistry, withFaults } from '@askai/catalog';
 import type { AuditEntry } from '@askai/store';
 import { changesFrom, createCatalogRetriever, createRuntime } from './runtime.ts';
@@ -72,6 +72,17 @@ describe('createRuntime', () => {
     const { rt } = await runtime([]);
     const admin = rt.store.c('users').all().find((u) => u.name === 'Priya Admin');
     expect(admin?.role).toBe('admin');
+  });
+});
+
+describe('plan validation on the real catalog (D-28/D-29)', () => {
+  const reg = createRegistry() as unknown as Registry;
+  it('accepts the complex example and rejects a misspelt lead field before anything runs', () => {
+    expect(validatePlan(quietLeadsPlan as Plan, reg).errors).toEqual([]);
+    const typo = JSON.parse(JSON.stringify(quietLeadsPlan).replace('{{item.contactName}}', '{{item.contactNmae}}')) as Plan;
+    const errs = validatePlan(typo, reg).errors;
+    expect(errs.map((e) => `${e.stepId}:${e.code}`)).toEqual(['s8:UNKNOWN_FIELD']);
+    expect(errs[0]!.message).toContain('contactName');
   });
 });
 
