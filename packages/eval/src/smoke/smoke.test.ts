@@ -1,7 +1,7 @@
 /**
  * R-49: every one of the 500 handlers is executable and behaves meaningfully.
  * Per action: valid input parses; handler returns schema-valid output or throws ActionError (never anything
- * else); writes change store state (hash incl. outbox); reads do not; invalid input is rejected.
+ * else); output carries no undeclared fields (D-28); writes change store state (hash incl. outbox); reads do not; invalid input is rejected.
  * Overall: >= 95% of actions reach a successful call. Reports go to packages/eval/reports/.
  */
 import { afterAll, describe, expect, it } from 'vitest';

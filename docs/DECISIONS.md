@@ -220,3 +220,37 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - (b) LangChain wrappers for models, tools and retrievers. These are redundant with the official SDK, our typed registry and our retriever.
   - (c) LangGraph's prebuilt ReAct agent as the baseline B0. It would make the baseline undeniably standard, at the cost of a dependency used only for comparison. Rejected: B0 is hand-written (~80 lines) and documented.
 - **When we would adopt it:** long-running workflows that must survive restarts, multi-agent handoffs, or a team standard. Noted in the README "scaling" section.
+
+---
+
+## Day 3 review (22 Dec): changes adopted from an outside design review
+
+### D-28 The validator checks field names against declared outputs; plans are capped at 25 steps
+- **Problem:** a ref like `$s1.items[*].contactID`, or a filter on a field the rows don't have, resolved to `undefined`. The filter then matched nothing and the turn "succeeded" with 0 results: a quiet wrong answer.
+- **Decision:** every action declares a Zod output. The validator derives each step's row fields from it (`plan/shapes.ts`) and carries them through row-preserving operators (filter, exclude, intersect, dedupe, sort, limit), `pick`, `group_count`, `assign_round_robin` (adds `as`) and `forEach` (collects outputs). It then checks ref paths, `$item`/`{{item.x}}` inside forEach, filter `where.field`, and `by`/`fields` on operators. An unknown name fails with `UNKNOWN_FIELD` and the list of real fields, which the existing repair call uses. Open outputs (`z.record`, unions) are not checked. Plans over 25 steps fail with `TOO_MANY_STEPS`.
+- **Keeping declared outputs honest:** the smoke test now fails any handler that returns a field its schema doesn't declare. All 500 passed when the check was added.
+- **Alternatives:**
+  - (a) Check at run time only (a missing field throws). This catches the error after reads have run and maybe after writes; static checking catches it before anything runs, inside the repair loop.
+  - (b) Full type compatibility (output type matches input type). Zod already rejects bad inputs at run time, so this adds validator code for little gain.
+  - (c) No cap on plan size. Bulk writes already stop at the confirmation card, but a degenerate 200-step plan would still cost a preview; 25 is far above any request in the brief.
+- **Cost:** about 120 lines plus 10 tests. Coverage is only as good as the output schemas: 82 actions in 29 modules (leads search among them) still declare `z.record` outputs and are unchecked until D-29.
+
+### D-29 Tighten the 82 open output schemas
+- **Decision:** replace `z.record(z.string(), z.unknown())` outputs with the entity's schema plus any derived fields the handler adds (for example leads plus `contactName`, `contactEmail`, `lastInboundAt`). Mechanical; the smoke invariant from D-28 verifies every one.
+- **Why:** without it, D-28 is off for the brief's headline entity. It also makes the entity cards the planner sees match what handlers return.
+- **Cost:** catalog-only change across 29 module files, done as its own commit.
+
+### D-30 Evidence for "code does set logic better than the model": per-category benchmark breakdown
+- **Decision:** the benchmark report breaks task success, cost and latency down by scenario category. B1 vs B0+ on the `conditional`, `multi_step` and `overlap` categories is the direct evidence for the central claim. No separate "LLM-does-the-filtering" mode: B0+ already is that, with the same models, retriever and handlers.
+- **Alternatives:** a sixth ablation where the planner returns ids it picked by reading raw rows. It isolates the claim more cleanly, but it is a new execution mode built only for measurement.
+- **Cost:** report code only (Day 4/5 eval runner).
+
+### D-31 A "retry the ones that failed" follow-up scenario in the test set
+- **Decision:** add a test scenario where a bulk write partly fails (a deactivated owner) and the follow-up asks to retry the failed items. Assertions: only the failed items are written on the retry, and there are no duplicates. This exercises executed-plan deltas plus idempotency keys, which no dev scenario covers end to end.
+- **Not adopted from the same review:**
+  - Explicit `dependsOn` on every step (D-24 derives them from refs, so they can't disagree).
+  - Typed reference objects instead of `$s1.items[*].id` strings (several times more planner output tokens, same strictness).
+  - A separate module-discovery step (D-02).
+  - SQL storage (D-04).
+  - "Running" and "cancelled" follow-up states (execution takes milliseconds; cancel is covered by A-04's scenarios).
+  - A plan-level "verify" step (the ledger and evals already verify).

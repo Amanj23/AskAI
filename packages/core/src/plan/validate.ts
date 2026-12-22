@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ActionStep, Plan, Registry } from '../types.ts';
 import { isSymbolicDate } from '../dates.ts';
 import { REF_RE } from './refs.ts';
+import { UNKNOWN, headField, outputShape, type Fields, type Shape } from './shapes.ts';
 
 export interface PlanError { stepId: string; code: string; message: string }
 export interface PlanValidation {
@@ -16,12 +17,51 @@ export interface PlanValidation {
 const OPS = new Set(['filter', 'exclude', 'intersect', 'pick', 'dedupe', 'sort', 'limit', 'group_count', 'assign_round_robin', 'if', 'replan']);
 const STEP_REF = /(?:\$|\{\{\s*)(s\d+)\b/g;
 const ITEM_REF = /\$item\b|\{\{\s*item\b/;
+const TEMPLATE = /\{\{\s*((?:s\d+|item)[^}]*?)\s*\}\}/g;
+/** Upper bound on plan size: far above any real request, low enough to stop a degenerate plan (D-28). */
+export const MAX_PLAN_STEPS = 25;
 
 function strings(v: unknown): string[] {
   if (typeof v === 'string') return [v];
   if (Array.isArray(v)) return v.flatMap(strings);
   if (typeof v === 'object' && v !== null) return Object.values(v).flatMap(strings);
   return [];
+}
+
+/** What a step yields, for checking later refs. Row-preserving operators pass their input's shape through. */
+function shapeOf(step: Plan['steps'][number], registry: Registry, rowFields: (ref: unknown) => Fields): Shape {
+  if ('action' in step) {
+    const def = registry.action(step.action);
+    if (!def) return UNKNOWN;
+    const out = outputShape(def.output);
+    // forEach collects one output per item
+    return step.forEach === undefined ? out : { list: true, fields: out.list ? null : out.fields, top: null };
+  }
+  const list = (fields: Fields): Shape => ({ list: true, fields, top: null });
+  switch (step.op) {
+    case 'filter': case 'exclude': case 'intersect': case 'dedupe': case 'sort': case 'limit':
+      return list(rowFields(step.from));
+    case 'pick': return list(new Set(step.fields.map(headField)));
+    case 'group_count': return list(new Set(['key', 'count']));
+    case 'assign_round_robin': {
+      const f = rowFields(step.items);
+      return list(f ? new Set([...f, step.as]) : null);
+    }
+    default: return UNKNOWN;
+  }
+}
+
+/** Field names an operator reads from its input rows. */
+function checkOpFields(step: Extract<Plan['steps'][number], { op: string }>, rowFields: (ref: unknown) => Fields,
+  unknownField: (id: string, field: string, source: string, fields: Fields) => void): void {
+  const from = 'from' in step ? step.from : undefined;
+  const check = (field: string): void => unknownField(step.id, headField(field), `${String(from)} rows`, rowFields(from));
+  switch (step.op) {
+    case 'filter': step.where.forEach((c) => check(c.field)); break;
+    case 'pick': step.fields.forEach(check); break;
+    case 'exclude': case 'intersect': case 'dedupe': case 'sort': case 'group_count': check(step.by); break;
+    default:
+  }
 }
 
 export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
@@ -31,10 +71,39 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
     err('', 'EMPTY_PLAN', 'The plan has no steps. Add at least one action or operator step.');
     return { ok: false, errors, waves: [], deps: {} };
   }
+  if (plan.steps.length > MAX_PLAN_STEPS) {
+    err('', 'TOO_MANY_STEPS', `The plan has ${plan.steps.length} steps; the limit is ${MAX_PLAN_STEPS}. Use forEach over a list instead of one step per record.`);
+  }
 
   const allIds = new Set(plan.steps.map((s) => s.id));
   const defined = new Set<string>();
   const deps = new Map<string, Set<string>>();
+  const shapes = new Map<string, Shape>();
+
+  /** Fields of the rows a list ref yields ("$s1", "$s1.items", "$s1[*]"); null when unknown. */
+  const rowFields = (ref: unknown): Fields => {
+    const m = typeof ref === 'string' ? /^\$(s\d+)(|\.items|\.items\[\*\]|\[\*\])$/.exec(ref) : null;
+    const sh = m ? shapes.get(m[1]!) : undefined;
+    return sh && (sh.list || m![2] === '') ? sh.fields : null;
+  };
+  const unknownField = (id: string, field: string, source: string, fields: Fields): void => {
+    if (!fields || field === '' || fields.has(field)) return;
+    const avail = [...fields].slice(0, 25).join(', ');
+    err(id, 'UNKNOWN_FIELD', `Step ${id} uses field "${field}" of ${source}, which has no such field. Available: ${avail}.`);
+  };
+  /** Field part of a ref, checked against the referenced step's declared output. */
+  const checkRefFields = (id: string, ref: string, itemFields: Fields): void => {
+    const m = /^\$(s\d+|item)(.*)$/.exec(ref);
+    if (!m) return;
+    const path = m[2]!.replace(/^\./, '');
+    if (m[1] === 'item') { unknownField(id, headField(path), '$item', itemFields); return; }
+    const sh = shapes.get(m[1]!);
+    if (!sh || path === '' || path === 'count' || path === 'ids') return;
+    if (!sh.list) { unknownField(id, headField(path), m[1]!, sh.fields); return; }
+    const row = /^(?:items)?\[[^\]]*\]\.?(.*)$/.exec(path);
+    if (row) unknownField(id, headField(row[1]!), `${m[1]} rows`, sh.fields);
+    else if (headField(path) !== 'items') unknownField(id, headField(path), m[1]!, sh.top);
+  };
 
   for (const step of plan.steps) {
     const { id } = step;
@@ -67,7 +136,10 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
     if (forEach === undefined && texts.some((t) => ITEM_REF.test(t))) {
       err(id, 'ITEM_OUTSIDE_FOREACH', `Step ${id} uses $item or {{item...}} but has no forEach. Add forEach with a list reference.`);
     }
+    const itemFields = forEach === undefined ? null : rowFields(forEach);
     for (const t of texts) {
+      if (REF_RE.test(t)) checkRefFields(id, t, itemFields);
+      for (const tm of t.matchAll(TEMPLATE)) checkRefFields(id, `$${tm[1]!.trim()}`, itemFields);
       if (/^@\S*$/.test(t) && !isSymbolicDate(t)) {
         err(id, 'BAD_DATE', `"${t}" is not a supported date. Use @now, @today, @tomorrow, @yesterday, @lastWeek.start/end, @thisWeek.start/end, @nextWeek.start/end, @lastMonth.start/end, @thisMonth.start/end, or @today-15d / @today+7d.`);
       }
@@ -83,6 +155,8 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
       if (!allIds.has(d)) err(id, 'FORWARD_REF', `Step ${id} dependsOn ${d}, which does not exist.`);
       else if (d !== id) refs.add(d);
     }
+    shapes.set(id, shapeOf(step, registry, rowFields));
+    if (!('action' in step)) checkOpFields(step, rowFields, unknownField);
     defined.add(id);
   }
 

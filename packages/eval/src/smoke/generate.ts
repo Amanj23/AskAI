@@ -6,7 +6,7 @@
  * No handler, factory, store or core code is touched; everything action-specific that the generator cannot
  * infer lives in ./overrides.ts.
  */
-import { ActionError } from '@askai/core';
+import { ActionError, outputShape, undeclaredFields } from '@askai/core';
 import type { ActionDef as CoreActionDef, ModuleDef } from '@askai/core';
 import { ENTITIES, createSeededStore } from '@askai/store';
 import type { Store, StoreSnapshot } from '@askai/store';
@@ -464,6 +464,15 @@ export async function runAction(action: ActionDef, mod: ModuleDef<Store>): Promi
       res.outcome = 'fail';
       res.input = input;
       res.failure = `output failed schema: ${outParse.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`;
+      res.log.push({ n, status: 'bad-output', detail: res.failure });
+      return res;
+    }
+    // the validator trusts declared outputs (D-28), so handlers may not return fields the schema leaves out
+    const extra = undeclaredFields(outputShape(action.output), out);
+    if (extra.length > 0) {
+      res.outcome = 'fail';
+      res.input = input;
+      res.failure = `output has fields its schema does not declare: ${extra.join(', ')}`;
       res.log.push({ n, status: 'bad-output', detail: res.failure });
       return res;
     }
