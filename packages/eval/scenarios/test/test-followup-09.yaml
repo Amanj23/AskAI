@@ -1,0 +1,67 @@
+id: test-followup-09
+category: follow_up
+modules:
+  - M24
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Turn 2 refers back to the event and the waitlist from turn 1.
+turns:
+  - user: whos on the waitlist for the product launch webinar?
+    expect:
+      outcome: answer
+      outcome_alt:
+        - plan
+      actions_include: []
+      response_mentions:
+        - Jeanne
+        - Horacio
+        - Deja
+    oracle: []
+  - user: open one more seat and give it to the first of them
+    expect:
+      outcome: plan
+      actions_include:
+        - M24.A05
+        - M24.A09
+      params:
+        M24.A05:
+          capacity: 11
+    oracle:
+      - action: M24.A05
+        args:
+          id: evt_0001
+          capacity: 11
+      - action: M24.A09
+        args:
+          id: reg_0011
+assertions:
+  - collection: events
+    id: evt_0001
+    matches:
+      capacity: 11
+  - collection: eventRegistrations
+    id: reg_0011
+    matches:
+      status: registered
+  - collection: eventRegistrations
+    ids:
+      - reg_0012
+      - reg_0013
+    each:
+      - field: status
+        op: eq
+        value: waitlisted
+  - collection: eventRegistrations
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: eventRegistrations
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

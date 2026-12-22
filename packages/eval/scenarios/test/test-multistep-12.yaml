@@ -1,0 +1,60 @@
+id: test-multistep-12
+category: multi_step
+modules:
+  - M29
+  - M28
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Record a part payment against INV-1037 and produce a receipt for it.
+turns:
+  - user: Hank Farrell just sent $1,000 by bank transfer towards INV-1037. log it and make him a receipt
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M29.A04
+        - M29.A09
+      params:
+        M29.A04:
+          method: bank_transfer
+          amountMinor: 100000
+    oracle:
+      - action: M29.A04
+        args:
+          method: bank_transfer
+          invoiceId: inv_0037
+          amountMinor: 100000
+      - action: M29.A09
+        args:
+          paymentId: pay_0091
+assertions:
+  - collection: payments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: method
+        op: eq
+        value: bank_transfer
+      - field: amountMinor
+        op: eq
+        value: 100000
+      - field: status
+        op: eq
+        value: succeeded
+      - field: receiptNumber
+        op: exists
+    count:
+      eq: 1
+  - collection: payments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: invoices
+    id: inv_0037
+    matches:
+      amountPaid: 100000
+      status: issued

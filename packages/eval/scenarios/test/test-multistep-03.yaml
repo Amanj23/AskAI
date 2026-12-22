@@ -1,0 +1,67 @@
+id: test-multistep-03
+category: multi_step
+modules:
+  - M32
+  - M31
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Draft an order, set its address, apply a coupon and submit it.
+turns:
+  - user: "new order for Daphnee Ward: 3x Gorgeous Concrete Fish, ship to 14 Lake Road, Austin TX 78701, US. use WELCOME10 and submit it"
+    expect:
+      outcome: plan
+      actions_include:
+        - M32.A01
+        - M32.A07
+        - M32.A08
+    oracle:
+      - action: M32.A01
+        args:
+          contactId: con_0002
+          lineItems:
+            - productId: prd_0002
+              quantity: 3
+          shippingAddress:
+            line1: 14 Lake Road
+            city: Austin
+            state: TX
+            postalCode: "78701"
+            country: US
+      - action: M32.A07
+        args:
+          id: ord_0061
+          couponId: cpn_0001
+      - action: M32.A08
+        args:
+          id: ord_0061
+assertions:
+  - collection: orders
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0002
+      - field: status
+        op: eq
+        value: submitted
+      - field: couponId
+        op: eq
+        value: cpn_0001
+      - field: lineItems[0].quantity
+        op: eq
+        value: 3
+      - field: shippingAddress.city
+        op: eq
+        value: Austin
+    count:
+      eq: 1
+  - collection: orders
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1

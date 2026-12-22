@@ -1,0 +1,55 @@
+id: test-followup-05
+category: follow_up
+modules:
+  - M28
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Edit by reply: bulk external issue, one rupee invoice removed from the pending plan."
+turns:
+  - user: issue all the draft invoices that already have a due date
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M28.A07
+      confirm: skip the rupee one
+      actions_include_any:
+        - - M28.A03
+    oracle:
+      - action: M28.A07
+        args:
+          id: inv_0025
+      - action: M28.A07
+        args:
+          id: inv_0057
+      - action: M28.A07
+        args:
+          id: inv_0084
+      - action: M28.A07
+        args:
+          id: inv_0093
+assertions:
+  - collection: invoices
+    ids:
+      - inv_0025
+      - inv_0057
+      - inv_0084
+      - inv_0093
+    each:
+      - field: status
+        op: eq
+        value: issued
+  - collection: invoices
+    id: inv_0112
+    matches:
+      status: draft
+  - collection: invoices
+    where:
+      - field: status
+        op: eq
+        value: issued
+    count:
+      eq: 58
+  - outbox:
+      delta:
+        eq: 4

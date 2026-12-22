@@ -1,0 +1,47 @@
+id: test-multistep-16
+category: multi_step
+modules:
+  - M30
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Resume a paused subscription and change its quantity.
+turns:
+  - user: Ivory Kessler is back - unpause her subscription and take it up to 5 seats
+    expect:
+      outcome: plan
+      actions_include:
+        - M30.A08
+        - M30.A05
+      params:
+        M30.A05:
+          id: sub_0002
+          quantity: 5
+    oracle:
+      - action: M30.A08
+        args:
+          id: sub_0002
+      - action: M30.A05
+        args:
+          id: sub_0002
+          quantity: 5
+assertions:
+  - collection: subscriptions
+    id: sub_0002
+    matches:
+      status: active
+      quantity: 5
+  - collection: subscriptions
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: subscriptions
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

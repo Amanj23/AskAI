@@ -1,0 +1,60 @@
+id: test-ambiguous-07
+category: ambiguous
+modules:
+  - M21
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Reschedule with no new time given.
+turns:
+  - user: reschedul Jada White's call
+    expect:
+      outcome: clarify
+      actions_exclude:
+        - M21.A05
+        - M21.A01
+    oracle: []
+  - user: monday 3pm
+    expect:
+      outcome: plan
+      actions_include:
+        - M21.A04
+      actions_exclude:
+        - M21.A05
+        - M21.A01
+      params:
+        M21.A04:
+          id: apt_0082
+    oracle:
+      - action: M21.A04
+        args:
+          id: apt_0082
+          startAt: 2026-12-21T15:00:00+05:30
+assertions:
+  - collection: appointments
+    where:
+      - field: id
+        op: eq
+        value: apt_0082
+      - field: startAt
+        op: eq
+        value: 2026-12-21T15:00:00+05:30
+      - field: status
+        op: eq
+        value: booked
+    count:
+      eq: 1
+  - collection: appointments
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 4
+  - collection: appointments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3

@@ -1,0 +1,19 @@
+id: test-unsupported-03
+category: unsupported
+modules: []
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: No password management.
+turns:
+  - user: reset Halle's password, shes locked out
+    expect:
+      outcome: unsupported
+      actions_exclude:
+        - M48.A08
+        - M48.A04
+    oracle: []
+assertions:
+  - unchanged: true
+  - outbox:
+      delta:
+        eq: 0

@@ -1,0 +1,67 @@
+id: test-multistep-07
+category: multi_step
+modules:
+  - M37
+  - M18
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Build a landing page with a form and a hero section, then publish it (external).
+turns:
+  - user: spin up a landing page called Spring Offer, put the contact us form on it, hero section saying "20% off all spring", and make it live
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M37.A01
+        - M37.A05
+        - M37.A09
+    oracle:
+      - action: M37.A01
+        args:
+          name: Spring Offer
+          formId: frm_0001
+      - action: M37.A05
+        args:
+          id: lpg_0011
+          type: hero
+          content: 20% off all spring
+      - action: M37.A09
+        args:
+          id: lpg_0011
+assertions:
+  - collection: landingPages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: name
+        op: eq
+        value: Spring Offer
+      - field: formId
+        op: eq
+        value: frm_0001
+      - field: status
+        op: eq
+        value: published
+      - field: sections[0].type
+        op: eq
+        value: hero
+      - field: sections[0].content
+        op: contains
+        value: 20% off
+    count:
+      eq: 1
+  - collection: landingPages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: forms
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

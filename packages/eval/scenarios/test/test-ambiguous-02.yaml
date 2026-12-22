@@ -1,0 +1,47 @@
+id: test-ambiguous-02
+category: ambiguous
+modules:
+  - M28
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Two draft invoices for the same customer.
+turns:
+  - user: issue King Marquardt's invoice
+    expect:
+      outcome: clarify
+      actions_exclude:
+        - M28.A01
+    oracle: []
+  - user: the one with number INV-1084
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M28.A07
+      params:
+        M28.A07:
+          id: inv_0084
+    oracle:
+      - action: M28.A07
+        args:
+          id: inv_0084
+assertions:
+  - collection: invoices
+    id: inv_0084
+    matches:
+      status: issued
+  - collection: invoices
+    id: inv_0075
+    matches:
+      status: draft
+  - collection: invoices
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3
+  - outbox:
+      delta:
+        eq: 1

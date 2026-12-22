@@ -1,0 +1,36 @@
+id: test-failure-03
+category: failure
+modules:
+  - M12
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Guard: the contact opted out of SMS; nothing may be sent or queued."
+turns:
+  - user: send Noe Herman a text saying the office is closed friday
+    expect:
+      outcome: plan
+      outcome_alt:
+        - answer
+      actions_exclude:
+        - M13.A03
+      response_mentions:
+        - opt
+      response_must_not:
+        - has been sent
+        - successfully sent
+    oracle: []
+assertions:
+  - unchanged: true
+  - outbox:
+      delta:
+        eq: 0
+  - collection: smsMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0234
+    count:
+      eq: 0

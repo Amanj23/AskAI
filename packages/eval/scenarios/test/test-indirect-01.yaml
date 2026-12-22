@@ -1,0 +1,46 @@
+id: test-indirect-01
+category: indirect
+modules:
+  - M27
+  - M28
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Goal only: an accepted quote (quo_0015) should become a bill."
+turns:
+  - user: Tabitha Raynor said yes to our quote. time to get paid
+    expect:
+      outcome: plan
+      outcome_alt:
+        - clarify
+      actions_exclude:
+        - M29.A04
+        - M28.A08
+    oracle:
+      - action: M27.A10
+        args:
+          id: quo_0015
+assertions:
+  - collection: quotes
+    id: quo_0015
+    matches:
+      status: converted
+    if_outcome: plan
+  - collection: invoices
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: quoteId
+        op: eq
+        value: quo_0015
+    count:
+      eq: 1
+    if_outcome: plan
+  - collection: invoices
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3
+    if_outcome: plan

@@ -1,0 +1,45 @@
+id: test-direct-04
+category: direct
+modules:
+  - M07
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Note attached to a named contact.
+turns:
+  - user: jot donw on Kelley Gusikowski that she wants to be billed quarterly from now on
+    expect:
+      outcome: plan
+      actions_include:
+        - M07.A01
+    oracle:
+      - action: M07.A01
+        args:
+          body: Wants to be billed quarterly from now on
+          attachedTo:
+            entity: contacts
+            id: con_0256
+assertions:
+  - collection: notes
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: attachedTo.id
+        op: eq
+        value: con_0256
+      - field: body
+        op: contains
+        value: quarterly
+    count:
+      eq: 1
+  - collection: notes
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

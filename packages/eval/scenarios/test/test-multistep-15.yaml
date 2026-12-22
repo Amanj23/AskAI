@@ -1,0 +1,45 @@
+id: test-multistep-15
+category: multi_step
+modules:
+  - M33
+  - M29
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Approve a pending refund request (rfd_0004) and execute it (external).
+turns:
+  - user: Jen Davis is waitng on her refnd. approve it and push the money back
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M33.A07
+        - M33.A09
+    oracle:
+      - action: M33.A07
+        args:
+          id: rfd_0004
+      - action: M33.A09
+        args:
+          id: rfd_0004
+assertions:
+  - collection: refunds
+    id: rfd_0004
+    matches:
+      status: executed
+  - collection: refunds
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: refunds
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0
+  - outbox:
+      delta:
+        eq: 1

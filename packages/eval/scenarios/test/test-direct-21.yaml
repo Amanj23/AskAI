@@ -1,0 +1,39 @@
+id: test-direct-21
+category: direct
+modules:
+  - M41
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Move the release date of a draft lesson (les_0040); it must stay a draft.
+turns:
+  - user: push the release of the lesson "volutabrum conicio praesentium" to 5th jan, 10am
+    expect:
+      outcome: plan
+      actions_include:
+        - M41.A07
+      actions_exclude:
+        - M41.A09
+      params:
+        M41.A07:
+          id: les_0040
+    oracle:
+      - action: M41.A07
+        args:
+          id: les_0040
+          releaseAt: 2027-01-05T10:00:00+05:30
+assertions:
+  - collection: lessons
+    id: les_0040
+    matches:
+      releaseAt: 2027-01-05T10:00:00+05:30
+      status: draft
+  - collection: lessons
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

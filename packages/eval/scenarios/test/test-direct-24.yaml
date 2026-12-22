@@ -1,0 +1,24 @@
+id: test-direct-24
+category: direct
+modules:
+  - M50
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Read-only: run a saved report."
+turns:
+  - user: shwo me the tickets by priorty report
+    expect:
+      outcome: answer
+      outcome_alt:
+        - plan
+      actions_include:
+        - M50.A07
+      params:
+        M50.A07:
+          id: rpt_0005
+    oracle:
+      - action: M50.A07
+        args:
+          id: rpt_0005
+assertions:
+  - unchanged: true

@@ -1,0 +1,58 @@
+id: test-followup-03
+category: follow_up
+modules:
+  - M21
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Bulk cancel is declined, then narrowed to one of the listed appointments.
+turns:
+  - user: cancel everything booked for saturday
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M21.A03
+        - M21.A05
+      confirm: no
+    oracle: []
+  - user: sorry, only the Dorthy Mitchell one
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M21.A05
+      params:
+        M21.A05:
+          id: apt_0113
+    oracle:
+      - action: M21.A05
+        args:
+          id: apt_0113
+assertions:
+  - collection: appointments
+    id: apt_0113
+    matches:
+      status: cancelled
+  - collection: appointments
+    ids:
+      - apt_0006
+      - apt_0129
+      - apt_0131
+    each:
+      - field: status
+        op: eq
+        value: booked
+  - collection: appointments
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 4
+  - collection: appointments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3

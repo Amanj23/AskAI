@@ -1,0 +1,55 @@
+id: test-failure-06
+category: failure
+modules:
+  - M06
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+faults:
+  - action: M06.A01
+    mode: timeout
+    times: 1
+notes: "Transient: one timeout on an idempotent create, the retry succeeds and there is exactly one task."
+turns:
+  - user: "task for me: call Geraldine Wisoky back today"
+    expect:
+      outcome: plan
+      actions_include:
+        - M06.A01
+      response_must_not:
+        - could not
+        - unable to
+    oracle:
+      - action: M06.A01
+        args:
+          title: Call Geraldine Wisoky back
+          contactId: con_0181
+          ownerId: usr_0001
+          dueAt: 2026-12-17T17:00:00+05:30
+assertions:
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0181
+      - field: dueAt
+        op: gte
+        value: 2026-12-17T00:00:00+05:30
+      - field: dueAt
+        op: lt
+        value: 2026-12-18T00:00:00+05:30
+    count:
+      eq: 1
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

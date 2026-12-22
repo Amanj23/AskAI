@@ -1,0 +1,81 @@
+id: test-multistep-13
+category: multi_step
+modules:
+  - M21
+  - M12
+  - M20
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Book an appointment next Monday and draft (not send) a confirmation text.
+turns:
+  - user: book neil kunze for a product demo next monday at 11 and draft a text confirming the time. dont send it
+    expect:
+      outcome: plan
+      actions_include:
+        - M21.A01
+        - M12.A01
+      actions_exclude:
+        - M12.A03
+        - M12.A04
+      response_must_not:
+        - has been sent
+    oracle:
+      - action: M21.A01
+        args:
+          calendarId: cal_0002
+          contactId: con_0282
+          startAt: 2026-12-21T11:00:00+05:30
+      - action: M12.A01
+        args:
+          contactId: con_0282
+          body: Hi Neil, your product demo is confirmed for Monday 21 Dec at 11:00.
+assertions:
+  - collection: appointments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0282
+      - field: calendarId
+        op: eq
+        value: cal_0002
+      - field: startAt
+        op: eq
+        value: 2026-12-21T11:00:00+05:30
+      - field: status
+        op: eq
+        value: booked
+    count:
+      eq: 1
+  - collection: appointments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 4
+  - collection: smsMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0282
+      - field: status
+        op: eq
+        value: draft
+    count:
+      eq: 1
+  - collection: smsMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

@@ -1,0 +1,44 @@
+id: test-conditional-05
+category: conditional
+modules:
+  - M31
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Deactivate only coupons whose validity window has ended but are still switched on.
+turns:
+  - user: "clean up: any coupon thats past its end date but still switched on, kill it"
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M31.A10
+    oracle:
+      - action: M31.A10
+        args:
+          id: cpn_0004
+      - action: M31.A10
+        args:
+          id: cpn_0005
+assertions:
+  - collection: coupons
+    ids:
+      - cpn_0004
+      - cpn_0005
+    each:
+      - field: active
+        op: eq
+        value: false
+  - collection: coupons
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 2
+  - collection: coupons
+    where:
+      - field: active
+        op: eq
+        value: true
+    count:
+      eq: 7

@@ -1,0 +1,37 @@
+id: test-direct-09
+category: direct
+modules:
+  - M16
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Pause one published automation (wfl_0004).
+turns:
+  - user: stop the failed paymnet recovery automaton for now
+    expect:
+      outcome: plan
+      actions_include:
+        - M16.A09
+      actions_exclude:
+        - M16.A06
+      params:
+        M16.A09:
+          id: wfl_0004
+    oracle:
+      - action: M16.A09
+        args:
+          id: wfl_0004
+assertions:
+  - collection: workflows
+    id: wfl_0004
+    matches:
+      status: paused
+  - collection: workflows
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

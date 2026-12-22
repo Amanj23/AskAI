@@ -1,0 +1,84 @@
+id: test-multistep-05
+category: multi_step
+modules:
+  - M03
+  - M04
+  - M07
+  - M05
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Convert a lead (led_0017) into a deal with a value, give it an owner and leave a note.
+turns:
+  - user: Jeanne Jones is ready to buy!! turn her lead into a $4,500 deal in the sales pipeline, give it to Ursula and note that she wants to
+      onboard in january
+    expect:
+      outcome: plan
+      actions_include:
+        - M03.A10
+        - M07.A01
+      params:
+        M03.A10:
+          leadId: led_0017
+    oracle:
+      - action: M03.A10
+        args:
+          leadId: led_0017
+          pipelineId: pip_0001
+          valueMinor: 450000
+      - action: M04.A06
+        args:
+          id: opp_0081
+          ownerId: usr_0007
+      - action: M07.A01
+        args:
+          body: Wants to onboard in January
+          attachedTo:
+            entity: opportunities
+            id: opp_0081
+assertions:
+  - collection: leads
+    id: led_0017
+    matches:
+      status: converted
+  - collection: opportunities
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0080
+      - field: leadId
+        op: eq
+        value: led_0017
+      - field: valueMinor
+        op: eq
+        value: 450000
+      - field: ownerId
+        op: eq
+        value: usr_0007
+      - field: pipelineId
+        op: eq
+        value: pip_0001
+    count:
+      eq: 1
+  - collection: opportunities
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: notes
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: body
+        op: contains
+        value: onboard
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

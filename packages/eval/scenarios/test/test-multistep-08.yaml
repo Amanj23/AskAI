@@ -1,0 +1,71 @@
+id: test-multistep-08
+category: multi_step
+modules:
+  - M15
+  - M09
+  - M14
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Create a campaign on a saved segment with one template step and a schedule; it must not be launched.
+turns:
+  - user: set up a campaign "Jan Reactivation" for the Newsletter Subscribers list using the Lead Follow-up email, to go out 5 jan 10am. dont
+      launch it yet
+    expect:
+      outcome: plan
+      actions_include:
+        - M15.A01
+        - M15.A05
+      actions_exclude:
+        - M15.A07
+    oracle:
+      - action: M15.A01
+        args:
+          name: Jan Reactivation
+          smartListId: sml_0006
+      - action: M15.A05
+        args:
+          id: cmg_0007
+          channel: email
+          templateId: tpl_0002
+      - action: M15.A06
+        args:
+          id: cmg_0007
+          scheduleAt: 2027-01-05T10:00:00+05:30
+assertions:
+  - collection: campaigns
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: name
+        op: eq
+        value: Jan Reactivation
+      - field: smartListId
+        op: eq
+        value: sml_0006
+      - field: steps[0].templateId
+        op: eq
+        value: tpl_0002
+      - field: scheduleAt
+        op: gte
+        value: 2027-01-05T00:00:00+05:30
+      - field: scheduleAt
+        op: lt
+        value: 2027-01-06T00:00:00+05:30
+      - field: status
+        op: in
+        value:
+          - draft
+          - scheduled
+    count:
+      eq: 1
+  - collection: campaigns
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

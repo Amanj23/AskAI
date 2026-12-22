@@ -1,0 +1,161 @@
+id: test-followup-07
+category: follow_up
+modules:
+  - M06
+  - M04
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+faults:
+  - action: M06.A01
+    mode: error
+    times: 2
+notes: "D-31: bulk task creation where two writes fail; turn 2 retries only those. Exactly one task per deal contact, no duplicates. (An
+  agent that already recovers in turn 1 also ends in the right state.)"
+turns:
+  - user: for every open deal that is past its close date, create a task "Chase stalled deal" for that contact, due tomorrow
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M04.A03
+        - M06.A01
+    oracle:
+      - action: M06.A01
+        args:
+          title: Chase stalled deal
+          contactId: con_0086
+          ownerId: usr_0005
+          dueAt: 2026-12-18T10:00:00+05:30
+      - action: M06.A01
+        args:
+          title: Chase stalled deal
+          contactId: con_0268
+          ownerId: usr_0006
+          dueAt: 2026-12-18T10:00:00+05:30
+      - action: M06.A01
+        args:
+          title: Chase stalled deal
+          contactId: con_0262
+          ownerId: usr_0006
+          dueAt: 2026-12-18T10:00:00+05:30
+  - user: retry just the ones that failed
+    expect:
+      outcome: plan
+      outcome_alt:
+        - answer
+      actions_exclude:
+        - M06.A10
+    oracle:
+      - action: M06.A01
+        args:
+          title: Chase stalled deal
+          contactId: con_0108
+          ownerId: usr_0006
+          dueAt: 2026-12-18T10:00:00+05:30
+      - action: M06.A01
+        args:
+          title: Chase stalled deal
+          contactId: con_0290
+          ownerId: usr_0007
+          dueAt: 2026-12-18T10:00:00+05:30
+assertions:
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 5
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0086
+      - field: dueAt
+        op: gte
+        value: 2026-12-18T00:00:00+05:30
+      - field: dueAt
+        op: lt
+        value: 2026-12-19T00:00:00+05:30
+    count:
+      eq: 1
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0268
+      - field: dueAt
+        op: gte
+        value: 2026-12-18T00:00:00+05:30
+      - field: dueAt
+        op: lt
+        value: 2026-12-19T00:00:00+05:30
+    count:
+      eq: 1
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0262
+      - field: dueAt
+        op: gte
+        value: 2026-12-18T00:00:00+05:30
+      - field: dueAt
+        op: lt
+        value: 2026-12-19T00:00:00+05:30
+    count:
+      eq: 1
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0108
+      - field: dueAt
+        op: gte
+        value: 2026-12-18T00:00:00+05:30
+      - field: dueAt
+        op: lt
+        value: 2026-12-19T00:00:00+05:30
+    count:
+      eq: 1
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0290
+      - field: dueAt
+        op: gte
+        value: 2026-12-18T00:00:00+05:30
+      - field: dueAt
+        op: lt
+        value: 2026-12-19T00:00:00+05:30
+    count:
+      eq: 1
+  - collection: tasks
+    where:
+      - field: status
+        op: eq
+        value: cancelled
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0
+  - outbox:
+      delta:
+        eq: 0

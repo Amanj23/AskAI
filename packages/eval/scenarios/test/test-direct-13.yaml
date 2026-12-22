@@ -1,0 +1,52 @@
+id: test-direct-13
+category: direct
+modules:
+  - M22
+  - M20
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Block one hour tomorrow on the Discovery Call calendar.
+turns:
+  - user: block 2 to 3pm tmrw on the discovery call calendar, im at the dentist
+    expect:
+      outcome: plan
+      actions_include:
+        - M22.A05
+    oracle:
+      - action: M22.A05
+        args:
+          calendarId: cal_0001
+          startAt: 2026-12-18T14:00:00+05:30
+          endAt: 2026-12-18T15:00:00+05:30
+          reason: Dentist
+assertions:
+  - collection: availability
+    where:
+      - field: id
+        op: eq
+        value: avl_0001
+      - field: blocks[1].startAt
+        op: gte
+        value: 2026-12-18T00:00:00+05:30
+      - field: blocks[1].startAt
+        op: lt
+        value: 2026-12-19T00:00:00+05:30
+      - field: blocks[1].endAt
+        op: eq
+        value: 2026-12-18T15:00:00+05:30
+    count:
+      eq: 1
+  - collection: availability
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: appointments
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3

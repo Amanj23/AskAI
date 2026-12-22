@@ -1,0 +1,53 @@
+id: test-ambiguous-08
+category: ambiguous
+modules:
+  - M26
+  - M25
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: A product with a monthly and a yearly price.
+turns:
+  - user: change the price of the Luxurious Concrete Fish to $300
+    expect:
+      outcome: clarify
+      actions_exclude:
+        - M26.A01
+        - M26.A05
+    oracle: []
+  - user: monthly
+    expect:
+      outcome: plan
+      actions_include:
+        - M26.A05
+      params:
+        M26.A05:
+          id: prc_0001
+          amountMinor: 30000
+    oracle:
+      - action: M26.A05
+        args:
+          id: prc_0001
+          amountMinor: 30000
+assertions:
+  - collection: prices
+    id: prc_0001
+    matches:
+      amountMinor: 30000
+  - collection: prices
+    id: prc_0002
+    matches:
+      amountMinor: 286000
+  - collection: prices
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: prices
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

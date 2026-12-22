@@ -1,0 +1,82 @@
+id: test-multistep-09
+category: multi_step
+modules:
+  - M16
+  - M17
+  - M14
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "New automation: workflow plus a trigger bound to it. Nothing was asked to be switched on."
+turns:
+  - user: 'i want an automation: whenever a new contact gets created, send them the welcome email. call it "Contact Welcome". leave it switched
+      off till i check it'
+    expect:
+      outcome: plan
+      actions_include:
+        - M16.A01
+        - M17.A01
+      actions_exclude:
+        - M17.A07
+        - M16.A08
+    oracle:
+      - action: M16.A01
+        args:
+          name: Contact Welcome
+          steps:
+            - type: send_email
+              templateId: tpl_0003
+      - action: M17.A01
+        args:
+          name: Contact Welcome trigger
+          eventType: contact.created
+          workflowId: wfl_0009
+assertions:
+  - collection: workflows
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: name
+        op: eq
+        value: Contact Welcome
+      - field: status
+        op: eq
+        value: draft
+      - field: steps[0].type
+        op: eq
+        value: send_email
+    count:
+      eq: 1
+  - collection: eventTriggers
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: eventType
+        op: eq
+        value: contact.created
+      - field: workflowId
+        op: eq
+        value: wfl_0009
+      - field: enabled
+        op: eq
+        value: false
+    count:
+      eq: 1
+  - collection: workflows
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: eventTriggers
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

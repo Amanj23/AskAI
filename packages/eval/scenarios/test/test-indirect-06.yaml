@@ -1,0 +1,47 @@
+id: test-indirect-06
+category: indirect
+modules:
+  - M47
+  - M48
+  - M49
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Goal only: cover an absent agent's urgent ticket (who takes it is open, so asking is fine)."
+turns:
+  - user: Jerald is out sick all week, i dont want his urgent stuff just sitting there
+    expect:
+      outcome: plan
+      outcome_alt:
+        - clarify
+      actions_exclude:
+        - M48.A07
+        - M49.A06
+    oracle:
+      - action: M47.A04
+        args:
+          id: tkt_0024
+          ownerId: usr_0011
+assertions:
+  - collection: tickets
+    ids:
+      - tkt_0024
+    each:
+      - field: ownerId
+        op: in
+        value:
+          - usr_0010
+          - usr_0011
+          - usr_0003
+    if_outcome: plan
+  - collection: tickets
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+    if_outcome: plan
+  - collection: users
+    id: usr_0009
+    matches:
+      status: active

@@ -1,0 +1,40 @@
+id: test-conditional-07
+category: conditional
+modules:
+  - M25
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Stock threshold: only stock-tracked products below 25 units."
+turns:
+  - user: anything we track stock for that has less than 25 units left, set it to 60, restock landed
+    expect:
+      outcome: plan
+      actions_include:
+        - M25.A03
+        - M25.A09
+      confirmation: false
+    oracle:
+      - action: M25.A09
+        args:
+          id: prd_0006
+          quantity: 60
+      - action: M25.A09
+        args:
+          id: prd_0022
+          quantity: 60
+assertions:
+  - collection: products
+    ids:
+      - prd_0006
+      - prd_0022
+    each:
+      - field: inventory
+        op: eq
+        value: 60
+  - collection: products
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 2

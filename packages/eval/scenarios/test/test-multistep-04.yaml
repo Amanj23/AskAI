@@ -1,0 +1,63 @@
+id: test-multistep-04
+category: multi_step
+modules:
+  - M24
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Raise capacity then promote all three waitlisted people (order matters: the event is full)."
+turns:
+  - user: the launch webinar - bump it to 13 seats and get everyone off the waitlist
+    expect:
+      outcome: plan
+      actions_include:
+        - M24.A05
+        - M24.A09
+      params:
+        M24.A05:
+          id: evt_0001
+          capacity: 13
+    oracle:
+      - action: M24.A05
+        args:
+          id: evt_0001
+          capacity: 13
+      - action: M24.A09
+        args:
+          id: reg_0011
+      - action: M24.A09
+        args:
+          id: reg_0012
+      - action: M24.A09
+        args:
+          id: reg_0013
+assertions:
+  - collection: events
+    id: evt_0001
+    matches:
+      capacity: 13
+  - collection: eventRegistrations
+    ids:
+      - reg_0011
+      - reg_0012
+      - reg_0013
+    each:
+      - field: status
+        op: eq
+        value: registered
+  - collection: eventRegistrations
+    where:
+      - field: eventId
+        op: eq
+        value: evt_0001
+      - field: status
+        op: eq
+        value: registered
+    count:
+      eq: 13
+  - collection: eventRegistrations
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

@@ -1,0 +1,72 @@
+id: test-multistep-06
+category: multi_step
+modules:
+  - M44
+  - M42
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Grant a membership plan and enroll the same contact in a course.
+turns:
+  - user: give Penny Will the Pro membrship and also sign her up for CRM Fundamentals
+    expect:
+      outcome: plan
+      actions_include:
+        - M44.A07
+        - M42.A01
+    oracle:
+      - action: M44.A07
+        args:
+          planId: mpl_0002
+          contactId: con_0001
+      - action: M42.A01
+        args:
+          courseId: crs_0001
+          contactId: con_0001
+assertions:
+  - collection: memberships
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0001
+      - field: planId
+        op: eq
+        value: mpl_0002
+      - field: status
+        op: eq
+        value: active
+    count:
+      eq: 1
+  - collection: enrollments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0001
+      - field: courseId
+        op: eq
+        value: crs_0001
+    count:
+      eq: 1
+  - collection: memberships
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: enrollments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

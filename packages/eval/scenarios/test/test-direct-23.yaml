@@ -1,0 +1,38 @@
+id: test-direct-23
+category: direct
+modules:
+  - M46
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Change the phone number on one business listing (lst_0002); publishing not requested.
+turns:
+  - user: "downtown office has a new number: +1-564-555-0142. update the listing"
+    expect:
+      outcome: plan
+      actions_include:
+        - M46.A06
+      actions_exclude:
+        - M46.A09
+      params:
+        M46.A06:
+          id: lst_0002
+    oracle:
+      - action: M46.A06
+        args:
+          id: lst_0002
+          phone: +1-564-555-0142
+assertions:
+  - collection: businessListings
+    id: lst_0002
+    matches:
+      phone: +1-564-555-0142
+  - collection: businessListings
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

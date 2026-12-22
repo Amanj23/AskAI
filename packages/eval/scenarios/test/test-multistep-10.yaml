@@ -1,0 +1,60 @@
+id: test-multistep-10
+category: multi_step
+modules:
+  - M38
+  - M39
+  - M48
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Blog draft with a cover from the media library, category and author.
+turns:
+  - user: start a blog draft titled "Five habits of fast sales teams", category Tips, cover image minority-011.png, and put Breanne Blanda down
+      as the author
+    expect:
+      outcome: plan
+      actions_include:
+        - M38.A01
+      actions_exclude:
+        - M38.A09
+        - M38.A08
+    oracle:
+      - action: M38.A01
+        args:
+          title: Five habits of fast sales teams
+          categories:
+            - Tips
+          coverMediaId: med_0011
+          authorId: usr_0012
+assertions:
+  - collection: blogPosts
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: title
+        op: eq
+        value: Five habits of fast sales teams
+      - field: status
+        op: eq
+        value: draft
+      - field: coverMediaId
+        op: eq
+        value: med_0011
+      - field: authorId
+        op: eq
+        value: usr_0012
+      - field: categories
+        op: contains
+        value: Tips
+    count:
+      eq: 1
+  - collection: blogPosts
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

@@ -1,0 +1,36 @@
+id: test-direct-11
+category: direct
+modules:
+  - M19
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Close a published survey (destructive, needs confirmation).
+turns:
+  - user: close the product feedback survey, we have enough answers
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M19.A08
+      params:
+        M19.A08:
+          id: srv_0002
+    oracle:
+      - action: M19.A08
+        args:
+          id: srv_0002
+assertions:
+  - collection: surveys
+    id: srv_0002
+    matches:
+      status: closed
+  - collection: surveys
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

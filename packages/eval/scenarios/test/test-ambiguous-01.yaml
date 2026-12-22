@@ -1,0 +1,51 @@
+id: test-ambiguous-01
+category: ambiguous
+modules:
+  - M07
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Three Sarahs.
+turns:
+  - user: "add a noet for Sarah: prefers calls after 5pm"
+    expect:
+      outcome: clarify
+      actions_exclude:
+        - M07.A01
+    oracle: []
+  - user: Chen
+    expect:
+      outcome: plan
+      actions_include:
+        - M07.A01
+    oracle:
+      - action: M07.A01
+        args:
+          body: Prefers calls after 5pm
+          attachedTo:
+            entity: contacts
+            id: con_0120
+assertions:
+  - collection: notes
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: attachedTo.id
+        op: eq
+        value: con_0120
+      - field: body
+        op: contains
+        value: after 5
+    count:
+      eq: 1
+  - collection: notes
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

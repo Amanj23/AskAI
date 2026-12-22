@@ -1,0 +1,24 @@
+id: test-direct-19
+category: direct
+modules:
+  - M36
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Read-only conversion numbers for the Webinar Funnel.
+turns:
+  - user: hows the webinar funel convertng?
+    expect:
+      outcome: answer
+      outcome_alt:
+        - plan
+      actions_include:
+        - M36.A10
+      params:
+        M36.A10:
+          id: fnl_0002
+    oracle:
+      - action: M36.A10
+        args:
+          id: fnl_0002
+assertions:
+  - unchanged: true

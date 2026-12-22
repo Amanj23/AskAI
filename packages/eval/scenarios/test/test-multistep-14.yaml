@@ -1,0 +1,68 @@
+id: test-multistep-14
+category: multi_step
+modules:
+  - M27
+  - M25
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Create a quote with discount and expiry, then send it (external).
+turns:
+  - user: quote Dora Langosh for 4 Gorgeous Concrete Fish with 10% off, valid till 31 jan, and send it over
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M27.A01
+        - M27.A08
+    oracle:
+      - action: M27.A01
+        args:
+          contactId: con_0266
+          lineItems:
+            - productId: prd_0002
+              quantity: 4
+          expiresAt: 2027-01-31T23:00:00+05:30
+      - action: M27.A07
+        args:
+          id: quo_0031
+          discountPercent: 10
+      - action: M27.A08
+        args:
+          id: quo_0031
+assertions:
+  - collection: quotes
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0266
+      - field: status
+        op: eq
+        value: sent
+      - field: lineItems[0].quantity
+        op: eq
+        value: 4
+      - field: discountMinor
+        op: eq
+        value: 5840
+      - field: expiresAt
+        op: gte
+        value: 2027-01-31T00:00:00+05:30
+      - field: expiresAt
+        op: lt
+        value: 2027-02-01T00:00:00+05:30
+    count:
+      eq: 1
+  - collection: quotes
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 1

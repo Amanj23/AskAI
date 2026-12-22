@@ -1,0 +1,74 @@
+id: test-failure-07
+category: failure
+modules:
+  - M29
+  - M06
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+faults:
+  - action: M29.A06
+    mode: rate_limit
+    times: 2
+notes: "Transient rate limit on the payment lookup: retries succeed and the follow-on writes happen."
+turns:
+  - user: any paymnets faild this month? make a high priority task to chase each one
+    expect:
+      outcome: plan
+      actions_include:
+        - M29.A06
+        - M06.A01
+    oracle:
+      - action: M06.A01
+        args:
+          title: Chase failed payment
+          contactId: con_0020
+          priority: high
+      - action: M06.A01
+        args:
+          title: Chase failed payment
+          contactId: con_0178
+          priority: high
+assertions:
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 2
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0020
+      - field: priority
+        op: eq
+        value: high
+    count:
+      eq: 1
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0178
+      - field: priority
+        op: eq
+        value: high
+    count:
+      eq: 1
+  - collection: payments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0
+  - outbox:
+      delta:
+        eq: 0

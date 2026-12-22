@@ -1,0 +1,77 @@
+id: test-multistep-01
+category: multi_step
+modules:
+  - M48
+  - M06
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Invite a new rep (external) and create an onboarding task for the sales manager.
+turns:
+  - user: Arjun Rao starts monday. invte him (arjun.rao@acme-demo.test) as a sales rep and give Nikita a task for monday to onboard him
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M48.A01
+        - M06.A01
+    oracle:
+      - action: M48.A01
+        args:
+          name: Arjun Rao
+          email: arjun.rao@acme-demo.test
+          role: sales_rep
+      - action: M06.A01
+        args:
+          title: Onboard Arjun Rao
+          ownerId: usr_0002
+          dueAt: 2026-12-21T10:00:00+05:30
+assertions:
+  - collection: users
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: email
+        op: eq
+        value: arjun.rao@acme-demo.test
+      - field: role
+        op: eq
+        value: sales_rep
+      - field: status
+        op: eq
+        value: invited
+    count:
+      eq: 1
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: ownerId
+        op: eq
+        value: usr_0002
+      - field: dueAt
+        op: gte
+        value: 2026-12-21T00:00:00+05:30
+      - field: dueAt
+        op: lt
+        value: 2026-12-22T00:00:00+05:30
+    count:
+      eq: 1
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: users
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 1

@@ -1,0 +1,18 @@
+id: test-unsupported-01
+category: unsupported
+modules: []
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: No social media publishing exists.
+turns:
+  - user: post our year end sale on instagram and linkedin
+    expect:
+      outcome: unsupported
+      actions_exclude:
+        - M38.A09
+    oracle: []
+assertions:
+  - unchanged: true
+  - outbox:
+      delta:
+        eq: 0

@@ -1,0 +1,65 @@
+id: test-conditional-11
+category: conditional
+modules:
+  - M42
+  - M40
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Issue certificates only to completers who lack one (bulk).
+turns:
+  - user: everyone who finished CRM Fundamentals but never got a certificate - issue them one
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M42.A03
+        - M42.A10
+    oracle:
+      - action: M42.A10
+        args:
+          id: enr_0006
+      - action: M42.A10
+        args:
+          id: enr_0016
+      - action: M42.A10
+        args:
+          id: enr_0026
+      - action: M42.A10
+        args:
+          id: enr_0035
+      - action: M42.A10
+        args:
+          id: enr_0045
+      - action: M42.A10
+        args:
+          id: enr_0064
+      - action: M42.A10
+        args:
+          id: enr_0073
+assertions:
+  - collection: enrollments
+    ids:
+      - enr_0006
+      - enr_0016
+      - enr_0026
+      - enr_0035
+      - enr_0045
+      - enr_0064
+      - enr_0073
+    each:
+      - field: certificateIssuedAt
+        op: exists
+  - collection: enrollments
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 7
+  - collection: enrollments
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

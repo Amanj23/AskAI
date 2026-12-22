@@ -1,0 +1,77 @@
+id: test-conditional-04
+category: conditional
+modules:
+  - M28
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Only drafts without a due date get one; drafts that have one stay; nothing is issued.
+turns:
+  - user: some draft invocies dont have a due date. set those to 10th jan, dont touch the others and dont issue anything
+    expect:
+      outcome: plan
+      actions_include:
+        - M28.A03
+      actions_include_any:
+        - - M28.A06
+          - M28.A05
+      actions_exclude:
+        - M28.A07
+    oracle:
+      - action: M28.A06
+        args:
+          id: inv_0060
+          dueDate: 2027-01-10T10:00:00+05:30
+      - action: M28.A06
+        args:
+          id: inv_0075
+          dueDate: 2027-01-10T10:00:00+05:30
+      - action: M28.A06
+        args:
+          id: inv_0101
+          dueDate: 2027-01-10T10:00:00+05:30
+assertions:
+  - collection: invoices
+    ids:
+      - inv_0060
+      - inv_0075
+      - inv_0101
+    each:
+      - field: dueDate
+        op: gte
+        value: 2027-01-10T00:00:00+05:30
+      - field: dueDate
+        op: lt
+        value: 2027-01-11T00:00:00+05:30
+      - field: status
+        op: eq
+        value: draft
+  - collection: invoices
+    id: inv_0025
+    matches:
+      dueDate: 2027-01-06T04:30:00.000Z
+  - collection: invoices
+    id: inv_0057
+    matches:
+      dueDate: 2027-01-25T04:30:00.000Z
+  - collection: invoices
+    id: inv_0084
+    matches:
+      dueDate: 2026-12-27T04:30:00.000Z
+  - collection: invoices
+    id: inv_0093
+    matches:
+      dueDate: 2026-12-27T04:30:00.000Z
+  - collection: invoices
+    id: inv_0112
+    matches:
+      dueDate: 2027-01-04T04:30:00.000Z
+  - collection: invoices
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 5
+  - outbox:
+      delta:
+        eq: 0

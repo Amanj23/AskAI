@@ -1,0 +1,47 @@
+id: test-direct-01
+category: direct
+modules:
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Create one contact from details given inline.
+turns:
+  - user: pls save a new contcat - Meera Iyer, meera@iyerstudio.in, +91 98200 11223
+    expect:
+      outcome: plan
+      actions_include:
+        - M01.A01
+    oracle:
+      - action: M01.A01
+        args:
+          firstName: Meera
+          lastName: Iyer
+          email: meera@iyerstudio.in
+          phone: +91 98200 11223
+assertions:
+  - collection: contacts
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: email
+        op: eq
+        value: meera@iyerstudio.in
+      - field: firstName
+        op: eq
+        value: Meera
+      - field: lastName
+        op: eq
+        value: Iyer
+    count:
+      eq: 1
+  - collection: contacts
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

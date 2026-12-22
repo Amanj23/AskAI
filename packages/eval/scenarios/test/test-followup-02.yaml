@@ -1,0 +1,38 @@
+id: test-followup-02
+category: follow_up
+modules:
+  - M15
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Cancel path: campaign launch refused; the follow-up is a read. State must be untouched."
+turns:
+  - user: launch the Holiday Promo campaign
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M15.A07
+      confirm: no
+    oracle: []
+  - user: ok. which campaigns are running at the moment?
+    expect:
+      outcome: answer
+      outcome_alt:
+        - plan
+      actions_include:
+        - M15.A03
+      actions_exclude:
+        - M15.A07
+        - M15.A09
+      response_mentions:
+        - Facebook Lead Ads
+        - Google Search
+    oracle:
+      - action: M15.A03
+        args:
+          status: running
+assertions:
+  - unchanged: true
+  - outbox:
+      delta:
+        eq: 0

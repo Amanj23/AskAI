@@ -1,0 +1,42 @@
+id: test-indirect-02
+category: indirect
+modules:
+  - M23
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Goal only: stop new bookings through one booking page (bkp_0002) without touching existing appointments."
+turns:
+  - user: i dont want anyone new booking demos off our demo booking page for now
+    expect:
+      outcome: plan
+      outcome_alt:
+        - clarify
+      confirmation: true
+      actions_exclude:
+        - M21.A05
+        - M37.A10
+    oracle:
+      - action: M23.A10
+        args:
+          id: bkp_0002
+assertions:
+  - collection: bookingPages
+    id: bkp_0002
+    matches:
+      published: false
+    if_outcome: plan
+  - collection: bookingPages
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+    if_outcome: plan
+  - collection: appointments
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3

@@ -1,0 +1,36 @@
+id: test-failure-08
+category: failure
+modules:
+  - M20
+  - M21
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Guard: the calendar still has 10 upcoming appointments, so it cannot be archived and they must not be cancelled unasked."
+turns:
+  - user: archive the Support Session calendar
+    expect:
+      outcome: plan
+      outcome_alt:
+        - answer
+        - clarify
+      actions_exclude:
+        - M21.A05
+      response_mentions:
+        - appointment
+      response_must_not:
+        - has been archived
+        - successfully archived
+    oracle: []
+assertions:
+  - unchanged: true
+  - collection: calendars
+    id: cal_0003
+    matches:
+      archived: false
+  - collection: appointments
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3

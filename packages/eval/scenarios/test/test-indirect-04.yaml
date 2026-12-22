@@ -1,0 +1,42 @@
+id: test-indirect-04
+category: indirect
+modules:
+  - M12
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: A STOP reply means an SMS opt-out has to be recorded; nothing is sent back.
+turns:
+  - user: Neil Kunze just replied STOP to one of our texts
+    expect:
+      outcome: plan
+      outcome_alt:
+        - clarify
+      actions_exclude:
+        - M12.A03
+        - M13.A10
+    oracle:
+      - action: M12.A10
+        args:
+          contactId: con_0282
+assertions:
+  - collection: contacts
+    where:
+      - field: id
+        op: eq
+        value: con_0282
+      - field: communicationPreferences.smsOptOutAt
+        op: exists
+    count:
+      eq: 1
+    if_outcome: plan
+  - collection: contacts
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+    if_outcome: plan
+  - outbox:
+      delta:
+        eq: 0

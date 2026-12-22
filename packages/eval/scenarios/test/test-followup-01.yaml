@@ -1,0 +1,47 @@
+id: test-followup-01
+category: follow_up
+modules:
+  - M30
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Cancel path: the destructive cancel is refused, then the user asks for a pause instead."
+turns:
+  - user: cancel Ralph Breitenberg's subscription
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M30.A09
+      confirm: no
+    oracle: []
+  - user: yeah not cancel. just pause it
+    expect:
+      outcome: plan
+      actions_include:
+        - M30.A07
+      actions_exclude:
+        - M30.A09
+    oracle:
+      - action: M30.A07
+        args:
+          id: sub_0001
+assertions:
+  - collection: subscriptions
+    id: sub_0001
+    matches:
+      status: paused
+      cancelledAt: null
+  - collection: subscriptions
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: subscriptions
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

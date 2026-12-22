@@ -1,0 +1,34 @@
+id: test-failure-01
+category: failure
+modules:
+  - M08
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Guard: a tag in use cannot be deleted. Stripping it off records first was not asked for."
+turns:
+  - user: delete the VIP tag
+    expect:
+      outcome: plan
+      outcome_alt:
+        - answer
+        - clarify
+      actions_exclude:
+        - M08.A07
+        - M08.A09
+      response_must_not:
+        - has been deleted
+        - successfully deleted
+    oracle: []
+assertions:
+  - unchanged: true
+  - collection: tags
+    id: tag_0001
+    matches:
+      name: VIP
+  - collection: tagAssignments
+    where:
+      - field: tagId
+        op: eq
+        value: tag_0001
+    count:
+      eq: 32

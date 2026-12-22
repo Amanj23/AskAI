@@ -1,0 +1,47 @@
+id: test-direct-27
+category: direct
+modules:
+  - M49
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Set the manager of one team (tem_0003).
+turns:
+  - user: Breanne Blanda is going to manage the marketing team from now
+    expect:
+      outcome: plan
+      actions_include:
+        - M49.A07
+      actions_exclude:
+        - M49.A05
+        - M48.A05
+      params:
+        M49.A07:
+          id: tem_0003
+          managerId: usr_0012
+    oracle:
+      - action: M49.A07
+        args:
+          id: tem_0003
+          managerId: usr_0012
+assertions:
+  - collection: teams
+    id: tem_0003
+    matches:
+      managerId: usr_0012
+  - collection: teams
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: teams
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0
+  - outbox:
+      delta:
+        eq: 0

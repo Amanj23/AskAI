@@ -1,0 +1,52 @@
+id: test-direct-10
+category: direct
+modules:
+  - M18
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Add one field to the Demo Request form (frm_0004).
+turns:
+  - user: add a Budget question to the demo request form, optional is fine
+    expect:
+      outcome: plan
+      actions_include:
+        - M18.A04
+      params:
+        M18.A04:
+          id: frm_0004
+    oracle:
+      - action: M18.A04
+        args:
+          id: frm_0004
+          field:
+            label: Budget
+            type: text
+            required: false
+assertions:
+  - collection: forms
+    where:
+      - field: id
+        op: eq
+        value: frm_0004
+      - field: fields[4].label
+        op: eq
+        value: Budget
+    count:
+      eq: 1
+  - collection: forms
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: forms
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0
+  - outbox:
+      delta:
+        eq: 0

@@ -1,0 +1,41 @@
+id: test-direct-18
+category: direct
+modules:
+  - M35
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Rename a website (web_0002).
+turns:
+  - user: rename the Docs Portal site to Help Center
+    expect:
+      outcome: plan
+      actions_include:
+        - M35.A04
+      actions_exclude:
+        - M35.A09
+        - M35.A01
+      params:
+        M35.A04:
+          id: web_0002
+          name: Help Center
+    oracle:
+      - action: M35.A04
+        args:
+          id: web_0002
+          name: Help Center
+assertions:
+  - collection: websites
+    id: web_0002
+    matches:
+      name: Help Center
+      status: published
+  - collection: websites
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

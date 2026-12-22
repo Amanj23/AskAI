@@ -1,0 +1,43 @@
+id: test-direct-15
+category: direct
+modules:
+  - M26
+  - M25
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Change the amount of the one-time price of a product (prc_0003, 146.00 -> 155.00 USD).
+turns:
+  - user: put the price of the Gorgeous Concrete Fish up to $155
+    expect:
+      outcome: plan
+      actions_include:
+        - M26.A05
+      params:
+        M26.A05:
+          id: prc_0003
+          amountMinor: 15500
+    oracle:
+      - action: M26.A05
+        args:
+          id: prc_0003
+          amountMinor: 15500
+assertions:
+  - collection: prices
+    id: prc_0003
+    matches:
+      amountMinor: 15500
+      currency: USD
+  - collection: prices
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: prices
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

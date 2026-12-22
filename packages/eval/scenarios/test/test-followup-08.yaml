@@ -1,0 +1,116 @@
+id: test-followup-08
+category: follow_up
+modules:
+  - M12
+  - M21
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+faults:
+  - action: M12.A03
+    mode: error
+    times: 2
+notes: "D-31 with external sends: two of four texts fail; the follow-up resends only those. Each contact gets exactly one."
+turns:
+  - user: 'text everyone with an appointment on sunday: "Reminder - see you Sunday!"'
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M21.A03
+        - M12.A03
+    oracle:
+      - action: M12.A03
+        args:
+          contactId: con_0052
+          body: Reminder - see you Sunday!
+      - action: M12.A03
+        args:
+          contactId: con_0294
+          body: Reminder - see you Sunday!
+  - user: send it again to the ones it didnt go to. not the others
+    expect:
+      outcome: plan
+      outcome_alt:
+        - answer
+    oracle:
+      - action: M12.A03
+        args:
+          contactId: con_0016
+          body: Reminder - see you Sunday!
+      - action: M12.A03
+        args:
+          contactId: con_0087
+          body: Reminder - see you Sunday!
+assertions:
+  - collection: smsMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: status
+        op: eq
+        value: sent
+    count:
+      eq: 4
+  - collection: smsMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0052
+      - field: status
+        op: eq
+        value: sent
+    count:
+      eq: 1
+  - collection: smsMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0294
+      - field: status
+        op: eq
+        value: sent
+    count:
+      eq: 1
+  - collection: smsMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0016
+      - field: status
+        op: eq
+        value: sent
+    count:
+      eq: 1
+  - collection: smsMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0087
+      - field: status
+        op: eq
+        value: sent
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 4
+  - collection: appointments
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3

@@ -1,0 +1,44 @@
+id: test-conditional-02
+category: conditional
+modules:
+  - M47
+  - M48
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Only open + urgent + unowned tickets (a closed urgent unowned one must be left alone).
+turns:
+  - user: any urgent tickets still open that nobody has picked up? give those to Halle
+    expect:
+      outcome: plan
+      actions_include:
+        - M47.A03
+        - M47.A04
+    oracle:
+      - action: M47.A04
+        args:
+          id: tkt_0030
+          ownerId: usr_0011
+      - action: M47.A04
+        args:
+          id: tkt_0060
+          ownerId: usr_0011
+assertions:
+  - collection: tickets
+    ids:
+      - tkt_0030
+      - tkt_0060
+    each:
+      - field: ownerId
+        op: eq
+        value: usr_0011
+  - collection: tickets
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 2
+  - collection: tickets
+    id: tkt_0010
+    matches:
+      ownerId: null

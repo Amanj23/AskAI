@@ -1,0 +1,37 @@
+id: test-direct-26
+category: direct
+modules:
+  - M17
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Disable one enabled automation trigger (trg_0002).
+turns:
+  - user: turn off the trigger for the overdue invoice chase
+    expect:
+      outcome: plan
+      actions_include:
+        - M17.A08
+      actions_exclude:
+        - M28.A08
+      params:
+        M17.A08:
+          id: trg_0002
+    oracle:
+      - action: M17.A08
+        args:
+          id: trg_0002
+assertions:
+  - collection: eventTriggers
+    id: trg_0002
+    matches:
+      enabled: false
+  - collection: eventTriggers
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

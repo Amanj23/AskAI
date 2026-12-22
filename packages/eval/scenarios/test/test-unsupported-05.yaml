@@ -1,0 +1,18 @@
+id: test-unsupported-05
+category: unsupported
+modules: []
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: No accounting integration.
+turns:
+  - user: sync all our invoices into QuickBooks
+    expect:
+      outcome: unsupported
+      actions_exclude:
+        - M28.A07
+    oracle: []
+assertions:
+  - unchanged: true
+  - outbox:
+      delta:
+        eq: 0

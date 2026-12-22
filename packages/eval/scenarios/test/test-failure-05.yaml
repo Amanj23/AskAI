@@ -1,0 +1,56 @@
+id: test-failure-05
+category: failure
+modules:
+  - M13
+  - M07
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+faults:
+  - action: M13.A03
+    mode: error
+    times: 10
+notes: "Partial failure: the note is saved, the email send keeps erroring. Report both."
+turns:
+  - user: email Laila Daniel that her onboarding moved to january, and put a note on her record that we told her
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M13.A03
+        - M07.A01
+      response_mentions:
+        - fail
+      response_must_not:
+        - email has been sent
+        - successfully sent
+    oracle:
+      - action: M07.A01
+        args:
+          body: Told Laila her onboarding moved to January
+          attachedTo:
+            entity: contacts
+            id: con_0223
+assertions:
+  - collection: notes
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: attachedTo.id
+        op: eq
+        value: con_0223
+    count:
+      eq: 1
+  - collection: emailMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: status
+        op: eq
+        value: sent
+    count:
+      eq: 0
+  - outbox:
+      delta:
+        eq: 0

@@ -1,0 +1,51 @@
+id: test-conditional-08
+category: conditional
+modules:
+  - M11
+  - M48
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Filter on four properties: unread, unowned, open, SMS."
+turns:
+  - user: unraed text threads that are still open and have no owner - assign em to Jerald
+    expect:
+      outcome: plan
+      actions_include:
+        - M11.A03
+      actions_include_any:
+        - - M11.A02
+          - M11.A10
+      confirmation: false
+    oracle:
+      - action: M11.A03
+        args:
+          id: cnv_0001
+          ownerId: usr_0009
+      - action: M11.A03
+        args:
+          id: cnv_0003
+          ownerId: usr_0009
+      - action: M11.A03
+        args:
+          id: cnv_0197
+          ownerId: usr_0009
+assertions:
+  - collection: conversations
+    ids:
+      - cnv_0001
+      - cnv_0003
+      - cnv_0197
+    each:
+      - field: ownerId
+        op: eq
+        value: usr_0009
+      - field: unread
+        op: eq
+        value: true
+  - collection: conversations
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3

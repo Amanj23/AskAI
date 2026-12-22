@@ -1,0 +1,27 @@
+id: test-direct-06
+category: direct
+modules:
+  - M09
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Read-only: size of the High-Score Leads saved segment (46)."
+turns:
+  - user: how many ppl are in the high score leads list rn?
+    expect:
+      outcome: answer
+      outcome_alt:
+        - plan
+      actions_include: []
+      actions_include_any:
+        - - M09.A07
+          - M09.A06
+          - M09.A08
+          - M03.A03
+      response_mentions:
+        - "46"
+    oracle:
+      - action: M09.A07
+        args:
+          id: sml_0003
+assertions:
+  - unchanged: true

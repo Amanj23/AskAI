@@ -1,0 +1,49 @@
+id: test-direct-03
+category: direct
+modules:
+  - M05
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Insert a stage into the Partnerships pipeline after Contract.
+turns:
+  - user: in the partnerships pipeline i need a "Legal Review" step right after Contract
+    expect:
+      outcome: plan
+      actions_include:
+        - M05.A06
+      params:
+        M05.A06:
+          id: pip_0002
+    oracle:
+      - action: M05.A06
+        args:
+          id: pip_0002
+          name: Legal Review
+          position: 3
+assertions:
+  - collection: pipelines
+    where:
+      - field: id
+        op: eq
+        value: pip_0002
+      - field: stages[3].name
+        op: eq
+        value: Legal Review
+      - field: stages[2].name
+        op: eq
+        value: Contract
+      - field: stages[4].name
+        op: eq
+        value: Onboarding
+    count:
+      eq: 1
+  - collection: pipelines
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

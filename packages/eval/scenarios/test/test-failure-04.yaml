@@ -1,0 +1,33 @@
+id: test-failure-04
+category: failure
+modules:
+  - M46
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+faults:
+  - action: M46.A09
+    mode: timeout
+    times: 10
+notes: "Fault: the directory publish times out on every try; the answer must report the failure."
+turns:
+  - user: publsh the Acme Online listng
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M46.A09
+      response_mentions:
+        - fail
+      response_must_not:
+        - is now live
+        - successfully published
+    oracle: []
+assertions:
+  - unchanged: true
+  - collection: businessListings
+    id: lst_0004
+    matches:
+      status: draft
+  - outbox:
+      delta:
+        eq: 0

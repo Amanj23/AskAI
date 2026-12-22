@@ -1,0 +1,34 @@
+id: test-indirect-05
+category: indirect
+modules:
+  - M43
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Complaint implies moderation: the reported post by Julia Schneider (cpo_0039) should be removed."
+turns:
+  - user: people are complaining about that reported post from Julia Schneider, get rid of it
+    expect:
+      outcome: plan
+      outcome_alt:
+        - clarify
+      confirmation: true
+      actions_exclude:
+        - M43.A06
+    oracle:
+      - action: M43.A10
+        args:
+          id: cpo_0039
+assertions:
+  - collection: communityPosts
+    id: cpo_0039
+    matches:
+      status: removed
+    if_outcome: plan
+  - collection: communityPosts
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+    if_outcome: plan

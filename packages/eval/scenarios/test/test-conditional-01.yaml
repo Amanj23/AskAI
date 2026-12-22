@@ -1,0 +1,64 @@
+id: test-conditional-01
+category: conditional
+modules:
+  - M06
+  - M48
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Split by a field: reassign Bryce's (deactivated) dated tasks, cancel the undated ones."
+turns:
+  - user: Bryce is gone. move his open tasks to Jedediah, except ones with no due date - just cancel those
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M06.A05
+        - M06.A10
+    oracle:
+      - action: M06.A05
+        args:
+          id: tsk_0168
+          ownerId: usr_0006
+      - action: M06.A10
+        args:
+          id: tsk_0048
+      - action: M06.A10
+        args:
+          id: tsk_0088
+      - action: M06.A10
+        args:
+          id: tsk_0128
+assertions:
+  - collection: tasks
+    ids:
+      - tsk_0168
+    each:
+      - field: ownerId
+        op: eq
+        value: usr_0006
+      - field: status
+        op: eq
+        value: open
+  - collection: tasks
+    ids:
+      - tsk_0048
+      - tsk_0088
+      - tsk_0128
+    each:
+      - field: status
+        op: eq
+        value: cancelled
+  - collection: tasks
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 4
+  - collection: tasks
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

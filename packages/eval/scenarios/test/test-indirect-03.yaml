@@ -1,0 +1,37 @@
+id: test-indirect-03
+category: indirect
+modules:
+  - M04
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Good news implies an update: Major Crist's open negotiation deal (opp_0019) is won."
+turns:
+  - user: Major Crist signed!!! update the books
+    expect:
+      outcome: plan
+      outcome_alt:
+        - clarify
+      actions_exclude:
+        - M04.A09
+        - M29.A04
+    oracle:
+      - action: M04.A08
+        args:
+          id: opp_0019
+assertions:
+  - collection: opportunities
+    id: opp_0019
+    matches:
+      status: won
+    if_outcome: plan
+  - collection: opportunities
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+    if_outcome: plan
+  - outbox:
+      delta:
+        eq: 0

@@ -1,0 +1,48 @@
+id: test-ambiguous-04
+category: ambiguous
+modules:
+  - M02
+  - M48
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Two near-identical companies.
+turns:
+  - user: make Breana the acount manger for Globex
+    expect:
+      outcome: clarify
+      actions_exclude:
+        - M02.A09
+    oracle: []
+  - user: Globex Incorporated, the education one
+    expect:
+      outcome: plan
+      actions_include:
+        - M02.A08
+      params:
+        M02.A08:
+          id: cmp_0004
+          accountManagerId: usr_0005
+    oracle:
+      - action: M02.A08
+        args:
+          id: cmp_0004
+          accountManagerId: usr_0005
+assertions:
+  - collection: companies
+    id: cmp_0004
+    matches:
+      accountManagerId: usr_0005
+  - collection: companies
+    id: cmp_0003
+    matches:
+      accountManagerId: usr_0006
+  - collection: companies
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

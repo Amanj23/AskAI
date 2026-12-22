@@ -1,0 +1,60 @@
+id: test-followup-06
+category: follow_up
+modules:
+  - M13
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Edit by reply: change the send time on the pending scheduled email."
+turns:
+  - user: schedule an email to Neil Kunze for tomorrow 9am, subject "Renewal chat", just ask if he has 15 mins next week
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M13.A04
+      confirm: make it 4pm instead
+    oracle:
+      - action: M13.A04
+        args:
+          contactId: con_0282
+          subject: Renewal chat
+          body: Hi Neil, do you have 15 minutes next week to talk about your renewal?
+          scheduledAt: 2026-12-18T16:00:00+05:30
+assertions:
+  - collection: emailMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0282
+      - field: status
+        op: eq
+        value: scheduled
+      - field: scheduledAt
+        op: eq
+        value: 2026-12-18T16:00:00+05:30
+      - field: subject
+        op: contains
+        value: Renewal chat
+    count:
+      eq: 1
+  - collection: emailMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: emailMessages
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: status
+        op: eq
+        value: sent
+    count:
+      eq: 0

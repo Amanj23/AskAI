@@ -1,0 +1,71 @@
+id: test-conditional-10
+category: conditional
+modules:
+  - M13
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Cancel only scheduled marketing emails due before Saturday; later ones and other purposes stay.
+turns:
+  - user: hold on - stop the marketing emails queued to go out before saturday. only marketing ones
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M13.A07
+        - M13.A05
+    oracle:
+      - action: M13.A05
+        args:
+          id: eml_0250
+      - action: M13.A05
+        args:
+          id: eml_0253
+      - action: M13.A05
+        args:
+          id: eml_0296
+      - action: M13.A05
+        args:
+          id: eml_0299
+      - action: M13.A05
+        args:
+          id: eml_0304
+      - action: M13.A05
+        args:
+          id: eml_0310
+      - action: M13.A05
+        args:
+          id: eml_0354
+assertions:
+  - collection: emailMessages
+    ids:
+      - eml_0250
+      - eml_0253
+      - eml_0296
+      - eml_0299
+      - eml_0304
+      - eml_0310
+      - eml_0354
+    each:
+      - field: status
+        op: eq
+        value: cancelled
+  - collection: emailMessages
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 7
+  - collection: emailMessages
+    where:
+      - field: status
+        op: eq
+        value: scheduled
+      - field: purpose
+        op: eq
+        value: marketing
+    count:
+      eq: 2
+  - outbox:
+      delta:
+        eq: 0

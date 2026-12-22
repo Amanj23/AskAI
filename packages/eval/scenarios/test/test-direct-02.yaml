@@ -1,0 +1,38 @@
+id: test-direct-02
+category: direct
+modules:
+  - M02
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Update headcount on one company (cmp_0010).
+turns:
+  - user: hauck and sons is up to 560 ppl now, can you fix that on their record
+    expect:
+      outcome: plan
+      actions_include:
+        - M02.A04
+      params:
+        M02.A04:
+          id: cmp_0010
+          employeeCount: 560
+    oracle:
+      - action: M02.A04
+        args:
+          id: cmp_0010
+          employeeCount: 560
+assertions:
+  - collection: companies
+    id: cmp_0010
+    matches:
+      employeeCount: 560
+      name: Hauck and Sons
+  - collection: companies
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

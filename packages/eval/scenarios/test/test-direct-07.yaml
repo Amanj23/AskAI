@@ -1,0 +1,46 @@
+id: test-direct-07
+category: direct
+modules:
+  - M10
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Add a choice to the company Tier dropdown (cfd_0008).
+turns:
+  - user: we need a Platinum level in the company tier dropdown
+    expect:
+      outcome: plan
+      actions_include:
+        - M10.A07
+      params:
+        M10.A07:
+          id: cfd_0008
+    oracle:
+      - action: M10.A07
+        args:
+          id: cfd_0008
+          label: Platinum
+assertions:
+  - collection: customFields
+    where:
+      - field: id
+        op: eq
+        value: cfd_0008
+      - field: options[3].label
+        op: eq
+        value: Platinum
+    count:
+      eq: 1
+  - collection: customFields
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: customFields
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

@@ -1,0 +1,50 @@
+id: test-conditional-09
+category: conditional
+modules:
+  - M30
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Date filter on trial end (on or before 25 Dec), then bulk update.
+turns:
+  - user: give anyone whose trial runs out on or before the 25th a bit longer - move their trial end to 5 jan
+    expect:
+      outcome: plan
+      actions_include:
+        - M30.A03
+        - M30.A06
+    oracle:
+      - action: M30.A06
+        args:
+          id: sub_0014
+          trialEnd: 2027-01-05T10:00:00+05:30
+      - action: M30.A06
+        args:
+          id: sub_0020
+          trialEnd: 2027-01-05T10:00:00+05:30
+      - action: M30.A06
+        args:
+          id: sub_0023
+          trialEnd: 2027-01-05T10:00:00+05:30
+assertions:
+  - collection: subscriptions
+    ids:
+      - sub_0014
+      - sub_0020
+      - sub_0023
+    each:
+      - field: trialEnd
+        op: gte
+        value: 2027-01-05T00:00:00+05:30
+      - field: trialEnd
+        op: lt
+        value: 2027-01-06T00:00:00+05:30
+      - field: status
+        op: eq
+        value: trialing
+  - collection: subscriptions
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3

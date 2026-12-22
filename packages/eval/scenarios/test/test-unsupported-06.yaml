@@ -1,0 +1,18 @@
+id: test-unsupported-06
+category: unsupported
+modules: []
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Ad spend is not managed here (campaigns have no budget).
+turns:
+  - user: bump teh daily budegt on our facebook ads to $80
+    expect:
+      outcome: unsupported
+      actions_exclude:
+        - M15.A07
+    oracle: []
+assertions:
+  - unchanged: true
+  - outbox:
+      delta:
+        eq: 0

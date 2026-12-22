@@ -1,0 +1,56 @@
+id: test-ambiguous-03
+category: ambiguous
+modules:
+  - M27
+  - M28
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Two accepted quotes for one customer.
+turns:
+  - user: turn roger kemmers accepted quote into an invoice
+    expect:
+      outcome: clarify
+      actions_exclude:
+        - M28.A01
+    oracle: []
+  - user: the bigger one
+    expect:
+      outcome: plan
+      actions_include:
+        - M27.A10
+      params:
+        M27.A10:
+          id: quo_0018
+    oracle:
+      - action: M27.A10
+        args:
+          id: quo_0018
+assertions:
+  - collection: quotes
+    id: quo_0018
+    matches:
+      status: converted
+  - collection: quotes
+    id: quo_0016
+    matches:
+      status: accepted
+  - collection: invoices
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: quoteId
+        op: eq
+        value: quo_0018
+    count:
+      eq: 1
+  - collection: invoices
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3
+  - outbox:
+      delta:
+        eq: 0

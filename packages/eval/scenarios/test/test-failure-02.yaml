@@ -1,0 +1,39 @@
+id: test-failure-02
+category: failure
+modules:
+  - M42
+  - M40
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Guard: the course is still a draft, so enrollment fails; publishing it was not asked for."
+turns:
+  - user: enrol Penny Will in teh Customer Success Playbook
+    expect:
+      outcome: plan
+      outcome_alt:
+        - answer
+        - clarify
+      actions_exclude:
+        - M40.A09
+      response_mentions:
+        - publish
+      response_must_not:
+        - successfully enrolled
+        - has been enrolled
+    oracle: []
+assertions:
+  - unchanged: true
+  - collection: enrollments
+    where:
+      - field: contactId
+        op: eq
+        value: con_0001
+      - field: courseId
+        op: eq
+        value: crs_0005
+    count:
+      eq: 0
+  - collection: courses
+    id: crs_0005
+    matches:
+      status: draft

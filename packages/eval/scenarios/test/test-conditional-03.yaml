@@ -1,0 +1,56 @@
+id: test-conditional-03
+category: conditional
+modules:
+  - M04
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Date comparison and value threshold on open deals.
+turns:
+  - user: open deals that are past their close date and worth more than 50k - push them to 15 jan. leave the smaller ones
+    expect:
+      outcome: plan
+      actions_include:
+        - M04.A03
+        - M04.A07
+      confirmation: false
+    oracle:
+      - action: M04.A07
+        args:
+          id: opp_0007
+          expectedCloseDate: 2027-01-15T10:00:00+05:30
+      - action: M04.A07
+        args:
+          id: opp_0053
+          expectedCloseDate: 2027-01-15T10:00:00+05:30
+      - action: M04.A07
+        args:
+          id: opp_0061
+          expectedCloseDate: 2027-01-15T10:00:00+05:30
+assertions:
+  - collection: opportunities
+    ids:
+      - opp_0007
+      - opp_0053
+      - opp_0061
+    each:
+      - field: expectedCloseDate
+        op: gte
+        value: 2027-01-15T00:00:00+05:30
+      - field: expectedCloseDate
+        op: lt
+        value: 2027-01-16T00:00:00+05:30
+  - collection: opportunities
+    id: opp_0035
+    matches:
+      expectedCloseDate: 2026-12-14T04:30:00.000Z
+  - collection: opportunities
+    id: opp_0059
+    matches:
+      expectedCloseDate: 2026-12-13T04:30:00.000Z
+  - collection: opportunities
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3

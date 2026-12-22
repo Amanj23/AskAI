@@ -1,0 +1,48 @@
+id: test-conditional-12
+category: conditional
+modules:
+  - M12
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Date comparison on scheduled texts: only those before Saturday 19 Dec (IST)."
+turns:
+  - user: cancel any scheduled texts that would go out before saturday, keep the rest
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M12.A07
+        - M12.A05
+    oracle:
+      - action: M12.A05
+        args:
+          id: sms_0231
+      - action: M12.A05
+        args:
+          id: sms_0272
+assertions:
+  - collection: smsMessages
+    ids:
+      - sms_0231
+      - sms_0272
+    each:
+      - field: status
+        op: eq
+        value: cancelled
+  - collection: smsMessages
+    where:
+      - field: status
+        op: eq
+        value: scheduled
+    count:
+      eq: 3
+  - collection: smsMessages
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 2
+  - outbox:
+      delta:
+        eq: 0

@@ -1,0 +1,36 @@
+id: test-direct-20
+category: direct
+modules:
+  - M39
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Set alt text on one image (med_0007).
+turns:
+  - user: set the alt text for polyester-007.png to "Team at the annual offsite"
+    expect:
+      outcome: plan
+      actions_include:
+        - M39.A05
+      params:
+        M39.A05:
+          id: med_0007
+    oracle:
+      - action: M39.A05
+        args:
+          id: med_0007
+          altText: Team at the annual offsite
+assertions:
+  - collection: mediaAssets
+    id: med_0007
+    matches:
+      altText: Team at the annual offsite
+  - collection: mediaAssets
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

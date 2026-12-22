@@ -1,0 +1,60 @@
+id: test-followup-04
+category: follow_up
+modules:
+  - M27
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Edit by reply: the pending bulk update is patched to leave one customer out."
+turns:
+  - user: sent qoutes that expire before chirstmas - extend them all to 15 jan
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M27.A06
+      confirm: leave out the Justice Quitzon one
+      actions_include_any:
+        - - M27.A03
+    oracle:
+      - action: M27.A06
+        args:
+          id: quo_0007
+          expiresAt: 2027-01-15T10:00:00+05:30
+      - action: M27.A06
+        args:
+          id: quo_0011
+          expiresAt: 2027-01-15T10:00:00+05:30
+      - action: M27.A06
+        args:
+          id: quo_0013
+          expiresAt: 2027-01-15T10:00:00+05:30
+assertions:
+  - collection: quotes
+    ids:
+      - quo_0007
+      - quo_0011
+      - quo_0013
+    each:
+      - field: expiresAt
+        op: gte
+        value: 2027-01-15T00:00:00+05:30
+      - field: expiresAt
+        op: lt
+        value: 2027-01-16T00:00:00+05:30
+      - field: status
+        op: eq
+        value: sent
+  - collection: quotes
+    id: quo_0012
+    matches:
+      expiresAt: 2026-12-21T04:30:00.000Z
+  - collection: quotes
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 3
+  - outbox:
+      delta:
+        eq: 0

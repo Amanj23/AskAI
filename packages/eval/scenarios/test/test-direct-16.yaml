@@ -1,0 +1,50 @@
+id: test-direct-16
+category: direct
+modules:
+  - M31
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Create a percent coupon with a redemption cap.
+turns:
+  - user: new coupon code BF40, 40% off, max 100 uses
+    expect:
+      outcome: plan
+      actions_include:
+        - M31.A01
+    oracle:
+      - action: M31.A01
+        args:
+          code: BF40
+          discountType: percent
+          discountValue: 40
+          redemptionLimit: 100
+assertions:
+  - collection: coupons
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: code
+        op: eq
+        value: BF40
+      - field: discountType
+        op: eq
+        value: percent
+      - field: discountValue
+        op: eq
+        value: 40
+      - field: redemptionLimit
+        op: eq
+        value: 100
+    count:
+      eq: 1
+  - collection: coupons
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

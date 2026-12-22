@@ -1,0 +1,18 @@
+id: test-unsupported-04
+category: unsupported
+modules: []
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: No payroll.
+turns:
+  - user: run payrol for decmber
+    expect:
+      outcome: unsupported
+      actions_exclude:
+        - M29.A04
+    oracle: []
+assertions:
+  - unchanged: true
+  - outbox:
+      delta:
+        eq: 0

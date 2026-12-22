@@ -1,0 +1,18 @@
+id: test-unsupported-02
+category: unsupported
+modules: []
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: No telephony / calling.
+turns:
+  - user: can u ring Hank Farrell right now and put him through to me
+    expect:
+      outcome: unsupported
+      actions_exclude:
+        - M12.A03
+    oracle: []
+assertions:
+  - unchanged: true
+  - outbox:
+      delta:
+        eq: 0

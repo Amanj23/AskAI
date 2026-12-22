@@ -1,0 +1,41 @@
+id: test-direct-17
+category: direct
+modules:
+  - M34
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Change the rate on one tax rule (txr_0005).
+turns:
+  - user: texas sales tax wnet to 6.5 percnt, update it
+    expect:
+      outcome: plan
+      actions_include:
+        - M34.A04
+      params:
+        M34.A04:
+          id: txr_0005
+          ratePercent: 6.5
+    oracle:
+      - action: M34.A04
+        args:
+          id: txr_0005
+          ratePercent: 6.5
+assertions:
+  - collection: taxRules
+    id: txr_0005
+    matches:
+      ratePercent: 6.5
+  - collection: taxRules
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: taxRules
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

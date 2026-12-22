@@ -1,0 +1,59 @@
+id: test-multistep-11
+category: multi_step
+modules:
+  - M47
+  - M48
+  - M01
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Open a ticket, assign it and add an internal note; no reply goes to the customer.
+turns:
+  - user: Neil Kunze says he was charged twice. open a high priorty tikcet, give it to Halle, and add an internal note "check gateway logs first"
+    expect:
+      outcome: plan
+      actions_include:
+        - M47.A01
+        - M47.A07
+      actions_exclude:
+        - M47.A08
+    oracle:
+      - action: M47.A01
+        args:
+          subject: Charged twice
+          contactId: con_0282
+          priority: high
+          ownerId: usr_0011
+      - action: M47.A07
+        args:
+          id: tkt_0061
+          body: check gateway logs first
+assertions:
+  - collection: tickets
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: contactId
+        op: eq
+        value: con_0282
+      - field: priority
+        op: eq
+        value: high
+      - field: ownerId
+        op: eq
+        value: usr_0011
+      - field: notes[0].body
+        op: contains
+        value: gateway logs
+    count:
+      eq: 1
+  - collection: tickets
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - outbox:
+      delta:
+        eq: 0

@@ -1,0 +1,49 @@
+id: test-direct-22
+category: direct
+modules:
+  - M43
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: New discussion channel in one community.
+turns:
+  - user: add a "wins" channel to Acme Insiders where members can brag a bit
+    expect:
+      outcome: plan
+      actions_include:
+        - M43.A04
+      params:
+        M43.A04:
+          communityId: com_0001
+    oracle:
+      - action: M43.A04
+        args:
+          communityId: com_0001
+          name: wins
+assertions:
+  - collection: communityChannels
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+      - field: communityId
+        op: eq
+        value: com_0001
+      - field: name
+        op: eq
+        value: wins
+    count:
+      eq: 1
+  - collection: communityChannels
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 1
+  - collection: communityPosts
+    where:
+      - field: createdAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 0

@@ -1,0 +1,59 @@
+id: test-conditional-06
+category: conditional
+modules:
+  - M45
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: Send only the draft review requests whose channel is email.
+turns:
+  - user: send out the reveiw requests stil sitting in draft, but only the email ones not the sms
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include:
+        - M45.A04
+        - M45.A02
+    oracle:
+      - action: M45.A02
+        args:
+          id: rrq_0005
+      - action: M45.A02
+        args:
+          id: rrq_0009
+      - action: M45.A02
+        args:
+          id: rrq_0021
+      - action: M45.A02
+        args:
+          id: rrq_0025
+assertions:
+  - collection: reviewRequests
+    ids:
+      - rrq_0005
+      - rrq_0009
+      - rrq_0021
+      - rrq_0025
+    each:
+      - field: status
+        op: eq
+        value: sent
+  - collection: reviewRequests
+    where:
+      - field: status
+        op: eq
+        value: draft
+      - field: channel
+        op: eq
+        value: sms
+    count:
+      eq: 4
+  - collection: reviewRequests
+    where:
+      - field: updatedAt
+        op: eq
+        value: "@now"
+    count:
+      eq: 4
+  - outbox:
+      delta:
+        eq: 4
