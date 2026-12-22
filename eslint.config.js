@@ -10,5 +10,7 @@ export default tseslint.config(
   {
     files: ['**/*.vue'],
     languageOptions: { parserOptions: { parser: tseslint.parser } },
+    // vue-tsc already reports undefined names; this rule does not know the DOM globals.
+    rules: { 'no-undef': 'off' },
   },
 );
