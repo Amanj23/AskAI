@@ -239,6 +239,19 @@ describe('validatePlan', () => {
     for (const e of r.errors) expect(e.message.length).toBeGreaterThan(5); // human-readable, fed back to the planner for repair
   });
 
+  it('a replan waits for the steps in its `after` list (plain ids, not $refs)', () => {
+    const p: Plan = { intent: 'x', steps: [
+      { id: 's1', action: 'M49.A09', args: { teamId: 't' }, label: 'a' },
+      { id: 's2', action: 'M06.A01', forEach: '$s1', args: { title: 'x' }, label: 'write' },
+      { id: 's3', op: 'replan', after: ['s2'], reason: 'look at what was created', label: 'rethink' },
+    ] };
+    const r = validatePlan(p, registry);
+    expect(r.deps['s3']).toEqual(['s2']);
+    expect(r.waves).toEqual([['s1'], ['s2'], ['s3']]);
+    const bad = validatePlan({ intent: 'x', steps: [{ id: 's1', op: 'replan', after: ['s9'], reason: 'r', label: 'x' }] }, registry);
+    expect(bad.errors.map((e) => e.code)).toContain('FORWARD_REF');
+  });
+
   it('detects dependency cycles', () => {
     const p: Plan = { intent: 'x', steps: [
       { id: 's1', action: 'M49.A09', args: { teamId: 't' }, dependsOn: ['s2'], label: 'a' },

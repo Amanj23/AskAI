@@ -282,3 +282,8 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - (b) Strict tools with `tool_choice: auto` and an instruction to call them. Same schema restriction, and the model may answer in text anyway.
   - (c) Keep forced tools on Haiku (it still accepts them) and use text JSON only for Sonnet. Two code paths for one job.
 - **Cost:** JSON is no longer guaranteed by the API, only requested. A-17's "temperature 0" is no longer possible, so repeat runs vary more; 3 runs per scenario covers that.
+
+### D-34 Two execution bugs found in review: replan ordering and reused approvals
+- **Replan ran too early.** A `replan` step names the steps it waits for as plain ids (`after: ["s2"]`), but dependencies were only taken from `$refs`. So a replan meant to follow writes ran in the first wave: during the read-only preview (re-planning before the user had confirmed anything) and, in a real run, before the writes it was meant to inspect. **Fix:** the validator treats `after` like `dependsOn` (dependency, ordering and `FORWARD_REF` check).
+- **An approval could be used twice.** If a confirmed run stopped early (a replan the planner couldn't complete, an invalid revised plan, an exception), the confirmation stayed pending. A second "yes" re-ran the plan with a new turn id, so new idempotency keys, and wrote everything again (the test reproduced 5 → 10 tasks). **Fix:** the pending confirmation is cleared when it is used, before execution starts. A replan that needs its own confirmation sets a new one.
+- Both have regression tests (validator waves; agent "approval is used once").

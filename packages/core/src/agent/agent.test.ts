@@ -155,6 +155,20 @@ describe('agent turn', () => {
     expect(msg).toContain('Create tasks: done (5)');
   });
 
+  it('2c. an approval is used once: if the run stops early (replan gave up), a second "yes" cannot write again', async () => {
+    const plan = { intent: 'tasks then rethink', steps: [...bulkPlan.steps, { id: 's3', op: 'replan', after: ['s2'], reason: 'check what was created', label: 'Rethink' }] };
+    const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan }), planner({ type: 'unsupported', reason: 'cannot continue', nearest: [] })]);
+    await a.say('follow up with everyone, then decide');
+    const planId = (a.session.pending as { planId: string }).planId;
+    await a.agent.turn(a.session, { confirm: { planId, decision: 'yes' } }, () => undefined);
+    const after = a.w.tasks.length;
+    expect(after).toBe(5);
+    const es: AgentEvent[] = [];
+    await a.agent.turn(a.session, { confirm: { planId, decision: 'yes' } }, (e) => es.push(e));
+    expect(a.w.tasks).toHaveLength(after);
+    expect(finalOf(es)[0]!.message).toBe('There is nothing waiting for confirmation.');
+  });
+
   it('3. invalid plan: one repair call, then success', async () => {
     const bad = { type: 'plan', plan: { intent: 'x', steps: [{ id: 's1', action: 'M99.A01', args: {}, label: 'bad' }] } };
     const a = await setup([triage({ route: 'complex' }), planner(bad), planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'Review')] } })]);

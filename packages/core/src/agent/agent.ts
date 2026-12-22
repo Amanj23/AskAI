@@ -233,6 +233,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     const p = t.s.pending;
     if (p?.kind !== 'confirm' || (planId !== undefined && p.planId !== planId)) return t.say({ kind: 'final', turnId: t.id, message: 'There is nothing waiting for confirmation.', summary: ZERO });
     if (decision === 'no') { delete t.s.pending; return t.say({ kind: 'final', turnId: t.id, message: 'Cancelled — nothing was changed.', summary: ZERO }); }
+    delete t.s.pending; // an approval is used once, even if the run stops early (D-34)
     t.planId = p.planId;
     await run(t, p.plan, resumeFrom(p.readResults));
   }

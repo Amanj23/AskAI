@@ -151,7 +151,9 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
         if (ref !== id) refs.add(ref);
       }
     }
-    for (const d of (step as ActionStep).dependsOn ?? []) {
+    // a replan's `after` lists plain step ids: it must wait for them like dependsOn (they are not $refs)
+    const after = 'op' in step && step.op === 'replan' ? step.after ?? [] : [];
+    for (const d of [...((step as ActionStep).dependsOn ?? []), ...after]) {
       if (!allIds.has(d)) err(id, 'FORWARD_REF', `Step ${id} dependsOn ${d}, which does not exist.`);
       else if (d !== id) refs.add(d);
     }
