@@ -145,7 +145,7 @@ export function assertCanText(c: Contact): void {
   if (why) throw new ActionError('GUARD_FAILED', `Cannot send SMS: ${why}`, { contactId: c.id, channel: 'sms' });
 }
 
-export function assertCanEmail(c: Contact): void {
+export function assertCanEmail(c: Contact): asserts c is Contact & { email: string } {
   const why = emailBlockReason(c);
   if (why) throw new ActionError('GUARD_FAILED', `Cannot send email: ${why}`, { contactId: c.id, channel: 'email' });
 }
