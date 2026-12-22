@@ -1,11 +1,13 @@
 /**
  * `pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation <name>] [--embeddings local|none]`
- * LLM_MODE = live (default) | record | replay.
+ * LLM_MODE = live (default) | record | replay. Ablations apply to b1 only; baselines use the strong model.
  */
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createCatalogRetriever, defaultModels } from '@askai/server/runtime';
+import { toolModelFromEnv } from '../baseline/model.ts';
+import { createReactSystem, watchedModel, VARIANTS, type Variant } from '../baseline/react.ts';
 import { loadScenarios } from '../scenarios/schema.ts';
 import { ABLATIONS, llmFor } from './ablations.ts';
 import { commitOf, targetsStatus, writeReport } from './report.ts';
@@ -13,7 +15,7 @@ import { runScenario, type RunnerOptions, type ScenarioRun } from './run.ts';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const ROOT = join(PKG, '../..');
-const USAGE = `usage: pnpm eval [dev|test] [--system b1] [--runs N] [--ids a,b] [--ablation ${Object.keys(ABLATIONS).join('|')}] [--embeddings local|none]`;
+const USAGE = `usage: pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation ${Object.keys(ABLATIONS).join('|')}] [--embeddings local|none]`;
 
 async function main(): Promise<void> {
   const { values: v, positionals } = parseArgs({
@@ -28,7 +30,7 @@ async function main(): Promise<void> {
   const runs = Number(v.runs);
   const ablation = v.ablation === undefined ? undefined : ABLATIONS[v.ablation];
   const embeddings = v.embeddings;
-  if (!['dev', 'test'].includes(set) || system !== 'b1' || !Number.isInteger(runs) || runs < 1
+  if (!['dev', 'test'].includes(set) || (system !== 'b1' && !(system in VARIANTS)) || (system !== 'b1' && v.ablation !== undefined) || !Number.isInteger(runs) || runs < 1
     || (v.ablation !== undefined && !ablation) || (embeddings !== 'local' && embeddings !== 'none')) throw new Error(USAGE);
 
   const only = v.ids?.split(',');
@@ -41,6 +43,10 @@ async function main(): Promise<void> {
   const llm = llmFor(ablation);
   const models = ablation?.models?.(defaultModels()) ?? defaultModels();
   const options: RunnerOptions = { retriever, llm: () => llm, models, ...(ablation?.config ? { config: ablation.config } : {}) };
+  if (system !== 'b1') {
+    const tools = toolModelFromEnv();
+    options.system = (rt, { watch }) => createReactSystem(rt, { model: watchedModel(tools, watch), modelId: models.strong, variant: system as Variant });
+  }
 
   const results: ScenarioRun[] = [];
   for (let run = 1; run <= runs; run++) {
