@@ -5,7 +5,7 @@ import {
 } from '../types.ts';
 import { resolveArgs, resolveRef, runOp, toHandle, validatePlan, type PlanError, type RefEnv } from '../plan/index.ts';
 
-type Changes = Pick<LedgerEntry, 'created' | 'updated' | 'deleted' | 'external'>;
+export type Changes = Pick<LedgerEntry, 'created' | 'updated' | 'deleted' | 'external'>;
 export type ChangeRecorder = <T>(fn: () => Promise<T>) => Promise<{ value: T; changes: Changes }>;
 
 export interface ExecuteOptions {

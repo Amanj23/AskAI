@@ -1,0 +1,114 @@
+/** The composition root on the real catalog and seeded store, with a scripted model (no key, no network). */
+import { describe, expect, it } from 'vitest';
+import { ActionError, createScriptedClient, type AgentEvent, type LlmResponse, type ScriptEntry } from '@askai/core';
+import { createRegistry, withFaults } from '@askai/catalog';
+import type { AuditEntry } from '@askai/store';
+import { changesFrom, createCatalogRetriever, createRuntime } from './runtime.ts';
+
+const usage = { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
+const resp = (json: unknown): LlmResponse => ({ text: JSON.stringify(json), json, usage, model: 'claude-haiku-5-5', durationMs: 1 });
+const retriever = createCatalogRetriever('none');
+
+async function runtime(script: ScriptEntry[]) {
+  const llm = createScriptedClient(script);
+  const rt = await createRuntime({ llm, retriever: await retriever });
+  const session = rt.newSession('t');
+  const events: AgentEvent[] = [];
+  const send = async (input: Parameters<typeof rt.turn>[1]): Promise<AgentEvent[]> => {
+    const from = events.length;
+    await rt.turn(session, input, (e) => events.push(e));
+    return events.slice(from).filter((e) => e.kind !== 'trace');
+  };
+  return { rt, llm, session, send };
+}
+
+// The brief's complex example as a plan over real action ids (what a good planner returns).
+const quietLeadsPlan = {
+  intent: 'follow up quiet leads from last week',
+  steps: [
+    { id: 's1', action: 'M03.A03', args: { createdFrom: '@lastWeek.start', createdTo: '@lastWeek.end', replied: false, limit: 200 }, label: 'Leads from last week with no reply' },
+    { id: 's2', action: 'M21.A03', args: { contactIds: '$s1.items[*].contactId', statuses: ['booked'], limit: 200 }, label: 'Their booked appointments' },
+    { id: 's3', op: 'exclude', from: '$s1', by: 'contactId', in: ['$s2.items[*].contactId'], label: 'Drop leads with a booking' },
+    { id: 's4', action: 'M49.A09', args: { teamId: 'tem_0001' }, label: 'Sales team workload' },
+    { id: 's5', op: 'filter', from: '$s4', where: [{ field: 'available', op: 'eq', value: true }], label: 'Available reps' },
+    { id: 's6', op: 'assign_round_robin', items: '$s3', to: '$s5[*].userId', as: 'repId', label: 'Spread leads across reps' },
+    { id: 's7', action: 'M03.A05', forEach: '$s6', args: { leadId: '$item.id', ownerId: '$item.repId' }, label: 'Assign each lead' },
+    { id: 's8', action: 'M06.A01', forEach: '$s6', args: { title: 'Follow up with {{item.contactName}}', ownerId: '$item.repId', contactId: '$item.contactId', relatedEntity: { entity: 'leads', id: '$item.id' }, dueAt: '@tomorrow' }, label: 'Create follow-up tasks' },
+  ],
+};
+
+describe('createRuntime', () => {
+  it('runs the complex example end to end: plan → confirm card → execute → exact store changes', async () => {
+    const { rt, llm, session, send } = await runtime([
+      resp({ route: 'complex', searchQuery: 'leads no reply appointments reps tasks' }),
+      resp({ type: 'plan', plan: quietLeadsPlan }),
+      { text: 'Assigned 10 quiet leads and created 10 follow-up tasks.', usage, model: 'claude-haiku-5-5', durationMs: 1 },
+    ]);
+    const before = { tasks: rt.store.c('tasks').all().length, outbox: rt.store.outbox.all().length };
+
+    const first = await send({ text: 'quiet leads from last week: hand them out and make follow-ups' });
+    const plan = first.find((e) => e.kind === 'plan');
+    expect(plan?.kind === 'plan' && plan.needsConfirmation).toBe(true); // 10 writes > bulk threshold
+    expect(rt.store.c('tasks').all()).toHaveLength(before.tasks); // nothing written before "yes"
+
+    const done = await send({ confirm: { planId: (session.pending as { planId: string }).planId, decision: 'yes' } });
+    const final = done.find((e) => e.kind === 'final');
+    expect(final?.kind === 'final' && final.summary.failed).toBe(0);
+
+    const tasks = rt.store.c('tasks').all().filter((t) => t.relatedEntity?.entity === 'leads');
+    expect(tasks).toHaveLength(10);
+    const reps = new Set(['usr_0005', 'usr_0006', 'usr_0007']);
+    expect(tasks.every((t) => reps.has(t.ownerId ?? ''))).toBe(true);
+    const per = [...reps].map((r) => tasks.filter((t) => t.ownerId === r).length);
+    expect(Math.max(...per) - Math.min(...per)).toBeLessThanOrEqual(1);
+    expect(tasks.every((t) => t.title.startsWith('Follow up with ') && t.title.length > 'Follow up with '.length)).toBe(true);
+    expect(rt.store.outbox.all()).toHaveLength(before.outbox); // no messages sent
+    expect(llm.calls.map((c) => c.purpose)).toEqual(['triage', 'planner', 'summary']);
+    // the ledger recorded the writes through the audit-log recorder
+    expect(session.ledger.flatMap((l) => l.created).filter((c) => c.entity === 'tasks')).toHaveLength(10);
+  });
+
+  it('acts as the seeded admin', async () => {
+    const { rt } = await runtime([]);
+    const admin = rt.store.c('users').all().find((u) => u.name === 'Priya Admin');
+    expect(admin?.role).toBe('admin');
+  });
+});
+
+describe('changesFrom', () => {
+  it('maps audit entries to ledger changes; outbox inserts are also external effects', () => {
+    const e = (op: AuditEntry['op'], entity: string, id: string, after: unknown = {}, before: unknown = null): AuditEntry => ({ at: 't', op, entity, id, before, after });
+    const c = changesFrom([
+      e('insert', 'tasks', 'tsk_1'),
+      e('update', 'leads', 'led_1', { ownerId: 'u2' }, { ownerId: 'u1' }),
+      e('delete', 'notes', 'not_1', null, { body: 'x' }),
+      e('insert', 'outbox', 'obx_1', { channel: 'email' }),
+    ]);
+    expect(c.created).toEqual([{ entity: 'tasks', id: 'tsk_1' }, { entity: 'outbox', id: 'obx_1' }]);
+    expect(c.updated).toEqual([{ entity: 'leads', id: 'led_1', before: { ownerId: 'u1' }, after: { ownerId: 'u2' } }]);
+    expect(c.deleted).toEqual([{ entity: 'notes', id: 'not_1', before: { body: 'x' } }]);
+    expect(c.external).toEqual([{ channel: 'email', id: 'obx_1' }]);
+  });
+});
+
+describe('withFaults', () => {
+  it('fails the first N calls with a typed, correctly-retryable error, then runs the real handler', async () => {
+    const reg = withFaults(createRegistry(), [{ action: 'M49.A09', mode: 'timeout', times: 2 }, { action: 'M06.A01', mode: 'error', times: 1 }]);
+    const { rt } = await runtime([]);
+    const ctx = { store: rt.store, clock: rt.store.clock, actor: { userId: 'u', name: 'n', role: 'admin' } };
+    const call = async (id: 'M49.A09' | 'M06.A01', input: unknown) => {
+      try { return await reg.action(id)!.handler(reg.action(id)!.input.parse(input), ctx); } catch (e) { return e; }
+    };
+    const a = await call('M49.A09', { teamId: 'tem_0001' });
+    expect(a).toBeInstanceOf(ActionError);
+    expect((a as ActionError).code).toBe('TIMEOUT');
+    expect((a as ActionError).retryable).toBe(true);
+    expect(await call('M49.A09', { teamId: 'tem_0001' })).toBeInstanceOf(ActionError);
+    expect((await call('M49.A09', { teamId: 'tem_0001' }) as { items: unknown[] }).items.length).toBeGreaterThan(0);
+    const b = await call('M06.A01', { title: 'x' });
+    expect((b as ActionError).code).toBe('INTERNAL');
+    expect((b as ActionError).retryable).toBe(false);
+    // unfaulted actions are the same object
+    expect(reg.action('M01.A01')).toBe(createRegistry().action('M01.A01') ?? reg.action('M01.A01'));
+  });
+});

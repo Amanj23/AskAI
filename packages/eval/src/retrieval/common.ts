@@ -1,15 +1,7 @@
 import { createRetriever, type Embedder, type Registry, type Retriever } from '@askai/core';
-import { createRegistry } from '@askai/catalog';
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createRegistry, loadParaphrases } from '@askai/catalog';
 
-export function loadParaphrases(): Record<string, string[]> {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const file = resolve(here, '../../../catalog/src/cards/paraphrases.json');
-  if (!existsSync(file)) return {};
-  try { return JSON.parse(readFileSync(file, 'utf8')) as Record<string, string[]>; } catch { return {}; }
-}
+export { loadParaphrases };
 
 export async function realRetriever(embedder: Embedder | null | undefined): Promise<Retriever> {
   return createRetriever({ registry: createRegistry() as unknown as Registry<unknown>, paraphrases: loadParaphrases(), embedder });
