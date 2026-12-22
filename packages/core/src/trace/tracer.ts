@@ -26,7 +26,7 @@ export function createTracer(opts: { traceId: string; sink?: (s: TraceSpan) => v
   let n = 0;
   const emit = (s: TraceSpan): void => {
     all.push(s);
-    opts.sink?.(s);
+    try { opts.sink?.(s); } catch { /* tracing must never fail a turn */ }
   };
   const base = (name: string, kind: TraceSpan['kind']) => ({
     traceId: opts.traceId,

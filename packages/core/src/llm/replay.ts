@@ -40,7 +40,7 @@ export function createReplayClient(dir: string): LlmClient {
     async complete(req) {
       const key = cassetteKey(req);
       const file = join(dir, `${key}.json`);
-      if (!existsSync(file)) throw new Error(`no recording for ${key} (purpose: ${req.purpose}) in ${dir}; run with LLM_MODE=record and a key`);
+      if (!existsSync(file)) throw new Error(`no recording for ${key} (purpose: ${req.purpose}) (not recorded yet); run with LLM_MODE=record and a key`);
       const { response } = JSON.parse(readFileSync(file, 'utf8')) as { response: LlmResponse };
       req.onPartialJson?.(response.text);
       return { ...response, replayed: true };

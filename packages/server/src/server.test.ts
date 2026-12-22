@@ -86,6 +86,14 @@ describe('HTTP API', () => {
     expect(final.kind === 'final' && final.summary).toMatchObject({ done: 2, failed: 0 });
   });
 
+  it('sends list results without their raw rows (count, ids and preview only)', async () => {
+    const app = await server(directScript());
+    const body = (await turn(app, await newSession(app), { text: 'sales workload' })).body;
+    const step = visible(body).find((f) => f.event === 'step')!.data as unknown as { result: { handle: Record<string, unknown> } };
+    expect(step.result.handle).not.toHaveProperty('data');
+    expect(step.result.handle).toMatchObject({ kind: 'list', count: expect.any(Number), preview: expect.any(Array) });
+  });
+
   it('rejects a bad body with 400 and an unknown session with 404', async () => {
     const app = await server();
     const id = await newSession(app);

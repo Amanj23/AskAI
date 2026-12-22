@@ -28,6 +28,16 @@ declare module 'fastify' {
 
 interface Session { context: SessionContext; busy: boolean }
 
+/**
+ * Step results go to the browser without the raw rows of list/record results: count, ids and the 3-row preview
+ * describe them, and a 200-row list would otherwise make every frame large. Scalars keep their value.
+ */
+export function toWire(e: AgentEvent): AgentEvent {
+  const h = e.kind === 'step' ? e.result.handle : undefined;
+  if (e.kind !== 'step' || !h || h.kind === 'scalar') return e;
+  return { ...e, result: { ...e.result, handle: { ...h, data: undefined } } }; // undefined is dropped by JSON.stringify
+}
+
 /** Runs one turn, writing each event as an SSE frame. A client that goes away never fails the turn. */
 async function stream(raw: ServerResponse, runtime: Runtime, context: SessionContext, input: TurnInput, log: FastifyBaseLogger): Promise<void> {
   const t0 = performance.now();
@@ -45,7 +55,7 @@ async function stream(raw: ServerResponse, runtime: Runtime, context: SessionCon
   };
   const emit = (e: AgentEvent): void => {
     turnId = e.turnId;
-    send(e.kind, e);
+    send(e.kind, toWire(e));
   };
   try {
     await runtime.turn(context, input, emit);
