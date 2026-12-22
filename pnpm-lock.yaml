@@ -90,12 +90,18 @@ importers:
 
   packages/eval:
     dependencies:
+      '@anthropic-ai/sdk':
+        specifier: ^1.23.0
+        version: 1.23.0(zod@4.6.7)
       '@askai/catalog':
         specifier: workspace:*
         version: link:../catalog
       '@askai/core':
         specifier: workspace:*
         version: link:../core
+      '@askai/server':
+        specifier: workspace:*
+        version: link:../server
       '@askai/store':
         specifier: workspace:*
         version: link:../store

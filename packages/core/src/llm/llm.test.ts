@@ -49,6 +49,12 @@ describe('anthropic client', () => {
     expect(r.durationMs).toBeGreaterThanOrEqual(r.firstTokenMs!);
   });
 
+  it('sends no cache_control when caching is off', async () => {
+    const { client, calls } = fake([], [{ type: 'text', text: 'ok' }]);
+    await createAnthropicClient({ client, cache: false }).complete(req());
+    expect(calls[0]!.system).toEqual([{ type: 'text', text: 'sys' }]);
+  });
+
   it('returns text without schema and sends no tools', async () => {
     const { client, calls } = fake([delta({ type: 'text_delta', text: 'hel' }), delta({ type: 'text_delta', text: 'lo' })], [{ type: 'text', text: 'hello' }]);
     const partials: string[] = [];

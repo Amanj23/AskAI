@@ -1,0 +1,65 @@
+/**
+ * `pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation <name>] [--embeddings local|none]`
+ * LLM_MODE = live (default) | record | replay.
+ */
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { createCatalogRetriever, defaultModels } from '@askai/server/runtime';
+import { loadScenarios } from '../scenarios/schema.ts';
+import { ABLATIONS, llmFor } from './ablations.ts';
+import { commitOf, targetsStatus, writeReport } from './report.ts';
+import { runScenario, type RunnerOptions, type ScenarioRun } from './run.ts';
+
+const PKG = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const ROOT = join(PKG, '../..');
+const USAGE = `usage: pnpm eval [dev|test] [--system b1] [--runs N] [--ids a,b] [--ablation ${Object.keys(ABLATIONS).join('|')}] [--embeddings local|none]`;
+
+async function main(): Promise<void> {
+  const { values: v, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      system: { type: 'string', default: 'b1' }, runs: { type: 'string', default: '1' }, ids: { type: 'string' },
+      ablation: { type: 'string' }, embeddings: { type: 'string', default: 'local' },
+    },
+  });
+  const set = positionals[0] ?? 'dev';
+  const system = v.system;
+  const runs = Number(v.runs);
+  const ablation = v.ablation === undefined ? undefined : ABLATIONS[v.ablation];
+  const embeddings = v.embeddings;
+  if (!['dev', 'test'].includes(set) || system !== 'b1' || !Number.isInteger(runs) || runs < 1
+    || (v.ablation !== undefined && !ablation) || (embeddings !== 'local' && embeddings !== 'none')) throw new Error(USAGE);
+
+  const only = v.ids?.split(',');
+  const scenarios = loadScenarios(join(PKG, 'scenarios', set)).filter((s) => !only || only.includes(s.id));
+  const unknown = only?.filter((id) => !scenarios.some((s) => s.id === id));
+  if (unknown?.length || !scenarios.length) throw new Error(`no such scenario in ${set}: ${unknown?.join(', ') || '(set is empty)'}`);
+
+  const retriever = await createCatalogRetriever(embeddings);
+  await retriever.retrieve('warm up'); // A-14: benchmarks run warm
+  const llm = llmFor(ablation);
+  const models = ablation?.models?.(defaultModels()) ?? defaultModels();
+  const options: RunnerOptions = { retriever, llm: () => llm, models, ...(ablation?.config ? { config: ablation.config } : {}) };
+
+  const results: ScenarioRun[] = [];
+  for (let run = 1; run <= runs; run++) {
+    for (const s of scenarios) {
+      const r = await runScenario(s, run, options);
+      results.push(r);
+      console.log(`${r.passed ? 'PASS' : 'FAIL'} ${r.id} (run ${run})${r.passed ? '' : `: ${r.failures[0]}`}`);
+    }
+  }
+
+  const report = writeReport(join(PKG, 'reports'), {
+    set, system, ...(v.ablation ? { ablation: v.ablation } : {}), runs, models, llmMode: process.env.LLM_MODE ?? 'live', embeddings,
+    commit: commitOf(ROOT), targets: targetsStatus(ROOT), createdAt: new Date().toISOString(),
+  }, results);
+  console.log(`\n${report.md.split('## Failures')[0]}`);
+  console.log(`reports: ${report.files.join('\n         ')}`);
+}
+
+main().catch((e: unknown) => {
+  console.error(e instanceof Error ? e.message : String(e));
+  process.exitCode = 1;
+});

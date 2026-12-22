@@ -1,0 +1,89 @@
+/** Aggregation of scenario runs into success, latency and cost figures (A-02, A-06, A-17, D-30). */
+import type { RequestRecord, ScenarioRun, Usage } from './run.ts';
+
+/** Nearest-rank percentile; null on an empty sample. */
+export function percentile(xs: number[], p: number): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.max(0, Math.ceil((p / 100) * s.length) - 1)]!;
+}
+
+export interface Latency { n: number; ttfurP50: number | null; ttfurP95: number | null; e2eP50: number | null; e2eP95: number | null }
+
+export interface Group {
+  runs: number;
+  passed: number;
+  successRate: number;
+  requests: number;
+  latency: Latency;
+  perRequest: Usage;
+  /** All cost, failed runs included, over passing runs (A-06); null when nothing passed. */
+  perSuccess: Usage | null;
+}
+
+export interface Summary {
+  overall: Group;
+  /** Success rate of each repeat, and their mean/min/max (A-17). */
+  repeats: { rates: number[]; mean: number; min: number; max: number };
+  /** A-02: direct; complex = multi_step + conditional; the other categories on their own rows. */
+  latencyByBucket: Record<string, Latency>;
+  latencyByPath: Record<string, Latency>;
+  byCategory: Record<string, Group>;
+  confirm: { timeToPlanP50: number | null; confirmToDoneP50: number | null; confirmToDoneP95: number | null };
+}
+
+export const bucketOf = (category: string): string => (category === 'multi_step' || category === 'conditional' ? 'complex' : category);
+
+function latency(rs: RequestRecord[]): Latency {
+  const ttfur = rs.flatMap((r) => (r.ttfurMs === null ? [] : [r.ttfurMs]));
+  const e2e = rs.map((r) => r.e2eMs);
+  return { n: rs.length, ttfurP50: percentile(ttfur, 50), ttfurP95: percentile(ttfur, 95), e2eP50: percentile(e2e, 50), e2eP95: percentile(e2e, 95) };
+}
+
+const FIELDS = ['llmCalls', 'inputTokens', 'outputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'costUsd'] as const;
+const usageOver = (rs: RequestRecord[], n: number): Usage =>
+  Object.fromEntries(FIELDS.map((f) => [f, rs.reduce((sum, r) => sum + r[f], 0) / Math.max(1, n)])) as unknown as Usage;
+
+function group(runs: ScenarioRun[]): Group {
+  const requests = runs.flatMap((r) => r.requests);
+  const passed = runs.filter((r) => r.passed).length;
+  return {
+    runs: runs.length,
+    passed,
+    successRate: runs.length ? passed / runs.length : 0,
+    requests: requests.length,
+    latency: latency(requests),
+    perRequest: usageOver(requests, requests.length),
+    perSuccess: passed ? usageOver(requests, passed) : null,
+  };
+}
+
+function groupBy<T>(xs: T[], key: (x: T) => string): Record<string, T[]> {
+  const out: Record<string, T[]> = {};
+  for (const x of xs) (out[key(x)] ??= []).push(x);
+  return out;
+}
+
+const mapValues = <T, R>(o: Record<string, T>, f: (v: T) => R): Record<string, R> =>
+  Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, f(v)]));
+
+export function summarize(runs: ScenarioRun[]): Summary {
+  const rates = Object.values(groupBy(runs, (r) => String(r.run))).map((g) => g.filter((r) => r.passed).length / g.length);
+  const tagged = runs.flatMap((r) => r.requests.map((q) => ({ q, bucket: bucketOf(r.category) })));
+  const requests = tagged.map((t) => t.q);
+  const planMs = requests.flatMap((r) => (r.confirmMs !== null && r.timeToPlanMs !== null ? [r.timeToPlanMs] : []));
+  const confirmMs = requests.flatMap((r) => (r.confirmMs === null ? [] : [r.confirmMs]));
+  return {
+    overall: group(runs),
+    repeats: {
+      rates,
+      mean: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : 0,
+      min: rates.length ? Math.min(...rates) : 0,
+      max: rates.length ? Math.max(...rates) : 0,
+    },
+    latencyByBucket: mapValues(groupBy(tagged, (t) => t.bucket), (g) => latency(g.map((t) => t.q))),
+    latencyByPath: mapValues(groupBy(requests, (r) => r.path), latency),
+    byCategory: mapValues(groupBy(runs, (r) => r.category), group),
+    confirm: { timeToPlanP50: percentile(planMs, 50), confirmToDoneP50: percentile(confirmMs, 50), confirmToDoneP95: percentile(confirmMs, 95) },
+  };
+}

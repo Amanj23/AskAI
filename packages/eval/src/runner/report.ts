@@ -1,0 +1,103 @@
+/** Benchmark report: JSON for machines, Markdown for people, plus a stable "latest" copy. */
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { ScenarioRun } from './run.ts';
+import { summarize, type Group, type Latency, type Summary } from './metrics.ts';
+
+export interface ReportMeta {
+  set: string;
+  system: string;
+  ablation?: string;
+  runs: number;
+  models: { fast: string; strong: string };
+  llmMode: string;
+  embeddings: string;
+  commit: string;
+  targets: string;
+  createdAt: string;
+}
+
+function git(cwd: string, args: string[]): string | undefined {
+  try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+  catch { return undefined; }
+}
+
+export function commitOf(root: string): string {
+  const head = git(root, ['rev-parse', 'HEAD']);
+  if (!head) return 'unknown';
+  return git(root, ['status', '--porcelain', '--untracked-files=no']) ? `${head} (dirty)` : head;
+}
+
+/** A-21: was BENCHMARK_TARGETS.md committed before the code being measured? Never creates the file. */
+export function targetsStatus(root: string): string {
+  const file = ['BENCHMARK_TARGETS.md', 'docs/BENCHMARK_TARGETS.md'].find((f) => existsSync(join(root, f)));
+  const commit = file && git(root, ['log', '-1', '--format=%H', '--', file]);
+  if (!commit) return 'targets: not committed';
+  const ancestor = git(root, ['merge-base', '--is-ancestor', commit, 'HEAD']) !== undefined;
+  const edited = git(root, ['status', '--porcelain', '--', file]) ? '; WARNING: the file has uncommitted edits' : '';
+  return `targets: ${commit} ${ancestor ? 'is' : 'is NOT'} an ancestor of HEAD${edited}`;
+}
+
+const ms = (v: number | null): string => (v === null ? '-' : String(Math.round(v)));
+const pc = (v: number): string => `${(v * 100).toFixed(1)}%`;
+const usd = (v: number | undefined): string => (v === undefined ? '-' : `$${v.toFixed(5)}`);
+const num = (v: number | undefined): string => (v === undefined ? '-' : v.toFixed(1));
+const table = (head: string[], rows: string[][]): string =>
+  [head, head.map(() => '---'), ...rows].map((r) => `| ${r.join(' | ')} |`).join('\n');
+
+const latencyTable = (label: string, rows: Record<string, Latency>): string => table(
+  [label, 'requests', 'TTFUR p50', 'TTFUR p95', 'e2e p50', 'e2e p95'],
+  Object.entries(rows).map(([k, l]) => [k, String(l.n), ms(l.ttfurP50), ms(l.ttfurP95), ms(l.e2eP50), ms(l.e2eP95)]),
+);
+
+const usageRow = (label: string, g: Group, per: 'perRequest' | 'perSuccess'): string[] => {
+  const u = g[per] ?? undefined;
+  return [label, num(u?.llmCalls), num(u?.inputTokens), num(u?.outputTokens), num(u?.cacheReadTokens), num(u?.cacheWriteTokens), usd(u?.costUsd)];
+};
+
+export function markdown(meta: ReportMeta, s: Summary, runs: ScenarioRun[]): string {
+  const o = s.overall;
+  const failed = runs.filter((r) => !r.passed);
+  return [
+    `# Eval report: ${meta.system}${meta.ablation ? ` (ablation ${meta.ablation})` : ''} on ${meta.set}`,
+    [
+      `- commit: ${meta.commit}`, `- ${meta.targets}`, `- models: fast ${meta.models.fast}, strong ${meta.models.strong}`,
+      `- LLM_MODE: ${meta.llmMode}${meta.llmMode === 'replay' ? ' (latency = local time + recorded model time)' : ''}`,
+      `- embeddings: ${meta.embeddings}`, `- runs per scenario: ${meta.runs}${meta.runs === 1 ? ' (single run)' : ''}`, `- created: ${meta.createdAt}`,
+    ].join('\n'),
+    '## Success',
+    `${o.passed}/${o.runs} scenario runs passed (${pc(o.successRate)}); per repeat mean ${pc(s.repeats.mean)}, min ${pc(s.repeats.min)}, max ${pc(s.repeats.max)}.`,
+    '## Latency (ms, nearest-rank percentiles)',
+    'By scenario label (A-02; complex = multi_step + conditional):',
+    latencyTable('bucket', s.latencyByBucket),
+    'By the path the system took:',
+    latencyTable('path', s.latencyByPath),
+    `Confirmed requests: time to plan p50 ${ms(s.confirm.timeToPlanP50)}, confirm to done p50 ${ms(s.confirm.confirmToDoneP50)} / p95 ${ms(s.confirm.confirmToDoneP95)} (A-20).`,
+    '## Usage and cost',
+    'Per successful task = total over all runs, failed ones included, divided by passing runs (A-06).',
+    table(['per', 'model calls', 'input tok', 'output tok', 'cache read', 'cache write', 'cost'],
+      [usageRow('request', o, 'perRequest'), usageRow('successful task', o, 'perSuccess')]),
+    '## By category',
+    table(['category', 'runs', 'success', 'TTFUR p50', 'TTFUR p95', 'e2e p50', 'e2e p95', 'calls/req', 'cost/req', 'cost/success'],
+      Object.entries(s.byCategory).map(([k, g]) => [k, String(g.runs), pc(g.successRate), ms(g.latency.ttfurP50), ms(g.latency.ttfurP95),
+        ms(g.latency.e2eP50), ms(g.latency.e2eP95), num(g.perRequest.llmCalls), usd(g.perRequest.costUsd), usd(g.perSuccess?.costUsd)])),
+    '## Failures',
+    failed.length ? failed.map((r) => `### ${r.id} (run ${r.run})\n${r.failures.map((f) => `- ${f.replace(/\s+/g, ' ')}`).join('\n')}`).join('\n\n') : 'None.',
+  ].join('\n\n') + '\n';
+}
+
+export function writeReport(dir: string, meta: ReportMeta, runs: ScenarioRun[]): { summary: Summary; md: string; files: string[] } {
+  const summary = summarize(runs);
+  const md = markdown(meta, summary, runs);
+  const json = JSON.stringify({ meta, summary, runs }, null, 2) + '\n';
+  const stem = [meta.set, meta.system, ...(meta.ablation ? [meta.ablation] : [])].join('-');
+  const stamp = meta.createdAt.replace(/[:.]/g, '-');
+  mkdirSync(dir, { recursive: true });
+  const files = [stamp, 'latest'].flatMap((suffix) => ([['json', json], ['md', md]] as const).map(([ext, body]) => {
+    const file = join(dir, `${stem}-${suffix}.${ext}`);
+    writeFileSync(file, body);
+    return file;
+  }));
+  return { summary, md, files };
+}

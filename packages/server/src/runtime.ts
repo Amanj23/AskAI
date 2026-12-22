@@ -4,7 +4,7 @@
  */
 import {
   createAgent, createLlmClientFromEnv, createRetriever, createTransformersEmbedder,
-  type AgentEvent, type ChangeRecorder, type Changes, type HandlerContext, type LlmClient, type Registry, type Retriever,
+  type AgentDeps, type AgentEvent, type ChangeRecorder, type Changes, type HandlerContext, type LlmClient, type Registry, type Retriever,
   type SessionContext, type TraceSpan, type TurnInput,
 } from '@askai/core';
 import { createRegistry, loadParaphrases, withFaults, type Fault } from '@askai/catalog';
@@ -21,6 +21,12 @@ export interface RuntimeOptions {
   traceSink?: (s: TraceSpan) => void;
   /** Reuse a retriever across runtimes (its index depends only on the catalog, not on store state). */
   retriever?: Retriever;
+  /** Model ids; defaults come from FAST_MODEL / PLANNER_MODEL. Used by the eval ablations. */
+  models?: AgentDeps['models'];
+  /** Agent tuning switches (retrieval k, repair and replan caps, bulk threshold). */
+  config?: AgentDeps['config'];
+  /** Wrap the registry, e.g. to observe handler calls. Applied after fault injection. */
+  decorateRegistry?: (r: Registry<Store>) => Registry<Store>;
 }
 
 export interface Runtime {
@@ -30,6 +36,7 @@ export interface Runtime {
   llm: LlmClient;
   models: { fast: string; strong: string };
   newSession(id: string): SessionContext;
+  makeContext(idempotencyKey?: string): HandlerContext;
   turn(session: SessionContext, input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>;
 }
 
@@ -53,6 +60,9 @@ export function changesFrom(entries: readonly AuditEntry[]): Changes {
   return c;
 }
 
+export const defaultModels = (): AgentDeps['models'] =>
+  ({ fast: process.env.FAST_MODEL ?? 'claude-haiku-5-5', strong: process.env.PLANNER_MODEL ?? 'claude-sonnet-5-5' });
+
 /** Retriever over the full catalog. Build once per process and pass it to createRuntime. */
 export function createCatalogRetriever(embeddings: 'local' | 'none' = 'local'): Promise<Retriever> {
   return createRetriever({
@@ -64,7 +74,8 @@ export function createCatalogRetriever(embeddings: 'local' | 'none' = 'local'): 
 
 export async function createRuntime(opts: RuntimeOptions = {}): Promise<Runtime> {
   const store = createSeededStore({ ...(opts.seed !== undefined ? { seed: opts.seed } : {}), ...(opts.now ? { now: opts.now } : {}) });
-  const registry = withFaults(createRegistry(), opts.faults ?? []);
+  const faulted = withFaults(createRegistry(), opts.faults ?? []);
+  const registry = opts.decorateRegistry?.(faulted) ?? faulted;
   const retriever = opts.retriever ?? await createCatalogRetriever(opts.embeddings);
   const llm = opts.llm ?? createLlmClientFromEnv();
   const users = store.c('users').all();
@@ -81,11 +92,11 @@ export async function createRuntime(opts: RuntimeOptions = {}): Promise<Runtime>
   const makeContext = (idempotencyKey?: string): HandlerContext =>
     ({ store, clock: store.clock, actor, ...(idempotencyKey ? { idempotencyKey } : {}) }) as HandlerContext;
 
-  const models = { fast: process.env.FAST_MODEL ?? 'claude-haiku-5-5', strong: process.env.PLANNER_MODEL ?? 'claude-sonnet-5-5' };
+  const models = opts.models ?? defaultModels();
   const agent = createAgent({
     registry: registry as unknown as Registry, retriever, llm, clock: store.clock,
     models,
-    makeContext, recordChanges, ...(opts.traceSink ? { traceSink: opts.traceSink } : {}),
+    makeContext, recordChanges, ...(opts.traceSink ? { traceSink: opts.traceSink } : {}), ...(opts.config ? { config: opts.config } : {}),
   });
-  return { store, registry, retriever, llm, models, newSession: agent.newSession, turn: agent.turn };
+  return { store, registry, retriever, llm, models, makeContext, newSession: agent.newSession, turn: agent.turn };
 }

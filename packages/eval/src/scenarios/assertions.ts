@@ -10,7 +10,7 @@ function cmp(n: number, c: { eq?: number | undefined; gte?: number | undefined; 
   return (c.eq === undefined || n === c.eq) && (c.gte === undefined || n >= c.gte) && (c.lte === undefined || n <= c.lte);
 }
 
-function deepMatch(actual: unknown, expected: unknown): boolean {
+export function deepMatch(actual: unknown, expected: unknown): boolean {
   if (expected && typeof expected === 'object' && !Array.isArray(expected)) {
     if (!actual || typeof actual !== 'object') return false;
     return Object.entries(expected).every(([k, v]) => deepMatch((actual as Record<string, unknown>)[k], v));

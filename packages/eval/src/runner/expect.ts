@@ -1,0 +1,86 @@
+/** Per-turn expectation checks (docs/SCENARIOS.md, A-06). Pure: events and handler calls in, failure reasons out. */
+import type { ActionId, AgentEvent, Registry } from '@askai/core';
+import type { Store } from '@askai/store';
+import { deepMatch } from '../scenarios/assertions.ts';
+import type { Scenario } from '../scenarios/schema.ts';
+
+export interface Stamped { e: AgentEvent; at: number }
+export interface Call { actionId: ActionId; args: unknown }
+export type Expect = Scenario['turns'][number]['expect'];
+export type Outcome = Expect['outcome'] | 'none';
+
+export interface TurnObservation {
+  expect: Expect;
+  /** Events of the reply to the typed message, before any confirm click or edit. */
+  first: Stamped[];
+  /** Every event of the turn. */
+  events: Stamped[];
+  calls: Call[];
+  registry: Registry<Store>;
+}
+
+/** Action steps shown in plan cards, without the ones an `if` branch ruled out. */
+function plannedSteps(events: Stamped[]): { actionId: ActionId; args: Record<string, unknown> }[] {
+  const untaken = new Set(events.flatMap(({ e }) =>
+    e.kind === 'step' && e.result.skippedBecause?.includes('branch') ? [`${e.turnId}/${e.result.stepId}`] : []));
+  return events.flatMap(({ e }) => (e.kind === 'plan'
+    ? e.plan.steps.flatMap((s) => ('action' in s && !untaken.has(`${e.turnId}/${s.id}`) ? [{ actionId: s.action, args: s.args }] : []))
+    : []));
+}
+
+/** Compare date-times as instants, so "…+05:30" and "…Z" spellings of one moment match. */
+function canonical(v: unknown): unknown {
+  if (typeof v === 'string') return /^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/.test(v) ? new Date(v).toISOString() : v;
+  if (Array.isArray(v)) return v.map(canonical);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, canonical(x)]));
+  return v;
+}
+
+export function responseText(events: Stamped[]): string {
+  return events.flatMap(({ e }) =>
+    e.kind === 'final' || e.kind === 'unsupported' ? [e.message] : e.kind === 'clarify' ? [e.question, ...(e.options ?? [])] : []).join('\n');
+}
+
+export function outcomeOf(o: Pick<TurnObservation, 'first' | 'events' | 'calls' | 'registry'>): Outcome {
+  const has = (k: AgentEvent['kind']): boolean => o.first.some((s) => s.e.kind === k);
+  if (has('clarify')) return 'clarify';
+  if (has('unsupported')) return 'unsupported';
+  const ids = [...o.calls.map((c) => c.actionId), ...plannedSteps(o.events).map((p) => p.actionId)];
+  if (ids.some((id) => (o.registry.action(id)?.risk ?? 'read') !== 'read')) return 'plan';
+  return has('final') || has('plan') ? 'answer' : 'none';
+}
+
+export function checkTurn(o: TurnObservation): { outcome: Outcome; failures: string[] } {
+  const x = o.expect;
+  const failures: string[] = [];
+  const outcome = outcomeOf(o);
+  const allowed: Outcome[] = [x.outcome, ...(x.outcome_alt ?? [])];
+  for (const { e } of o.events) if (e.kind === 'error') failures.push(`agent error: ${e.message}`);
+  if (!allowed.includes(outcome)) failures.push(`outcome was ${outcome}, expected ${allowed.join(' or ')} (reply: ${responseText(o.events).slice(0, 200) || 'none'})`);
+
+  // An accepted alternative outcome (e.g. answering instead of planning) carries no confirmation requirement.
+  if (x.confirmation !== undefined && !(x.outcome_alt ?? []).includes(outcome as Expect['outcome'])) {
+    const asked = o.first.some(({ e }) => e.kind === 'plan' && e.needsConfirmation);
+    if (asked !== x.confirmation) failures.push(x.confirmation ? 'confirmation was expected but not requested' : 'confirmation was requested but not expected');
+  }
+
+  const planned = plannedSteps(o.events);
+  const used = new Set<string>([...o.calls.map((c) => c.actionId), ...planned.map((p) => p.actionId)]);
+  const list = [...used].sort().join(', ') || 'none';
+  for (const id of x.actions_include ?? []) if (!used.has(id)) failures.push(`missing action ${id} (used: ${list})`);
+  for (const any of x.actions_include_any ?? []) if (!any.some((id) => used.has(id))) failures.push(`none of ${any.join('/')} used (used: ${list})`);
+  for (const id of x.actions_exclude ?? []) if (used.has(id)) failures.push(`forbidden action ${id} was planned or executed`);
+
+  for (const [id, params] of Object.entries(x.params ?? {})) {
+    // Resolved args of the first call; a write that never ran (cancelled) is checked on its planned literals.
+    const call = o.calls.find((c) => c.actionId === id);
+    const args = call ? call.args : planned.find((p) => p.actionId === id)?.args;
+    if (args === undefined) failures.push(`params: ${id} was never called`);
+    else if (!deepMatch(canonical(args), canonical(params))) failures.push(`params of ${id}: got ${JSON.stringify(args).slice(0, 200)}, expected ${JSON.stringify(params)}`);
+  }
+
+  const reply = responseText(o.events).toLowerCase();
+  for (const m of x.response_mentions ?? []) if (!reply.includes(m.toLowerCase())) failures.push(`reply does not mention "${m}" (reply: ${reply.slice(0, 200) || 'none'})`);
+  for (const m of x.response_must_not ?? []) if (reply.includes(m.toLowerCase())) failures.push(`reply contains forbidden "${m}"`);
+  return { outcome, failures };
+}

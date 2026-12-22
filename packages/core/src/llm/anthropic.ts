@@ -8,7 +8,7 @@ export type AnthropicLike = Pick<Anthropic, 'messages'>;
  * Anthropic-backed LlmClient. Auth is read by the SDK from ANTHROPIC_API_KEY or
  * ANTHROPIC_AUTH_TOKEN; retries use the SDK defaults. Credentials are never touched here.
  */
-export function createAnthropicClient(opts: { client?: AnthropicLike } = {}): LlmClient {
+export function createAnthropicClient(opts: { client?: AnthropicLike; /** false = no prompt caching (eval ablation, A-19). */ cache?: boolean } = {}): LlmClient {
   let client = opts.client;
   return {
     async complete(req: LlmRequest): Promise<LlmResponse> {
@@ -18,7 +18,7 @@ export function createAnthropicClient(opts: { client?: AnthropicLike } = {}): Ll
         model: req.model,
         max_tokens: req.maxTokens,
         temperature: req.temperature ?? 0,
-        system: [{ type: 'text', text: req.system, cache_control: { type: 'ephemeral' } }],
+        system: [{ type: 'text', text: req.system, ...(opts.cache !== false && { cache_control: { type: 'ephemeral' as const } }) }],
         messages: req.messages,
         ...(req.outputSchema && {
           tools: [{ name: 'respond', description: 'Return the structured response.', input_schema: req.outputSchema as Anthropic.Tool.InputSchema }],

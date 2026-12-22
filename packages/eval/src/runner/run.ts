@@ -1,0 +1,187 @@
+/**
+ * Plays one scenario against one system on a fresh runtime and records what happened:
+ * expectations per turn, store assertions at the end, and timing/usage per request (A-01, A-04, A-06, A-20).
+ */
+import type { ActionId, AgentDeps, AgentEvent, LlmClient, Registry, Retriever, TraceSpan, TurnInput } from '@askai/core';
+import { USEFUL_EVENT_KINDS } from '@askai/core';
+import { createRuntime, type Runtime } from '@askai/server/runtime';
+import type { Store } from '@askai/store';
+import { checkAssertions } from '../scenarios/assertions.ts';
+import type { Scenario } from '../scenarios/schema.ts';
+import { checkTurn, type Call, type Stamped } from './expect.ts';
+
+export interface System {
+  turn(input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>;
+}
+
+/** Wall clock plus the recorded duration of replayed model calls, so replay runs report the recorded latency. */
+export interface Stopwatch {
+  now(): number;
+  replayed(r: { replayed?: boolean; durationMs: number }): void;
+}
+
+export function createStopwatch(): Stopwatch {
+  let offset = 0;
+  return { now: () => performance.now() + offset, replayed: (r) => { if (r.replayed) offset += r.durationMs; } };
+}
+
+export const watched = (client: LlmClient, watch: Stopwatch): LlmClient => ({
+  async complete(req) {
+    const r = await client.complete(req);
+    watch.replayed(r);
+    return r;
+  },
+});
+
+export interface RunnerOptions {
+  retriever: Retriever;
+  llm(s: Scenario, run: number): LlmClient;
+  /** Defaults to the agent itself (B1). */
+  system?: (rt: Runtime, ctx: { scenario: Scenario; run: number; watch: Stopwatch }) => System;
+  models?: AgentDeps['models'];
+  config?: AgentDeps['config'];
+}
+
+export interface Usage { llmCalls: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; costUsd: number }
+
+/** One typed user message, including the button clicks that complete it. */
+export interface RequestRecord extends Usage {
+  turn: number;
+  kind: 'message' | 'edit';
+  /** null when no useful event arrived. */
+  ttfurMs: number | null;
+  timeToPlanMs: number | null;
+  e2eMs: number;
+  /** Time from the confirm click to done (A-20). */
+  confirmMs: number | null;
+  /** Triage route; absent for systems without triage. */
+  route?: string;
+  path: 'fast' | 'planner' | 'react' | 'none';
+}
+
+export interface ScenarioRun {
+  id: string;
+  category: Scenario['category'];
+  run: number;
+  passed: boolean;
+  failures: string[];
+  requests: RequestRecord[];
+}
+
+interface Exchange { events: Stamped[]; start: number; ms: number; confirm: boolean }
+
+/** Observe the resolved arguments of every handler call without touching the core. */
+function recording(registry: Registry<Store>, calls: Call[]): Registry<Store> {
+  type Def = ReturnType<Registry<Store>['actions']>[number];
+  const wrapped = new Map<ActionId, Def>();
+  const wrap = (def: Def): Def => {
+    let w = wrapped.get(def.id);
+    if (!w) {
+      w = { ...def, handler: (input, ctx) => { calls.push({ actionId: def.id, args: structuredClone(input) }); return def.handler(input, ctx); } };
+      wrapped.set(def.id, w);
+    }
+    return w;
+  };
+  return {
+    modules: () => registry.modules(),
+    action: (id) => { const d = registry.action(id); return d && wrap(d); },
+    actions: () => registry.actions().map(wrap),
+    entityCard: (e) => registry.entityCard(e),
+  };
+}
+
+const card = (x: Exchange): Extract<AgentEvent, { kind: 'plan' }> | undefined =>
+  x.events.map((s) => s.e).find((e): e is Extract<AgentEvent, { kind: 'plan' }> => e.kind === 'plan' && e.needsConfirmation);
+
+const MAX_CARDS = 3;
+
+function requestRecord(turn: number, kind: RequestRecord['kind'], xs: Exchange[]): RequestRecord {
+  const first = xs[0]!;
+  const events = xs.flatMap((x) => x.events);
+  const spans: TraceSpan[] = events.flatMap(({ e }) => (e.kind === 'trace' && e.span.kind === 'llm' ? [e.span] : []));
+  const sum = (f: (s: TraceSpan) => number | undefined): number => spans.reduce((n, s) => n + (f(s) ?? 0), 0);
+  const at = (match: (k: AgentEvent['kind']) => boolean): number | null => {
+    const hit = first.events.find((s) => match(s.e.kind));
+    return hit ? hit.at - first.start : null;
+  };
+  const route = events.map((s) => s.e).find((e) => e.kind === 'triage');
+  const names = new Set(spans.map((s) => s.name));
+  const confirms = xs.filter((x) => x.confirm);
+  return {
+    turn, kind,
+    ttfurMs: at((k) => (USEFUL_EVENT_KINDS as readonly string[]).includes(k)),
+    timeToPlanMs: at((k) => k === 'plan'),
+    e2eMs: xs.reduce((n, x) => n + x.ms, 0),
+    confirmMs: confirms.length ? confirms.reduce((n, x) => n + x.ms, 0) : null,
+    ...(route?.kind === 'triage' ? { route: route.route } : {}),
+    path: names.has('llm.planner') || names.has('llm.replan') ? 'planner' : names.has('llm.triage') ? 'fast' : names.has('llm.baseline') ? 'react' : 'none',
+    llmCalls: spans.filter((s) => s.costUsd !== undefined).length,
+    inputTokens: sum((s) => s.inputTokens),
+    outputTokens: sum((s) => s.outputTokens),
+    cacheReadTokens: sum((s) => s.cacheReadTokens),
+    cacheWriteTokens: sum((s) => s.cacheWriteTokens),
+    costUsd: sum((s) => s.costUsd),
+  };
+}
+
+export async function runScenario(s: Scenario, run: number, opts: RunnerOptions): Promise<ScenarioRun> {
+  const watch = createStopwatch();
+  const calls: Call[] = [];
+  const failures: string[] = [];
+  const requests: RequestRecord[] = [];
+  const outcomes: string[] = [];
+  try {
+    const rt = await createRuntime({
+      seed: s.seed, now: s.now, faults: s.faults, retriever: opts.retriever, llm: watched(opts.llm(s, run), watch),
+      ...(opts.models ? { models: opts.models } : {}), ...(opts.config ? { config: opts.config } : {}),
+      decorateRegistry: (r) => recording(r, calls),
+    });
+    const session = opts.system ? undefined : rt.newSession(`${s.id}#${run}`);
+    const system: System = opts.system?.(rt, { scenario: s, run, watch }) ?? { turn: (input, emit) => rt.turn(session!, input, emit) };
+    const base = { hash: rt.store.hash(), outbox: rt.store.outbox.count() };
+
+    const exchange = async (input: TurnInput): Promise<Exchange> => {
+      const events: Stamped[] = [];
+      const start = watch.now();
+      await system.turn(input, (e) => events.push({ e, at: watch.now() }));
+      return { events, start, ms: watch.now() - start, confirm: 'confirm' in input };
+    };
+
+    for (const [i, turn] of s.turns.entries()) {
+      const tag = `turn ${i + 1}`;
+      const from = calls.length;
+      const first = await exchange({ text: turn.user });
+      const all = [first];
+      let current = [first];
+      let kind: RequestRecord['kind'] = 'message';
+      let last = first;
+      let pending = card(first);
+      let decision = turn.expect.confirm ?? 'yes';
+      for (let n = 0; pending && n < MAX_CARDS; n++) {
+        if (decision === 'yes' || decision === 'no') {
+          last = await exchange({ confirm: { planId: pending.planId, decision } });
+          current.push(last);
+        } else {
+          // An edit reply is a new typed message, so it counts as its own request.
+          requests.push(requestRecord(i + 1, kind, current));
+          last = await exchange({ text: decision });
+          current = [last];
+          kind = 'edit';
+        }
+        all.push(last);
+        decision = 'yes';
+        pending = card(last);
+      }
+      if (pending) failures.push(`${tag}: still asking for confirmation after ${MAX_CARDS} replies`);
+      requests.push(requestRecord(i + 1, kind, current));
+
+      const checked = checkTurn({ expect: turn.expect, first: first.events, events: all.flatMap((x) => x.events), calls: calls.slice(from), registry: rt.registry });
+      outcomes.push(checked.outcome);
+      failures.push(...checked.failures.map((f) => `${tag}: ${f}`));
+    }
+    failures.push(...checkAssertions(s.assertions, rt.store, base, outcomes).filter((r) => !r.ok).map((r) => `assertion ${r.index + 1}: ${r.detail}`));
+  } catch (e) {
+    failures.push(`run crashed: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return { id: s.id, category: s.category, run, passed: failures.length === 0, failures, requests };
+}
