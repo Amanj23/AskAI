@@ -254,3 +254,14 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - SQL storage (D-04).
   - "Running" and "cancelled" follow-up states (execution takes milliseconds; cancel is covered by A-04's scenarios).
   - A plan-level "verify" step (the ledger and evals already verify).
+
+## Day 4 (22 Dec)
+
+### D-32 Grounding check on model-written answers
+- **Decision:** after the fast model writes the final answer, every number in it must appear in the request or in the RESULTS text the model was given (counts, previews, error messages). Amounts may appear in major units of a minor-unit value (125000 → 1,250). Ids (`INV-1035`, `led_0016`), ISO and written dates and clock times are ignored. If any number is ungrounded, the answer is replaced by a plain report built from the step results (`label: done (n)`, failures with their error message). Single-action answers were already templates.
+- **Why:** the brief grades correctness of what the user is told. A wrong count in a fluent sentence is worse than a plain one; this is the last place the model could invent a fact (DESIGN §1 step 7 promised it).
+- **Alternatives:**
+  - (a) Ask the model to fix the answer. That's another call on the hot path for a rare event.
+  - (b) Always use templates. Deterministic, but multi-step answers read badly.
+  - (c) Check names as well as numbers. Names are much harder to match reliably (formatting, partial names); numbers are where the risk is.
+- **Cost:** about 25 lines. False alarms only make the answer plainer, never wrong. Numbers written as words ("two") aren't checked.

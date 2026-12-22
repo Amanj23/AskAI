@@ -8,6 +8,7 @@ import { validatePlan } from '../plan/index.ts';
 import { confirmationFor } from '../policy/confirm.ts';
 import type { Retriever } from '../retrieval/index.ts';
 import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/index.ts';
+import { ungroundedNumbers } from './ground.ts';
 import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
 import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, summaryLine } from './session.ts';
 
@@ -193,11 +194,25 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const detail = !h ? '' : h.kind === 'record' ? ` ${[h.ids[0], typeof (row?.name ?? row?.title) === 'string' ? `(${String(row?.name ?? row?.title)})` : ''].filter(Boolean).join(' ')}` : h.kind === 'list' ? ` ${h.count} result${h.count === 1 ? '' : 's'}.` : '';
       return `${only.label}: done.${detail}`;
     }
+    const facts = renderResults(plan, results);
     try {
-      const out = await ask(t, 'summary', models.fast, SUMMARY_SYSTEM, [{ role: 'user', content: `REQUEST: ${t.text}\n\nRESULTS:\n${renderResults(plan, results)}` }], undefined, 500);
-      if (typeof out === 'string' && out.trim()) return out.trim();
+      const out = await ask(t, 'summary', models.fast, SUMMARY_SYSTEM, [{ role: 'user', content: `REQUEST: ${t.text}\n\nRESULTS:\n${facts}` }], undefined, 500);
+      // grounding check: an answer with a number that is not in the request or the results is replaced, not shown
+      if (typeof out === 'string' && out.trim() && ungroundedNumbers(out, [t.text, facts]).length === 0) return out.trim();
     } catch { /* fall through to the plain report */ }
-    return plan.steps.map((st) => `${st.label}: ${results[st.id]?.status ?? 'pending'}`).join('\n');
+    return plainReport(plan, results);
+  }
+
+  /** Deterministic answer straight from the step results, used when no model summary can be trusted. */
+  function plainReport(plan: Plan, results: Record<string, StepResult>): string {
+    return plan.steps.map((st) => {
+      const r = results[st.id];
+      const failed = r?.items?.filter((i) => i.status === 'failed').length ?? 0;
+      const detail = r?.status === 'failed' ? `: ${r.error?.message ?? 'failed'}`
+        : r?.status === 'skipped' ? (r.skippedBecause ? ` (${r.skippedBecause})` : '')
+        : r?.handle && r.handle.kind === 'list' ? ` (${r.handle.count})` : '';
+      return `${st.label}: ${r?.unchanged ? 'already done' : (r?.status ?? 'pending')}${detail}${failed ? `, ${failed} failed` : ''}`;
+    }).join('\n');
   }
 
   function commit(t: Turn, plan: Plan, results: Record<string, StepResult>, ledger: LedgerEntry[]): void {

@@ -147,6 +147,14 @@ describe('agent turn', () => {
     expect(a.w.tasks).toHaveLength(5);
   });
 
+  it('2b. a summary with a number not in the results is replaced by a plain report from the ledger', async () => {
+    const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }), summary('Created 7 tasks for 3 people.')], { bulkThreshold: 10 });
+    const es = await a.say('follow up with everyone');
+    const msg = finalOf(es)[0]!.message;
+    expect(msg).not.toContain('7');
+    expect(msg).toContain('Create tasks: done (5)');
+  });
+
   it('3. invalid plan: one repair call, then success', async () => {
     const bad = { type: 'plan', plan: { intent: 'x', steps: [{ id: 's1', action: 'M99.A01', args: {}, label: 'bad' }] } };
     const a = await setup([triage({ route: 'complex' }), planner(bad), planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'Review')] } })]);
