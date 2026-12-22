@@ -28,6 +28,7 @@ export interface Runtime {
   registry: Registry<Store>;
   retriever: Retriever;
   llm: LlmClient;
+  models: { fast: string; strong: string };
   newSession(id: string): SessionContext;
   turn(session: SessionContext, input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>;
 }
@@ -80,10 +81,11 @@ export async function createRuntime(opts: RuntimeOptions = {}): Promise<Runtime>
   const makeContext = (idempotencyKey?: string): HandlerContext =>
     ({ store, clock: store.clock, actor, ...(idempotencyKey ? { idempotencyKey } : {}) }) as HandlerContext;
 
+  const models = { fast: process.env.FAST_MODEL ?? 'claude-haiku-5-5', strong: process.env.PLANNER_MODEL ?? 'claude-sonnet-5-5' };
   const agent = createAgent({
     registry: registry as unknown as Registry, retriever, llm, clock: store.clock,
-    models: { fast: process.env.FAST_MODEL ?? 'claude-haiku-5-5', strong: process.env.PLANNER_MODEL ?? 'claude-sonnet-5-5' },
+    models,
     makeContext, recordChanges, ...(opts.traceSink ? { traceSink: opts.traceSink } : {}),
   });
-  return { store, registry, retriever, llm, newSession: agent.newSession, turn: agent.turn };
+  return { store, registry, retriever, llm, models, newSession: agent.newSession, turn: agent.turn };
 }
