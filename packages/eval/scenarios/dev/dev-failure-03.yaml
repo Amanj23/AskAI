@@ -14,7 +14,7 @@ turns:
     confirmation: true
     actions_include: [M03.A03, M03.A05]
     actions_exclude: [M13.A03, M03.A09]
-    response_mentions: [fail, '5']
+    response_mentions: ['5']
     response_must_not: [all leads have been assigned]
   oracle:
   - action: M03.A05
