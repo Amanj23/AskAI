@@ -6,7 +6,8 @@ import type { ChangeRecorder } from '../exec/executor.ts';
 import { createRetriever } from '../retrieval/index.ts';
 import { createScriptedClient, type ScriptEntry } from '../llm/scripted.ts';
 import { createAgent } from './agent.ts';
-import { validatePlan } from '../plan/index.ts';
+import { toHandle, validatePlan } from '../plan/index.ts';
+import { stepOutcomes } from './session.ts';
 
 const FAST = 'claude-haiku-5-5';
 const STRONG = 'claude-sonnet-5-5';
@@ -409,6 +410,40 @@ describe('agent turn', () => {
     const fresh = await setup([triage({ route: 'smalltalk', answer: 'ok' })]);
     await fresh.say('hmm');
     expect(fresh.llm.calls[0]!.messages[0]!.content).not.toContain('M02.A04');
+  });
+});
+
+describe('follow-up context', () => {
+  /** Task creation fails for the second and fourth contact. */
+  const failing = (r: Registry): Registry => {
+    const create = r.action('M02.A01')!;
+    const handler = ((i: { contactId?: string }, ctx: never) => {
+      if (i.contactId === 'con_2' || i.contactId === 'con_4') throw new ActionError('INTERNAL', 'gateway down');
+      return create.handler(i as never, ctx);
+    }) as ActionDef['handler'];
+    return { ...r, action: (id) => (id === create.id ? { ...create, handler } : r.action(id)) };
+  };
+
+  it('the next planner prompt names the failed items and what the read found, by id only', async () => {
+    const a = await setup([
+      triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }), summary('Some tasks failed.'),
+      triage({ route: 'followup' }), planner({ type: 'unsupported', reason: 'x', nearest: [] }),
+    ], { bulkThreshold: 10 }, failing);
+    await a.say('follow up with everyone');
+    await a.say('try the ones that did not work');
+    const prompt = a.llm.calls[4]!.messages[0]!.content;
+    expect(prompt).toContain('step s1 M01.A01: found 5 (con_1, con_2, con_3, con_4, con_5)');
+    expect(prompt).toContain('step s2 M02.A01: 3 done (tsk_1, tsk_2, tsk_3), 2 failed (items: con_2, con_4; INTERNAL)');
+    expect(prompt).not.toContain('TAILMARK');
+  });
+
+  it('items of a list of plain ids are named by id; other plain strings are never kept', () => {
+    const plan: Plan = { intent: 'x', steps: [{ id: 's2', action: 'M02.A02', forEach: '$s1.items[*].ref', args: { taskId: '$item' }, label: 'x' }] };
+    const out = stepOutcomes(plan, {
+      s1: { stepId: 's1', status: 'done', attempts: 1, ms: 0, handle: toHandle('s1', { items: [{ ref: 'tsk_7' }, { ref: 'ana@x.io' }] }) },
+      s2: { stepId: 's2', status: 'failed', attempts: 2, ms: 0, items: [{ key: '0', status: 'failed' }, { key: '1', status: 'failed' }] },
+    }, build(makeWorld()), undefined);
+    expect(out[0]!.items!.map((i) => i.key)).toEqual(['tsk_7', '#2']);
   });
 });
 

@@ -1,7 +1,7 @@
 /** Agent turn orchestrator (DECISIONS D-25; DESIGN §1). Core never names a module or an action: selection is retrieval + models. */
 import { z } from 'zod';
 import type {
-  ActionId, AgentEvent, Clock, HandlerContext, LedgerEntry, LlmClient, LlmRequest, Plan, Registry, SessionContext, StepResult, TraceSpan,
+  ActionId, AgentEvent, Clock, HandlerContext, LedgerEntry, LlmClient, LlmRequest, Plan, Registry, SessionContext, StepOutcome, StepResult, TraceSpan,
 } from '../types.ts';
 import { carryOver, execute, type ChangeRecorder, type ExecuteResult } from '../exec/executor.ts';
 import { validatePlan } from '../plan/index.ts';
@@ -13,7 +13,7 @@ import { ungroundedNumbers } from './ground.ts';
 /** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
 export const MAX_DIRECT_STEPS = 3;
 import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
-import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, summaryLine } from './session.ts';
+import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, stepOutcomes, summaryLine } from './session.ts';
 
 export type TurnInput = { text: string } | { confirm: { planId: string; decision: 'yes' | 'no' } };
 export interface AgentDeps {
@@ -169,6 +169,8 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     const keyRevision: Record<string, number> = {};
     let r: ExecuteResult;
     const ledger: LedgerEntry[] = [];
+    // kept across replans; a rewritten step (new key revision) does not overwrite what its predecessor did
+    const outcomes = new Map<string, StepOutcome>();
     for (let replans = 0; ; replans++) {
       for (const done of Object.values(resume)) if (done.status === 'done') t.say({ kind: 'step', turnId: t.id, result: done, label: plan.steps.find((st) => st.id === done.stepId)?.label ?? done.stepId });
       const current = plan;
@@ -178,6 +180,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       }));
       ledger.push(...r.ledger);
       t.s.ledger.push(...r.ledger);
+      for (const o of stepOutcomes(current, r.results, registry, lastEnv(t.s))) outcomes.set(`${o.stepId}:${keyRevision[o.stepId] ?? 0}`, o);
       if (r.status === 'invalid') return fail(t, `I couldn't run that plan: ${(r.validationErrors ?? []).map((e) => e.message).join('; ')}`);
       if (r.status !== 'needs_replan' || replans >= maxReplans) break;
       const extra = `REPLAN: ${r.replan?.reason ?? ''}\nCurrent plan:\n${JSON.stringify(plan)}\nResults so far (count + preview only):\n${renderResults(plan, r.results)}\nReturn the complete revised plan; keep the ids of steps that are already done.`;
@@ -199,7 +202,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const status = r.results[st.id]?.status;
       if (status === 'done' || status === 'failed' || status === 'skipped') counts[status]++; else counts.pending++;
     }
-    commit(t, plan, r.results, ledger);
+    commit(t, plan, r.results, ledger, [...outcomes.values()]);
     t.say({ kind: 'final', turnId: t.id, message, summary: counts });
   }
 
@@ -260,10 +263,11 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     }).join('\n');
   }
 
-  function commit(t: Turn, plan: Plan, results: Record<string, StepResult>, ledger: LedgerEntry[]): void {
+  function commit(t: Turn, plan: Plan, results: Record<string, StepResult>, ledger: LedgerEntry[], outcomes: StepOutcome[]): void {
     const { s } = t;
     delete s.pending;
     s.lastPlan = { planId: planIdFor(t.id), plan, executed: true };
+    s.lastOutcomes = outcomes;
     for (const st of actionSteps(plan)) {
       const h = results[st.id]?.handle;
       const entity = registry.action(st.action)?.entity;
