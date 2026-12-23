@@ -169,6 +169,17 @@ describe('agent turn', () => {
     expect(b.purposes()).toEqual(['triage', 'planner']);
   });
 
+  it('1e. triage says the request changes something but the fast-path plan only looks up: it goes to the planner (D-46)', async () => {
+    const lookupOnly = { intent: 'cancel', steps: [{ id: 's1', action: 'M01.A01', args: { query: 'Bo Lee' }, expect: 'one', label: 'Find Bo Lee' }] };
+    const a = await setup([triage({ route: 'direct', changes: true, plan: lookupOnly }), planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'Call Bo')] } })]);
+    await a.say('make a task to call Bo Lee');
+    expect(a.purposes()).toEqual(['triage', 'planner']);
+    expect(a.w.tasks).toHaveLength(1);
+    const read = await setup([triage({ route: 'direct', changes: false, plan: lookupOnly }), summary('Bo Lee is con_3.')]);
+    await read.say('find Bo Lee');
+    expect(read.purposes()).toEqual(['triage', 'summary']); // a read that matches stays on the fast path
+  });
+
   it('1d. a direct read gets a written answer (summary), a direct write a template (D-40)', async () => {
     const plan = { intent: 'list contacts', steps: [{ id: 's1', action: 'M01.A01', args: { query: 'Ana' }, label: 'Find contacts named Ana' }] };
     const a = await setup([triage({ route: 'direct', plan }), summary('There are 2 contacts named Ana: Ana Stone and Ana Ray.')]);

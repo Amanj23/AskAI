@@ -372,3 +372,8 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Found (run 4):** with team workload now retrieved (D-44), the planner asked "which team?" twice instead of looking the team up. Workload needs a team id, and its own need (Find team, M49.A03) was never added: expansion ran over a snapshot of the list, so needs that were just added were never themselves expanded.
 - **Decision:** expand twice. The first level keeps its cap (6), and the second level (needs of needs) has its own cap (3), so it can't crowd out the first.
 - **Check:** the two requests now retrieve both actions. Dev recall is unchanged (95.7% at k=20); a unit test covers the chain and the second cap.
+
+### D-46 Triage states whether the request changes something; the fast path checks the plan against it
+- **Found:** three fast-path plans (overlap-02 in run 2; ambiguous-02 and ambiguous-03 in run 4) contained only the lookup for a change request. The agent answered "I found the task" and changed nothing.
+- **Decision:** triage also returns `changes` (true for create, change, send, cancel or delete; false for find, show, count or report). The fast path runs a plan only if it has a write exactly when `changes` is true; otherwise the planner takes it. If the field is missing, nothing is checked.
+- **Why:** the shape check can't tell "find Hollis" (a read) from "cancel Hollis's task" (lookup with the action dropped). A one-word statement of intent can, and it costs a few output tokens. The model judges the request's meaning; code compares that with the plan.

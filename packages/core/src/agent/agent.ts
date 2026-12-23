@@ -232,6 +232,16 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     return steps.slice(0, -1).every((st) => 'action' in st && st.expect === 'one' && registry.action(st.action)?.risk === 'read');
   }
 
+  /**
+   * Triage said whether the request changes something (D-46). A fast-path plan that disagrees, e.g. only the lookup
+   * for "cancel her task", goes to the planner. Unknown (field missing) → no check.
+   */
+  function matchesChanges(plan: Plan, changes: boolean | undefined): boolean {
+    if (changes === undefined) return true;
+    const writes = plan.steps.some((st) => 'action' in st && (registry.action(st.action)?.risk ?? 'read') !== 'read');
+    return writes === changes;
+  }
+
   /** Deterministic answer straight from the step results, used when no model summary can be trusted. */
   function plainReport(plan: Plan, results: Record<string, StepResult>): string {
     return plan.steps.map((st) => {
@@ -280,7 +290,8 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     }
     if (tri.route === 'confirm_reply' && s.pending?.kind === 'confirm' && tri.confirm) return confirm(t, tri.confirm);
 
-    const direct = tri.route === 'direct' && tri.plan && s.pending?.kind !== 'clarify' && isDirectShape(tri.plan as unknown as Plan) ? tri.plan : undefined;
+    const direct = tri.route === 'direct' && tri.plan && s.pending?.kind !== 'clarify' && isDirectShape(tri.plan as unknown as Plan)
+      && matchesChanges(tri.plan as unknown as Plan, tri.changes) ? tri.plan : undefined;
     if (direct) {
       const plan = direct as unknown as Plan;
       const v = validatePlan(plan, registry);
