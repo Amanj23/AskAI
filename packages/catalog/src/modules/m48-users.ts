@@ -78,7 +78,7 @@ export default defineModule({
 
     searchAction({
       id: 'M48.A03', name: 'List users',
-      description: 'List platform users, optionally by name/email text, role, status or team membership.',
+      description: 'List platform users, optionally by name/email text, role, status or team membership. Shows who exists, not who has capacity: to pick available or least-loaded people, use Get team workload (M49.A09).',
       synonyms: ['show team members', 'who are the admins', 'active users', 'staff list'],
       overlapGroup: 'search',
       useWhen: 'Looking up staff users (e.g. to find an owner id). For customers use Search contacts.',

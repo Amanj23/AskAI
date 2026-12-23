@@ -151,8 +151,8 @@ export default defineModule({
 
     customAction({
       id: 'M49.A09', name: 'Get team workload',
-      description: `Per-member load for a team: items {userId, name, role, status, openTasks, capacity, available}. openTasks counts open tasks owned by the member; available = user is active and openTasks < capacity (${CATALOG_CONFIG.teamCapacityOpenTasks}).`,
-      synonyms: ['who has capacity', 'team load', 'who is free to take work', 'how busy is the team'],
+      description: `Who on a team is available and how loaded each member is: use it to choose people before assigning or spreading work. Items {userId, name, role, status, openTasks, capacity, available}. openTasks counts open tasks owned by the member; available = user is active and openTasks < capacity (${CATALOG_CONFIG.teamCapacityOpenTasks}). Sort by openTasks for the least loaded.`,
+      synonyms: ['who has capacity', 'team load', 'who is free to take work', 'how busy is the team', 'available members', 'least loaded', 'lowest workload'],
       needs: ['M49.A03'],
       entity: 'teams', risk: 'read',
       input: z.object({ teamId: z.string() }),

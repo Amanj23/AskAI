@@ -299,3 +299,9 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - (b) Trust any valid triage plan. Haiku would then own exclusions and conditions, which is the planner's job.
   - (c) Always skip triage and plan directly. That loses the cheap routes (unsupported, smalltalk, confirm replies).
 - **Measured by:** the next dev run, plus the existing `fastpath-off` and `strong-triage` ablations.
+
+### D-36 "Available" and "least loaded" point to the team-workload action (catalog metadata)
+- **Found:** for "available sales reps" and "least loaded person", the planner listed active users (M48.A03) or counted tickets with `group_count`. So an overloaded rep (usr_0004, 18 open tasks) got work. A-09 defines available as active and under capacity, which only Get team workload (M49.A09) knows, but its description said what it returns, not what it is for.
+- **Decision:** M49.A09's description now starts with its purpose (choosing people before assigning work; sort by openTasks for the least loaded), plus three synonyms naming that concept. M48.A03 says it shows who exists, not who has capacity, and points to M49.A09.
+- **Why here:** knowledge about modules belongs in the catalog (CLAUDE.md rule 3). There is no prompt rule or code branch. The words describe what the action does (it has an `available` field), and the test set was not consulted.
+- **Check:** retrieval recall on the dev set is unchanged (k=20 95.7%, k=8 89.4%).
