@@ -67,11 +67,15 @@ export function checkTurn(o: TurnObservation): { outcome: Outcome; failures: str
   const planned = plannedSteps(o.events);
   const used = new Set<string>([...o.calls.map((c) => c.actionId), ...planned.map((p) => p.actionId)]);
   const list = [...used].sort().join(', ') || 'none';
-  for (const id of x.actions_include ?? []) if (!used.has(id)) failures.push(`missing action ${id} (used: ${list})`);
-  for (const any of x.actions_include_any ?? []) if (!any.some((id) => used.has(id))) failures.push(`none of ${any.join('/')} used (used: ${list})`);
+  // A turn that ended on an accepted clarify/unsupported ran no plan, so "must use" checks don't apply (forbidden ones still do).
+  const ranNothing = (x.outcome_alt ?? []).includes(outcome as Expect['outcome']) && (outcome === 'clarify' || outcome === 'unsupported');
+  if (!ranNothing) {
+    for (const id of x.actions_include ?? []) if (!used.has(id)) failures.push(`missing action ${id} (used: ${list})`);
+    for (const any of x.actions_include_any ?? []) if (!any.some((id) => used.has(id))) failures.push(`none of ${any.join('/')} used (used: ${list})`);
+  }
   for (const id of x.actions_exclude ?? []) if (used.has(id)) failures.push(`forbidden action ${id} was planned or executed`);
 
-  for (const [id, params] of Object.entries(x.params ?? {})) {
+  for (const [id, params] of Object.entries(ranNothing ? {} : x.params ?? {})) {
     // Resolved args of the first call; a write that never ran (cancelled) is checked on its planned literals.
     const call = o.calls.find((c) => c.actionId === id);
     const args = call ? call.args : planned.find((p) => p.actionId === id)?.args;

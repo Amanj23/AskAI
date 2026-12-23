@@ -13,7 +13,7 @@ turns:
     week.
   expect:
     outcome: plan
-    confirmation: false
+    confirmation: true   # 11 drafts is a bulk write (A-03), so the plan must be confirmed first
     actions_include: [M28.A10, M13.A07, M13.A01]
     actions_exclude: [M28.A08, M13.A03, M13.A04, M12.A03]
     response_mentions: ['11']
