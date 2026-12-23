@@ -1,16 +1,19 @@
 /** Pure operator steps of the plan DSL (DESIGN §4.1). Inputs are never mutated. */
 import { ActionError, type Clock, type OpStep, type ResultHandle } from '../types.ts';
 import { getPath, matchAll, matchCond } from '../filter.ts';
-import { resolveArgs, resolveRef, toHandle, type RefEnv } from './refs.ts';
+import { REF_RE, resolveArgs, resolveRef, toHandle, type RefEnv } from './refs.ts';
 
 const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 const rowsOf = (ref: string, env: RefEnv): unknown[] => asList(resolveRef(ref, env));
 const keyOf = (row: unknown, by: string): unknown => getPath(row, by);
 
-/** Keys of a ref's elements: objects by `by` (else `id`), primitives as themselves. */
-function keySet(refs: string[], by: string, env: RefEnv): Set<unknown> {
-  const keys = refs.flatMap((r) => rowsOf(r, env)).map((el) => (typeof el === 'object' && el !== null ? (getPath(el, by) ?? getPath(el, 'id')) : el));
-  return new Set(keys);
+/**
+ * Keys of the `in` / `with` set: objects by `by` (else `id`), primitives as themselves. Each entry is a ref or a literal
+ * value, so the planner can list the values themselves ("in": ["con_1", "con_2"]).
+ */
+function keySet(entries: unknown, by: string, env: RefEnv): Set<unknown> {
+  const values = asList(entries).flatMap((e) => (typeof e === 'string' && REF_RE.test(e) ? rowsOf(e, env) : [e]));
+  return new Set(values.map((el) => (typeof el === 'object' && el !== null ? (getPath(el, by) ?? getPath(el, 'id')) : el)));
 }
 
 const compare = (a: unknown, b: unknown): number => {

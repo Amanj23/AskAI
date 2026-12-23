@@ -1,11 +1,12 @@
 /** Agent turn tests (C3.6–C3.8): scripted LLM, fake registry over an in-memory world, real BM25 retriever. */
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { ActionError, type ActionDef, type AgentEvent, type Clock, type LlmResponse, type ModuleDef, type Registry, type RiskLevel } from '../types.ts';
+import { ActionError, type ActionDef, type AgentEvent, type Clock, type LlmResponse, type ModuleDef, type Plan, type Registry, type RiskLevel } from '../types.ts';
 import type { ChangeRecorder } from '../exec/executor.ts';
 import { createRetriever } from '../retrieval/index.ts';
 import { createScriptedClient, type ScriptEntry } from '../llm/scripted.ts';
 import { createAgent } from './agent.ts';
+import { validatePlan } from '../plan/index.ts';
 
 const FAST = 'claude-haiku-5-5';
 const STRONG = 'claude-sonnet-5-5';
@@ -156,6 +157,16 @@ describe('agent turn', () => {
     await a.say('make a task to call Bo Lee');
     expect(a.purposes()).toEqual(['triage']);
     expect(a.w.tasks).toEqual([expect.objectContaining({ title: 'Call Bo', contactId: 'con_3' })]);
+  });
+
+  it.each([['<task id for Call Ana>', 'WRONG_ID'], ['$task_id', 'BAD_REF']])('1f. a fast-path plan with the placeholder id %s goes to the planner, and nothing runs on it', async (taskId, code) => {
+    const placeholder = { intent: 'cancel', steps: [{ id: 's1', action: 'M02.A02', args: { taskId }, label: 'Cancel the task' }] };
+    const a = await setup([triage({ route: 'direct', changes: true, plan: placeholder }), planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'A')] } })]);
+    const es = await a.say('cancel the task to call Ana');
+    expect(a.purposes()).toEqual(['triage', 'planner']);
+    expect(a.w.tasks).toHaveLength(1);
+    expect(validatePlan(placeholder as Plan, build(makeWorld())).errors.map((e) => e.code)).toEqual([code]);
+    expect(finalOf(es)[0]!.summary.failed).toBe(0);
   });
 
   it('1c. a "direct" triage plan of the wrong shape goes to the planner: a write before the last step, or an operator', async () => {

@@ -4,7 +4,7 @@
  */
 import type { Clock, RecordId, ResultHandle } from '../types.ts';
 import { getPath } from '../filter.ts';
-import { isSymbolicDate, resolveSymbolicDate } from '../dates.ts';
+import { isSymbolicDate, resolveDateString } from '../dates.ts';
 
 export interface RefEnv {
   steps: Record<string, ResultHandle>;
@@ -98,9 +98,11 @@ export function resolveRef(ref: string, env: RefEnv): unknown {
     return walk(env.item, path);
   }
   if (head === 'last') {
-    const lm = /^\.(s\d+)\.(created|updated)$/.exec(rest);
-    if (!lm) throw new Error(`"${ref}" is not valid: use $last.<stepId>.created or $last.<stepId>.updated`);
-    return env.last?.[lm[2] as 'created' | 'updated'][lm[1]!] ?? [];
+    const lm = /^\.(s\d+)\.(created|updated)(?:\[(\d+)\])?$/.exec(rest);
+    if (!lm) throw new Error(`"${ref}" is not valid: use $last.<stepId>.created or $last.<stepId>.updated, optionally with [N]`);
+    const ids = env.last?.[lm[2] as 'created' | 'updated'][lm[1]!] ?? [];
+    // out of range is a missing value, like "$s1.items[9]"
+    return lm[3] === undefined ? ids : ids[Number(lm[3])];
   }
   const handle = env.steps[head];
   if (!handle) throw new Error(`"${ref}" refers to step ${head}, which has no result (unknown step, or it has not run)`);
@@ -118,10 +120,17 @@ const show = (v: unknown): string =>
 function resolveValue(v: unknown, env: RefEnv, clock: Clock): unknown {
   if (typeof v === 'string') {
     if (REF_RE.test(v)) return resolveRef(v, env);
-    if (isSymbolicDate(v)) return resolveSymbolicDate(v, clock);
+    const date = resolveDateString(v, clock);
+    if (isSymbolicDate(v) || date !== v) return date;
     return (v as string).replace(TEMPLATE_RE, (_: string, expr: string) => show(resolveRef(`$${expr}`, env)));
   }
-  if (Array.isArray(v)) return v.map((x) => resolveValue(x, env, clock));
+  if (Array.isArray(v)) {
+    // a ref written as an array element that resolves to a list means "these records": spread it, one level
+    return v.flatMap((x) => {
+      const r = resolveValue(x, env, clock);
+      return typeof x === 'string' && REF_RE.test(x) && Array.isArray(r) ? r : [r];
+    });
+  }
   if (isObj(v)) {
     // a reference that resolves to nothing leaves the argument unset (D-48): "$item.ownerId" on a lead with no owner
     // means "no owner given", not "owner: null". A literal null in the plan is kept (it can mean "clear this field").
@@ -133,7 +142,7 @@ function resolveValue(v: unknown, env: RefEnv, clock: Clock): unknown {
   return v;
 }
 
-/** Deeply resolve refs, symbolic dates and templates in action args; other values pass through. */
+/** Deeply resolve refs, symbolic and zone-less dates, and templates in action args; other values pass through. */
 export function resolveArgs(args: Record<string, unknown>, env: RefEnv, clock: Clock): Record<string, unknown> {
   return resolveValue(args, env, clock) as Record<string, unknown>;
 }

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { ActionStep, Plan, Registry } from '../types.ts';
 import { LOOKS_SYMBOLIC, isSymbolicDate } from '../dates.ts';
 import { REF_RE } from './refs.ts';
-import { idPrefix, wrongIdMessage } from './ids.ts';
+import { badIds, wrongIdMessage } from './ids.ts';
 import { UNKNOWN, headField, outputShape, type Fields, type Shape } from './shapes.ts';
 
 export interface PlanError { stepId: string; code: string; message: string }
@@ -18,6 +18,8 @@ export interface PlanValidation {
 const OPS = new Set(['filter', 'exclude', 'intersect', 'pick', 'dedupe', 'sort', 'limit', 'group_count', 'assign_round_robin', 'if', 'replan']);
 const STEP_REF = /(?:\$|\{\{\s*)(s\d+)\b/g;
 const ITEM_REF = /\$item\b|\{\{\s*item\b/;
+/** A whole string written like a ref ("$booking_page_id") that isn't one. "$500" and prose are left alone. */
+const isBadRef = (s: string): boolean => /^\$[A-Za-z_{]\S*$/.test(s) && !REF_RE.test(s);
 const TEMPLATE = /\{\{\s*((?:s\d+|item)[^}]*?)\s*\}\}/g;
 /** Upper bound on plan size: far above any real request, low enough to stop a degenerate plan (D-28). */
 export const MAX_PLAN_STEPS = 25;
@@ -144,18 +146,20 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
     }
     const itemFields = forEach === undefined ? null : rowFields(forEach);
     for (const t of texts) {
+      if (isBadRef(t)) err(id, 'BAD_REF', `Step ${id}: "${t}" is not a valid reference. Use $<stepId>..., $item... or $last.<stepId>.created/updated; if the value comes from a record, add a step that looks it up.`);
       if (REF_RE.test(t)) checkRefFields(id, t, itemFields);
       for (const tm of t.matchAll(TEMPLATE)) checkRefFields(id, `$${tm[1]!.trim()}`, itemFields);
       if ((/^@\S*$/.test(t) || LOOKS_SYMBOLIC.test(t)) && !isSymbolicDate(t)) {
         err(id, 'BAD_DATE', `"${t}" is not a supported date. Use @now, @today, @tomorrow, @yesterday, @lastWeek.start/end, @thisWeek.start/end, @nextWeek.start/end, @lastMonth.start/end, @thisMonth.start/end, or @today-15d / @today+7d, optionally followed by a 24-hour local time ("@tomorrow 15:00").`);
       }
     }
-    // a literal record id must be one of this action's entity's ids (D-43); refs are checked in the preview
+    // a literal in an id argument must be one of the expected entity's ids (D-43); refs are checked in the preview
     if ('action' in step) {
-      const lit = (step as ActionStep).args?.id;
       const def = registry.action(step.action);
-      const prefix = def ? idPrefix(registry, def.entity) : undefined;
-      if (def && prefix && typeof lit === 'string' && !/^[$@{]/.test(lit) && !lit.startsWith(prefix)) err(id, 'WRONG_ID', wrongIdMessage(id, def.id, lit, def.entity, prefix));
+      const given = (step as ActionStep).args ?? {};
+      for (const bad of def ? badIds(given, registry, def.entity, (v) => REF_RE.test(v) || isBadRef(v)) : []) {
+        err(id, 'WRONG_ID', wrongIdMessage(id, def!.id, bad.value, bad.entity, bad.prefix));
+      }
     }
     for (const t of [...texts, ...(typeof forEach === 'string' ? [forEach] : [])]) {
       for (const m of t.matchAll(STEP_REF)) {
