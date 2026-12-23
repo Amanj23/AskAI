@@ -1,4 +1,5 @@
 /** Plan executor (DESIGN §4.2, §5; DECISIONS D-15). Runs validated waves; core never touches a store or names an action. */
+import { isDeepStrictEqual } from 'node:util';
 import {
   ActionError, type ActionDef, type ActionErrorShape, type ActionStep, type Clock, type HandlerContext,
   type LedgerEntry, type Plan, type PlanStep, type Registry, type StepResult,
@@ -23,6 +24,8 @@ export interface ExecuteOptions {
   readsOnly?: boolean;
   /** Earlier results; steps that are 'done' are reused, not re-run. */
   resume?: Record<string, StepResult>;
+  /** Steps rewritten by a replan after an earlier write ran under their id: they get their own idempotency key. */
+  keyRevision?: Record<string, number>;
   last?: RefEnv['last'];
   maxConcurrency?: number;
 }
@@ -58,6 +61,41 @@ async function mapLimit<T, R>(xs: T[], limit: number, fn: (x: T, i: number) => P
 }
 
 interface Outcome { ok: boolean; value?: unknown; error?: ActionErrorShape; attempts: number; unchanged?: boolean; changes: Changes }
+
+/** What a step does: everything but its wording (label, a replan's reason) and explicit ordering. */
+function definition(step: PlanStep): Record<string, unknown> {
+  const skip = new Set(['label', 'dependsOn', ...('op' in step && step.op === 'replan' ? ['reason'] : [])]);
+  return Object.fromEntries(Object.entries(step).filter(([k, v]) => !skip.has(k) && v !== undefined));
+}
+
+/**
+ * Which results of a replanned-away plan still hold for the revised one. Sharing a step id is not enough: the step
+ * must be defined the same, and a read or operator must also have all its inputs carried over. A write that already
+ * ran and is unchanged is never run again. `rewritten` lists steps whose id now names a different write.
+ */
+export function carryOver(prev: Plan, results: Record<string, StepResult>, next: Plan, registry: Registry): { resume: Record<string, StepResult>; rewritten: string[] } {
+  const before = new Map(prev.steps.map((s) => [s.id, s]));
+  const after = new Map(next.steps.map((s) => [s.id, s]));
+  const { waves, deps } = validatePlan(next, registry);
+  const isWrite = (s: PlanStep): boolean => 'action' in s && registry.action(s.action)?.risk !== 'read';
+  const resume: Record<string, StepResult> = {};
+  const rewritten: string[] = [];
+  for (const id of waves.flat()) {
+    const step = after.get(id)!;
+    const old = before.get(id);
+    const prior = results[id];
+    if (!old || prior?.status !== 'done') continue;
+    if (!isDeepStrictEqual(definition(old), definition(step))) {
+      // same action and args over another list keeps its per-item keys, so finished items are not written twice
+      if (isWrite(old) && 'action' in old && 'action' in step && (old.action !== step.action || !isDeepStrictEqual(old.args, step.args))) rewritten.push(id);
+      continue;
+    }
+    const replanMarker = 'op' in step && step.op === 'replan'; // it has fired; firing again would stop the run
+    if (!isWrite(step) && !replanMarker && (deps[id] ?? []).some((d) => !resume[d])) continue;
+    resume[id] = prior;
+  }
+  return { resume, rewritten };
+}
 
 export async function execute(plan: Plan, opts: ExecuteOptions): Promise<ExecuteResult> {
   const { registry, clock, turnId, onStep } = opts;
@@ -125,7 +163,8 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
   }
 
   async function runAction(step: ActionStep, def: ActionDef): Promise<StepResult> {
-    const base = `${turnId}:${step.id}`;
+    const revision = opts.keyRevision?.[step.id];
+    const base = `${turnId}:${step.id}${revision ? `:r${revision}` : ''}`;
     const t0 = performance.now();
     const done = (r: Omit<StepResult, 'stepId' | 'ms'>): StepResult => ({ stepId: step.id, ms: performance.now() - t0, ...r });
     if (step.forEach === undefined) {

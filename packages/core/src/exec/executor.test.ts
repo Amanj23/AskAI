@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
 import { ActionError, type ActionDef, type ActionKind, type Clock, type Plan, type Registry, type RiskLevel, type StepResult } from '../types.ts';
-import { execute, type ExecuteOptions, type ChangeRecorder } from './executor.ts';
+import { carryOver, execute, type ExecuteOptions, type ChangeRecorder } from './executor.ts';
 
 const clock: Clock = { now: () => new Date('2026-12-17T10:00:00+05:30'), timeZone: 'Asia/Kolkata' };
 
@@ -308,5 +308,39 @@ describe('execute: lookups that must match exactly one record (expect: "one")', 
     const r = await execute(plan, opts());
     expect(r.status).toBe('done');
     expect(w.tasks.map((t) => t.title)).toEqual(['Email Sarah']);
+  });
+});
+
+describe('carryOver: which results survive a replan', () => {
+  const prev: Plan = { intent: 'x', steps: [
+    { id: 's1', action: 'M03.A03', args: { createdFrom: '@today' }, label: 'leads' },
+    { id: 's2', op: 'limit', from: '$s1', n: 2, label: 'two' },
+    { id: 's3', action: 'M06.A01', args: { title: 'Call' }, label: 'task' },
+    { id: 's4', op: 'replan', after: ['s3'], reason: 'look', label: 'rethink' },
+  ] };
+  const ran = async () => { const s = setup(); return { ...s, r: await execute(prev, s.opts()) }; };
+
+  it('keeps identical steps even when labels or the replan reason are reworded', async () => {
+    const { r, registry } = await ran();
+    const next: Plan = { intent: 'y', steps: prev.steps.map((s) => ('op' in s && s.op === 'replan' ? { ...s, reason: 'other', label: 'b' } : { ...s, label: 'b' })) };
+    expect(Object.keys(carryOver(prev, r.results, next, registry).resume).sort()).toEqual(['s1', 's2', 's3', 's4']);
+  });
+
+  it('drops a changed read and what is computed from it, but never re-runs an unchanged write', async () => {
+    const { r, registry } = await ran();
+    const next: Plan = { intent: 'x', steps: [{ id: 's1', action: 'M03.A03', args: {}, label: 'all leads' }, ...prev.steps.slice(1)] };
+    const c = carryOver(prev, r.results, next, registry);
+    expect(Object.keys(c.resume).sort()).toEqual(['s3', 's4']);
+    expect(c.rewritten).toEqual([]);
+  });
+
+  it('a different write under a used id runs, with its own idempotency key', async () => {
+    const { r, registry, opts, w } = await ran();
+    const next: Plan = { intent: 'x', steps: [{ id: 's3', action: 'M06.A01', args: { title: 'Email' }, label: 'task' }] };
+    const c = carryOver(prev, r.results, next, registry);
+    expect(c).toEqual({ resume: {}, rewritten: ['s3'] });
+    const again = await execute(next, opts({ resume: c.resume, keyRevision: { s3: 1 } }));
+    expect(again.results.s3!.status).toBe('done');
+    expect(w.tasks.map((t) => t.title)).toEqual(['Call', 'Email']);
   });
 });

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type {
   ActionId, AgentEvent, Clock, HandlerContext, LedgerEntry, LlmClient, LlmRequest, Plan, Registry, SessionContext, StepResult, TraceSpan,
 } from '../types.ts';
-import { execute, type ChangeRecorder, type ExecuteResult } from '../exec/executor.ts';
+import { carryOver, execute, type ChangeRecorder, type ExecuteResult } from '../exec/executor.ts';
 import { validatePlan } from '../plan/index.ts';
 import { confirmationFor } from '../policy/confirm.ts';
 import type { Retriever } from '../retrieval/index.ts';
@@ -167,13 +167,14 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   async function run(t: Turn, first: Plan, first0: Record<string, StepResult>): Promise<void> {
     let plan = first;
     let resume = first0;
+    const keyRevision: Record<string, number> = {};
     let r: ExecuteResult;
     const ledger: LedgerEntry[] = [];
     for (let replans = 0; ; replans++) {
       for (const done of Object.values(resume)) if (done.status === 'done') t.say({ kind: 'step', turnId: t.id, result: done, label: plan.steps.find((st) => st.id === done.stepId)?.label ?? done.stepId });
       const current = plan;
       r = await t.tr.span('execute', 'agent', () => execute(current, {
-        ...execOpts(t), resume,
+        ...execOpts(t), resume, keyRevision,
         onStep: (res) => t.say({ kind: 'step', turnId: t.id, result: res, label: current.steps.find((st) => st.id === res.stepId)?.label ?? res.stepId }),
       }));
       ledger.push(...r.ledger);
@@ -183,7 +184,9 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const extra = `REPLAN: ${r.replan?.reason ?? ''}\nCurrent plan:\n${JSON.stringify(plan)}\nResults so far (count + preview only):\n${renderResults(plan, r.results)}\nReturn the complete revised plan; keep the ids of steps that are already done.`;
       const next = await planner(t, { detail: true, purpose: 'replan', extra });
       if (!next) return;
-      const g = await gate(t, next, r.results);
+      const carried = carryOver(plan, r.results, next, registry);
+      for (const id of carried.rewritten) keyRevision[id] = replans + 1;
+      const g = await gate(t, next, carried.resume);
       if (!g) return;
       plan = next; resume = g;
     }

@@ -374,6 +374,21 @@ describe('replan (added in review)', () => {
     expect(finalOf(ev)[0]!.message).toBe('Created a task for Bo.');
   });
 
+  it('a new step that reuses the id of an old one is run, not reported done from the old result', async () => {
+    const first = { intent: 'look then act', steps: [
+      { id: 's1', action: 'M01.A01', args: { query: 'bo' }, label: 'Find Bo' },
+      { id: 's2', action: 'M02.A05', args: {}, label: 'List tasks' },
+      { id: 's3', op: 'replan', after: ['s1', 's2'], reason: 'need to see who matched', label: 'Check matches' },
+    ] };
+    const revised = { intent: 'look then act', steps: [...first.steps.slice(0, 2), taskStep('s3', 'Call Bo')] };
+    const { w, say } = await setup([
+      triage({ route: 'complex' }), planner({ type: 'plan', plan: first }), planner({ type: 'plan', plan: revised }), summary('Created a task.'),
+    ]);
+    await say('look up Bo and then make him a task');
+    expect(w.searches).toBe(1);
+    expect(w.tasks.map((t) => t.title)).toEqual(['Call Bo']);
+  });
+
   it('clarify options show readable fields, not ids', async () => {
     const plan = { intent: 'email Ana', steps: [
       { id: 's1', action: 'M01.A01', args: { query: 'ana' }, expect: 'one', label: 'Find Ana' },
