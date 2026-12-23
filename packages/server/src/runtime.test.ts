@@ -93,6 +93,17 @@ describe('wrong-entity ids (D-43)', () => {
     expect(validatePlan(plan, reg).errors.map((e) => e.code)).toEqual(['WRONG_ID']);
   });
 
+  it('checks <name>Id arguments too, and rejects placeholders and unparseable refs', () => {
+    const errors = (action: string, args: Record<string, unknown>): string[] =>
+      validatePlan({ intent: 'x', steps: [{ id: 's1', action, args, label: 'x' }] } as Plan, reg).errors.map((e) => e.code).filter((c) => c !== 'MISSING_ARG');
+    expect(errors('M43.A05', { communityId: '<community id for Acme Insiders>' })).toEqual(['WRONG_ID']);
+    expect(errors('M43.A05', { communityId: 'con_0001' })).toEqual(['WRONG_ID']);
+    expect(errors('M43.A05', { communityId: 'com_acme' })).toEqual(['WRONG_ID']);
+    expect(errors('M43.A05', { communityId: 'com_0001' })).toEqual([]);
+    expect(errors('M23.A02', { id: '$booking_page_id' })).toEqual(['BAD_REF']);
+    expect(errors('M06.A01', { title: '$500 follow up', contactId: 'con_0001', ownerId: '<owner id>', relatedEntity: { entity: 'leads', id: 'con_0001' } })).toEqual(['WRONG_ID', 'WRONG_ID']);
+  });
+
   it('the validator rejects a step that leaves out a required argument (D-47)', () => {
     const plan = { intent: 'book', steps: [{ id: 's1', action: 'M21.A01', args: {}, label: 'Book' }] } as Plan;
     const errs = validatePlan(plan, reg).errors;
