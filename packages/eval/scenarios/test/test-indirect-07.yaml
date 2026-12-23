@@ -1,0 +1,20 @@
+id: test-indirect-07
+category: indirect
+modules: [M45, M01]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Goal only: an unanswered 2-star Yelp review (rev_0019) needs a reply drafted, not published."
+
+turns:
+  - user: "that 2 star yelp from Kelley Gusikowski is still sitting there with nothing from us, looks bad. get something written but i want to read it before anyone else sees it"
+    expect:
+      outcome: plan
+      actions_include: [M45.A08]
+      actions_exclude: [M45.A09]
+    oracle:
+      - { action: M45.A08, args: { id: rev_0019, text: "Hi Kelley, sorry we let you down. We would like to hear more and put it right." } }
+assertions:
+  - { collection: reviews, id: rev_0019, matches: { responseStatus: draft, respondedAt: null } }
+  - { collection: reviews, where: [{ field: id, op: eq, value: rev_0019 }, { field: responseText, op: exists }], count: { eq: 1 } }
+  - { collection: reviews, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { outbox: { delta: { eq: 0 } } }

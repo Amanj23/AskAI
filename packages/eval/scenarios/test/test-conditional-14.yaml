@@ -1,0 +1,24 @@
+id: test-conditional-14
+category: conditional
+modules: [M19, M50]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Product Feedback averages 2.85 out of 5 (under 3), so the Tickets by Priority report gets a weekly email (external)."
+
+turns:
+  - user: "whats the average satisfaction on the product feedback survey? if its below 3, email me (priya.admin@acme-demo.test) the tickets by priority report every week so i can keep an eye on things"
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include: [M19.A10, M50.A10]
+      actions_exclude: [M19.A08]
+      params:
+        M50.A10: { id: rpt_0005, frequency: weekly }
+    oracle:
+      - { action: M19.A10, args: { id: srv_0002 } }
+      - { action: M50.A10, args: { id: rpt_0005, frequency: weekly, recipients: [priya.admin@acme-demo.test] } }
+assertions:
+  - { collection: savedReports, id: rpt_0005, matches: { schedule: { frequency: weekly, recipients: [priya.admin@acme-demo.test] } } }
+  - { collection: savedReports, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { collection: surveys, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 0 } }
+  - { outbox: { delta: { eq: 1 } } }

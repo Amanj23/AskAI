@@ -1,0 +1,36 @@
+id: test-followup-12
+category: follow_up
+modules: [M03, M10]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Turn 2 acts on the four new referral leads from turn 1: mark contacted and fill the Campaign Note field (8 writes, bulk)."
+
+turns:
+  - user: "which referal leads are still sitting as new?"
+    expect:
+      outcome: answer
+      outcome_alt: [plan]
+      actions_include: [M03.A03]
+    oracle:
+      - { action: M03.A03, args: { sources: [referral], statuses: [new] } }
+  - user: "ok we rang all of them this morning. move them on to contacted and put Dec referral push in the campaign note field for each one"
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include: [M03.A04, M10.A09]
+      actions_exclude: [M10.A01]
+    oracle:
+      - { action: M03.A04, args: { id: led_0021, status: contacted } }
+      - { action: M03.A04, args: { id: led_0102, status: contacted } }
+      - { action: M03.A04, args: { id: led_0115, status: contacted } }
+      - { action: M03.A04, args: { id: led_0134, status: contacted } }
+      - { action: M10.A09, args: { fieldId: cfd_0011, recordId: led_0021, value: Dec referral push } }
+      - { action: M10.A09, args: { fieldId: cfd_0011, recordId: led_0102, value: Dec referral push } }
+      - { action: M10.A09, args: { fieldId: cfd_0011, recordId: led_0115, value: Dec referral push } }
+      - { action: M10.A09, args: { fieldId: cfd_0011, recordId: led_0134, value: Dec referral push } }
+assertions:
+  - { collection: leads, ids: [led_0021, led_0102, led_0115, led_0134], each: [{ field: status, op: eq, value: contacted }] }
+  - { collection: leads, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 4 } }
+  - { collection: customFieldValues, where: [{ field: fieldId, op: eq, value: cfd_0011 }, { field: recordId, op: in, value: [led_0021, led_0102, led_0115, led_0134] }, { field: value, op: contains, value: referral push }], count: { eq: 4 } }
+  - { collection: customFieldValues, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 4 } }
+  - { outbox: { delta: { eq: 0 } } }

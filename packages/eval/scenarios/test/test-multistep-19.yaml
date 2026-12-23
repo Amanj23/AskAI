@@ -1,0 +1,23 @@
+id: test-multistep-19
+category: multi_step
+modules: [M35, M36, M37]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Add a page to one website and a final step, using an existing landing page, to a draft funnel; publish nothing."
+
+turns:
+  - user: "two bits of site work: the events microsite needs a Partners page, and on the holiday funnel stick a last step called Checkout that uses our newsletter signup landing page. dont publish anything"
+    expect:
+      outcome: plan
+      actions_include: [M35.A05, M36.A04]
+      actions_exclude: [M35.A09, M36.A09, M37.A09, M37.A01]
+    oracle:
+      - { action: M35.A05, args: { id: web_0003, title: Partners } }
+      - { action: M36.A04, args: { id: fnl_0004, name: Checkout, landingPageId: lpg_0010 } }
+assertions:
+  - { collection: websites, where: [{ field: id, op: eq, value: web_0003 }, { field: "pages[3].title", op: contains, value: partners }, { field: status, op: eq, value: unpublished }], count: { eq: 1 } }
+  - { collection: funnels, where: [{ field: id, op: eq, value: fnl_0004 }, { field: "steps[3].name", op: eq, value: Checkout }, { field: "steps[3].landingPageId", op: eq, value: lpg_0010 }, { field: status, op: eq, value: draft }], count: { eq: 1 } }
+  - { collection: websites, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { collection: funnels, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { collection: landingPages, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 0 } }
+  - { outbox: { delta: { eq: 0 } } }

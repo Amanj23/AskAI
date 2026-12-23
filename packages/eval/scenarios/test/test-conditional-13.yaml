@@ -1,0 +1,24 @@
+id: test-conditional-13
+category: conditional
+modules: [M23, M22, M20]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "The Consultation booking page (bkp_0005) has no calendar, so link cal_0005 and raise its notice to one day; stays unpublished."
+
+turns:
+  - user: "is the consultation booking page actually hooked up to a calendar? if not connect the Consultation one, and make it so nobody can book less than a day ahead. not live yet pls"
+    expect:
+      outcome: plan
+      actions_include: [M23.A05, M22.A07]
+      actions_exclude: [M23.A09, M23.A01]
+      params:
+        M22.A07: { calendarId: cal_0005, minNoticeMinutes: 1440 }
+    oracle:
+      - { action: M23.A05, args: { id: bkp_0005, calendarId: cal_0005 } }
+      - { action: M22.A07, args: { calendarId: cal_0005, minNoticeMinutes: 1440 } }
+assertions:
+  - { collection: bookingPages, id: bkp_0005, matches: { calendarId: cal_0005, published: false } }
+  - { collection: availability, id: avl_0005, matches: { minNoticeMinutes: 1440 } }
+  - { collection: bookingPages, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { collection: availability, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { outbox: { delta: { eq: 0 } } }

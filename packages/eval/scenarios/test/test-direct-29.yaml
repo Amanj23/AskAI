@@ -1,0 +1,21 @@
+id: test-direct-29
+category: direct
+modules: [M50]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Change the breakdown of one saved report (rpt_0008) from owner to status."
+
+turns:
+  - user: "Task Workload report - split it by status from now on, not by person"
+    expect:
+      outcome: plan
+      actions_include: [M50.A06]
+      actions_exclude: [M50.A01]
+      params:
+        M50.A06: { id: rpt_0008, groupBy: status }
+    oracle:
+      - { action: M50.A06, args: { id: rpt_0008, groupBy: status } }
+assertions:
+  - { collection: savedReports, id: rpt_0008, matches: { groupBy: status } }
+  - { collection: savedReports, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { outbox: { delta: { eq: 0 } } }

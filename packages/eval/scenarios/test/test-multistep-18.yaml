@@ -1,0 +1,22 @@
+id: test-multistep-18
+category: multi_step
+modules: [M34, M32, M01]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "File a customer's tax exemption certificate and mark their submitted order (ord_0003) as shipped."
+
+turns:
+  - user: "Rafael Stark sent over his reseller tax cert, number EX-90517, good till 30 June 2027 - put it on file. also his order went out this morning so mark that done"
+    expect:
+      outcome: plan
+      actions_include: [M34.A08, M32.A10]
+      actions_exclude: [M32.A09, M34.A10]
+    oracle:
+      - { action: M34.A08, args: { contactId: con_0149, reason: Reseller, certificateNumber: EX-90517, validUntil: "2027-06-30T23:59:00+05:30" } }
+      - { action: M32.A10, args: { id: ord_0003 } }
+assertions:
+  - { collection: taxExemptions, where: [{ field: contactId, op: eq, value: con_0149 }, { field: certificateNumber, op: eq, value: EX-90517 }, { field: validUntil, op: gte, value: "2027-06-30T00:00:00+05:30" }, { field: validUntil, op: lt, value: "2027-07-01T00:00:00+05:30" }], count: { eq: 1 } }
+  - { collection: taxExemptions, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { collection: orders, id: ord_0003, matches: { status: fulfilled } }
+  - { collection: orders, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { outbox: { delta: { eq: 0 } } }

@@ -1,0 +1,22 @@
+id: test-multistep-17
+category: multi_step
+modules: [M33, M11, M01]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Turn down one pending refund and leave a team-only comment on that customer's thread; nothing goes to the customer."
+
+turns:
+  - user: "turn down Scott Howe's refund - we did deliver the service. and leav a team-only comment on his email thread so support knows it was delivered"
+    expect:
+      outcome: plan
+      actions_include: [M33.A08, M11.A08]
+      actions_exclude: [M33.A07, M33.A09, M13.A02]
+    oracle:
+      - { action: M33.A08, args: { id: rfd_0002 } }
+      - { action: M11.A08, args: { id: cnv_0134, body: "Refund rejected: the service was delivered." } }
+assertions:
+  - { collection: refunds, id: rfd_0002, matches: { status: rejected, executedAt: null } }
+  - { collection: conversations, where: [{ field: id, op: eq, value: cnv_0134 }, { field: "comments[0].body", op: contains, value: deliver }], count: { eq: 1 } }
+  - { collection: refunds, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { collection: conversations, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { outbox: { delta: { eq: 0 } } }

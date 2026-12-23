@@ -1,0 +1,20 @@
+id: test-direct-28
+category: direct
+modules: [M41]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Set a minimum time-on-lesson completion rule (5 minutes = 300 seconds) on one lesson."
+
+turns:
+  - user: "on the corrigo arcus lesson, people should have to spend atleast 5 minutes on it before it counts as done"
+    expect:
+      outcome: plan
+      actions_include: [M41.A08]
+      params:
+        M41.A08: { id: les_0038, type: time, minSeconds: 300 }
+    oracle:
+      - { action: M41.A08, args: { id: les_0038, type: time, minSeconds: 300 } }
+assertions:
+  - { collection: lessons, id: les_0038, matches: { completionCriteria: { type: time, minSeconds: 300 } } }
+  - { collection: lessons, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { outbox: { delta: { eq: 0 } } }

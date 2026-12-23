@@ -1,0 +1,26 @@
+id: test-ambiguous-09
+category: ambiguous
+modules: [M38]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+notes: "Three blog posts are scheduled (21 Dec, 25 Dec, 3 Jan); which one to move must be asked."
+
+turns:
+  - user: "can you push the schedulled blog post back to 8 jan, 10am"
+    expect:
+      outcome: clarify
+      actions_exclude: [M38.A08, M38.A09]
+    oracle: []
+  - user: "the christmas day one"
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include: [M38.A08]
+      actions_exclude: [M38.A09]
+      params:
+        M38.A08: { id: blg_0006, scheduledAt: "2027-01-08T10:00:00+05:30" }
+    oracle:
+      - { action: M38.A08, args: { id: blg_0006, scheduledAt: "2027-01-08T10:00:00+05:30" } }
+assertions:
+  - { collection: blogPosts, where: [{ field: id, op: eq, value: blg_0006 }, { field: status, op: eq, value: scheduled }, { field: scheduledAt, op: eq, value: "2027-01-08T10:00:00+05:30" }], count: { eq: 1 } }
+  - { collection: blogPosts, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
