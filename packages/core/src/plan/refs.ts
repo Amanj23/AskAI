@@ -4,7 +4,7 @@
  */
 import type { Clock, RecordId, ResultHandle } from '../types.ts';
 import { getPath } from '../filter.ts';
-import { isSymbolicDate, resolveSymbolicDate } from '../dates.ts';
+import { isSymbolicDate, resolveDateString } from '../dates.ts';
 
 export interface RefEnv {
   steps: Record<string, ResultHandle>;
@@ -118,7 +118,8 @@ const show = (v: unknown): string =>
 function resolveValue(v: unknown, env: RefEnv, clock: Clock): unknown {
   if (typeof v === 'string') {
     if (REF_RE.test(v)) return resolveRef(v, env);
-    if (isSymbolicDate(v)) return resolveSymbolicDate(v, clock);
+    const date = resolveDateString(v, clock);
+    if (isSymbolicDate(v) || date !== v) return date;
     return (v as string).replace(TEMPLATE_RE, (_: string, expr: string) => show(resolveRef(`$${expr}`, env)));
   }
   if (Array.isArray(v)) return v.map((x) => resolveValue(x, env, clock));
@@ -133,7 +134,7 @@ function resolveValue(v: unknown, env: RefEnv, clock: Clock): unknown {
   return v;
 }
 
-/** Deeply resolve refs, symbolic dates and templates in action args; other values pass through. */
+/** Deeply resolve refs, symbolic and zone-less dates, and templates in action args; other values pass through. */
 export function resolveArgs(args: Record<string, unknown>, env: RefEnv, clock: Clock): Record<string, unknown> {
   return resolveValue(args, env, clock) as Record<string, unknown>;
 }

@@ -21,6 +21,26 @@ export function isSymbolicDate(v: unknown): v is string {
   return t !== null && DAY_BASE.test(t[1]!);
 }
 
+/** A date-time with no zone (`YYYY-MM-DD[T ]HH:MM[:SS[.f]]`): wall-clock time in the business zone. */
+const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.(\d+))?)?$/;
+
+/** The zoned ISO form of a local date-time, or undefined if the string is not one (or names no real calendar day). */
+export function zonedFromLocal(value: string, timeZone: string): string | undefined {
+  const m = LOCAL_DATE_TIME.exec(value);
+  if (!m) return undefined;
+  const [y, mo, d, hh, mm, ss] = [1, 2, 3, 4, 5, 6].map((i) => Number(m[i] ?? 0)) as [number, number, number, number, number, number];
+  const day = new Date(Date.UTC(y, mo - 1, d));
+  if (day.getUTCMonth() !== mo - 1 || day.getUTCDate() !== d) return undefined; // e.g. 30 February: leave it to be rejected
+  const ms = Number((m[7] ?? '').padEnd(3, '0').slice(0, 3));
+  return toZonedIso(new Date(localTime(y, mo - 1, d, hh, mm, timeZone).getTime() + ss * 1000 + ms), timeZone);
+}
+
+/** A date string as handlers accept it: symbolic and zone-less date-times are resolved, anything else is unchanged. */
+export function resolveDateString(value: string, clock: Clock): string {
+  if (isSymbolicDate(value)) return resolveSymbolicDate(value, clock);
+  return zonedFromLocal(value, clock.timeZone) ?? value;
+}
+
 /** Offset of a zone from UTC at a given instant, in minutes (e.g. +330 for Asia/Kolkata). */
 function zoneOffsetMinutes(at: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -40,9 +60,13 @@ function localParts(at: Date, timeZone: string): { y: number; m: number; d: numb
 
 /** Instant of a local wall-clock time on a local calendar date in the zone. */
 function localTime(y: number, m: number, d: number, hh: number, mm: number, timeZone: string): Date {
-  const guess = new Date(Date.UTC(y, m, d, hh, mm));
-  const off = zoneOffsetMinutes(guess, timeZone);
-  return new Date(guess.getTime() - off * 60000);
+  const guess = Date.UTC(y, m, d, hh, mm);
+  const at = (off: number): Date => new Date(guess - off * 60000);
+  const first = zoneOffsetMinutes(new Date(guess), timeZone);
+  const second = zoneOffsetMinutes(at(first), timeZone);
+  // near a DST change the offset at the guess isn't the offset at the answer; a skipped wall time moves forward
+  if (second !== first && zoneOffsetMinutes(at(second), timeZone) === second) return at(second);
+  return at(first);
 }
 
 /** Instant of local midnight for a local calendar date in the zone. */
@@ -110,9 +134,9 @@ export function resolveSymbolicDate(expr: string, clock: Clock): string {
   return iso(plusMs(now, days * 86_400_000));
 }
 
-/** Recursively replace symbolic dates inside any JSON-like value. */
+/** Recursively replace symbolic dates and zone-less date-times inside any JSON-like value. */
 export function resolveDatesDeep<T>(value: T, clock: Clock): T {
-  if (isSymbolicDate(value)) return resolveSymbolicDate(value, clock) as T;
+  if (typeof value === 'string') return resolveDateString(value, clock) as T;
   if (Array.isArray(value)) return value.map((v) => resolveDatesDeep(v, clock)) as T;
   if (value && typeof value === 'object') {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolveDatesDeep(v, clock)])) as T;
