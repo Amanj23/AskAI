@@ -305,3 +305,11 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Decision:** M49.A09's description now starts with its purpose (choosing people before assigning work; sort by openTasks for the least loaded), plus three synonyms naming that concept. M48.A03 says it shows who exists, not who has capacity, and points to M49.A09.
 - **Why here:** knowledge about modules belongs in the catalog (CLAUDE.md rule 3). There is no prompt rule or code branch. The words describe what the action does (it has an `available` field), and the test set was not consulted.
 - **Check:** retrieval recall on the dev set is unchanged (k=20 95.7%, k=8 89.4%).
+
+### D-37 Free-text search matches words in any order
+- **Found:** "contract review" found nothing, although the task is titled "Review contract for Katelyn Mraz". Search required the exact phrase, but people (and the planner) rarely phrase a lookup the way a record is titled.
+- **Decision:** one shared matcher, `matchesText`: every word of the query appears somewhere in the record's text fields, in any order, ignoring case. The search factory (used by most search actions) and the custom lead search use it. A phrase that matched before still matches.
+- **Alternatives:**
+  - (a) Fuzzy or BM25 ranking inside each search. Overkill for record lookups, and results stop being exact filters.
+  - (b) Ask the planner to copy titles exactly. It doesn't know them before searching.
+- **Cost:** broader matches can return more rows; lookups marked `expect: "one"` then ask which one, rather than guessing. All 124 scenarios still verify.

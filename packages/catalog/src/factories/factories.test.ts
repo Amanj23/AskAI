@@ -337,3 +337,14 @@ describe('customAction and derived filters (added Day 2)', () => {
     for (const t of out.items) expect(t.ownerId ? store.c('users').get(t.ownerId)?.status : undefined).not.toBe('active');
   });
 });
+
+describe('matchesText (D-37)', () => {
+  it('matches every word in any order, ignoring case; a contiguous phrase still matches', async () => {
+    const { matchesText } = await import('./filters.ts');
+    expect(matchesText('Review contract for Katelyn Mraz', 'contract review')).toBe(true);
+    expect(matchesText('Review contract for Katelyn Mraz', 'MRAZ katelyn')).toBe(true);
+    expect(matchesText('Review contract for Katelyn Mraz', 'review contract')).toBe(true);
+    expect(matchesText('Review contract for Katelyn Mraz', 'contract renewal')).toBe(false);
+    expect(matchesText('anything', '   ')).toBe(true);
+  });
+});

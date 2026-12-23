@@ -7,9 +7,9 @@ import { ActionError } from '@askai/core';
 import type { ActionDef, ActionId, ActionKind, HandlerContext, ModuleDef, ModuleId, RiskLevel } from '@askai/core';
 import { ENTITIES } from '@askai/store';
 import type { EntityKey, EntityTypes, InsertInput, OutboxItem, Store } from '@askai/store';
-import type { Filter } from './filters.ts';
+import { matchesText, type Filter } from './filters.ts';
 
-export { eq, inList, gte, lte, contains, derived } from './filters.ts';
+export { eq, inList, gte, lte, contains, derived, matchesText } from './filters.ts';
 export type { Filter } from './filters.ts';
 
 type Ctx = HandlerContext<Store>;
@@ -157,8 +157,7 @@ export function searchAction<K extends EntityKey, F extends FilterMap>(
       let items = ctx.store.c(spec.entity).all().filter((rec) => {
         if (!inp.includeArchived && isArchived(rec)) return false;
         if (q) {
-          const text = spec.textFields.map((f) => String(rec[f] ?? '')).join(' ').toLowerCase();
-          if (!text.includes(q)) return false;
+          if (!matchesText(spec.textFields.map((f) => String(rec[f] ?? '')).join(' '), q)) return false;
         }
         const r = rec as Record<string, unknown>;
         return active.every(([name, f]) => f.match(r, (inp as Record<string, unknown>)[name], ctx));

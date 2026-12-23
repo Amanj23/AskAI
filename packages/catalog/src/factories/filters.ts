@@ -66,6 +66,15 @@ export function lte<S extends z.ZodType>(field: string, schema: S): Filter<S> {
 }
 
 /** Case-insensitive substring match on a string field. */
+/**
+ * Free-text match used by every search (D-37): each word of the query appears somewhere in the text, in any order,
+ * ignoring case. "contract review" finds "Review contract for Katelyn Mraz"; a phrase that matched before still does.
+ */
+export function matchesText(text: string, query: string): boolean {
+  const hay = text.toLowerCase();
+  return query.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+}
+
 export function contains<S extends z.ZodType>(field: string, schema: S): Filter<S> {
   return {
     schema,
