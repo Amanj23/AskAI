@@ -28,12 +28,41 @@ export const thinkingOff = (model: string): Anthropic.ThinkingConfigParam | unde
 export const jsonInstruction = (schema: Record<string, unknown>): string =>
   `\n\nReply with exactly one JSON object and nothing else: no prose, no markdown fences. It must match this JSON Schema:\n${JSON.stringify(schema)}`;
 
-/** The JSON object in a reply, tolerating fences or stray text around it; undefined if there is none. */
+/** Index just past the brace that closes the one at `start`, skipping braces inside strings; -1 if never closed. */
+function closingBrace(text: string, start: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (c === '\\') i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === '{') depth++;
+    else if (c === '}' && --depth === 0) return i + 1;
+  }
+  return -1;
+}
+
+/**
+ * The JSON object in a reply, tolerating fences or stray text around it; undefined if there is none. A reply can hold
+ * several top-level objects (a model restating its answer): the last one that parses wins.
+ */
 export function extractJson(text: string): unknown {
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start === -1 || end < start) return undefined;
-  try { return JSON.parse(text.slice(start, end + 1)); } catch { return undefined; }
+  let found: unknown;
+  for (let start = text.indexOf('{'); start !== -1; ) {
+    const end = closingBrace(text, start);
+    if (end === -1) {
+      // never closed (cut off, or a stray brace): only a brace opening a later line can start another object, so
+      // the inner objects of a cut-off reply are not mistaken for the answer
+      const line = text.indexOf('\n{', start + 1);
+      start = line === -1 ? -1 : line + 1;
+      continue;
+    }
+    try { found = JSON.parse(text.slice(start, end)); } catch { /* braces in prose */ }
+    start = text.indexOf('{', end);
+  }
+  return found;
 }
 
 /**
