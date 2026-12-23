@@ -69,6 +69,15 @@ describe('anthropic client', () => {
     expect(extractJson('{"broken": ')).toBeUndefined();
   });
 
+  it('extractJson takes the last object when a reply restates its answer', () => {
+    const plan = '{"type":"plan","plan":{"intent":"a } in { a string \\" here","steps":[{"id":"s1"}]}}';
+    const reply = `\`\`\`json\n${plan}\n\`\`\`\nCorrecting format: the output must be exactly one JSON object with no fences.\n${plan.replace('"s1"', '"s2"')}`;
+    expect(extractJson(reply)).toMatchObject({ type: 'plan', plan: { steps: [{ id: 's2' }] } });
+    expect(extractJson('Use {name} as the field. {"a":1} Done {not json}.')).toEqual({ a: 1 });
+    expect(extractJson('{"plan":{"steps":[{"id":"s1"}]')).toBeUndefined(); // cut off: no inner object stands in
+    expect(extractJson('a stray { brace\n{"a":2}')).toEqual({ a: 2 });
+  });
+
   it('sends no cache_control when caching is off', async () => {
     const { client, calls } = fake([], [{ type: 'text', text: 'ok' }]);
     await createAnthropicClient({ client, cache: false }).complete(req());

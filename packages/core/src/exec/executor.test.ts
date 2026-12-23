@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
 import { ActionError, type ActionDef, type ActionKind, type Clock, type Plan, type Registry, type RiskLevel, type StepResult } from '../types.ts';
-import { execute, type ExecuteOptions, type ChangeRecorder } from './executor.ts';
+import { carryOver, execute, type ExecuteOptions, type ChangeRecorder } from './executor.ts';
 
 const clock: Clock = { now: () => new Date('2026-12-17T10:00:00+05:30'), timeZone: 'Asia/Kolkata' };
 
@@ -211,6 +211,26 @@ describe('execute: failures', () => {
     expect(r.results.s2).toMatchObject({ status: 'failed', error: { code: 'CONFLICT' } });
   });
 
+  it('a transition to the state the record is already in is unchanged, and later steps still run', async () => {
+    const { opts, w } = setup({ 'M03.A05': { kind: 'transition', risk: 'write', handler: () => { throw new ActionError('INVALID_TRANSITION', 'already accepted', { from: 'accepted', to: 'accepted' }); } } });
+    const r = await execute({ intent: 'x', steps: [
+      { id: 's1', action: 'M03.A05', args: { id: 'qte_1' }, label: 'accept' },
+      { id: 's2', action: 'M06.A01', args: { title: 'Invoice {{s1.id}}' }, label: 'task' },
+    ] }, opts());
+    expect(r.results.s1).toMatchObject({ status: 'done', unchanged: true });
+    expect(r.status).toBe('done');
+    expect(r.ledger.map((l) => l.stepId)).toEqual(['s2']);
+    expect(w.tasks.map((t) => t.title)).toEqual(['Invoice qte_1']);
+  });
+
+  it('any other forbidden transition still fails', async () => {
+    for (const details of [{ from: 'draft', to: 'accepted' }, { from: 'draft' }, undefined]) {
+      const { opts } = setup({ 'M03.A05': { kind: 'transition', risk: 'write', handler: () => { throw new ActionError('INVALID_TRANSITION', 'no', details); } } });
+      const r = await execute({ intent: 'x', steps: [{ id: 's1', action: 'M03.A05', args: { id: 'qte_1' }, label: 'accept' }] }, opts());
+      expect(r.results.s1).toMatchObject({ status: 'failed', error: { code: 'INVALID_TRANSITION' } });
+    }
+  });
+
   it('a handler crash (non-ActionError) is reported as INTERNAL, never thrown out of execute', async () => {
     const { opts } = setup({ 'M49.A09': { handler: () => { throw new TypeError('x is undefined'); } } });
     const r = await execute({ intent: 'x', steps: [{ id: 's1', action: 'M49.A09', args: { teamId: 't' }, label: 'w' }] }, opts());
@@ -239,6 +259,20 @@ describe('execute: control flow', () => {
     expect(r.results.s4).toMatchObject({ status: 'skipped', skippedBecause: expect.stringMatching(/branch/i) });
     expect(w.tasks.map((t) => t.title)).toEqual(['Many leads']);
     expect(r.status).toBe('done'); // a branch not taken is not a failure
+  });
+
+  it('if: after a preview, resuming still skips the branch not taken', async () => {
+    const { opts, w } = setup();
+    const plan: Plan = { intent: 'x', steps: [
+      { id: 's1', action: 'M03.A03', args: {}, label: 'leads' },
+      { id: 's2', op: 'if', cond: { subject: '$s1.count', field: '', op: 'gt', value: 2 }, then: ['s3'], else: ['s4'], label: 'many?' },
+      { id: 's3', action: 'M06.A01', args: { title: 'Many leads' }, dependsOn: ['s2'], label: 'then' },
+      { id: 's4', action: 'M06.A01', args: { title: 'Few leads' }, dependsOn: ['s2'], label: 'else' },
+    ] };
+    const preview = await execute(plan, opts({ readsOnly: true }));
+    const r = await execute(plan, opts({ resume: preview.results }));
+    expect(r.results.s4).toMatchObject({ status: 'skipped', skippedBecause: expect.stringMatching(/branch/i) });
+    expect(w.tasks.map((t) => t.title)).toEqual(['Many leads']);
   });
 
   it('replan: stops after the named steps and returns what it has', async () => {
@@ -308,5 +342,39 @@ describe('execute: lookups that must match exactly one record (expect: "one")', 
     const r = await execute(plan, opts());
     expect(r.status).toBe('done');
     expect(w.tasks.map((t) => t.title)).toEqual(['Email Sarah']);
+  });
+});
+
+describe('carryOver: which results survive a replan', () => {
+  const prev: Plan = { intent: 'x', steps: [
+    { id: 's1', action: 'M03.A03', args: { createdFrom: '@today' }, label: 'leads' },
+    { id: 's2', op: 'limit', from: '$s1', n: 2, label: 'two' },
+    { id: 's3', action: 'M06.A01', args: { title: 'Call' }, label: 'task' },
+    { id: 's4', op: 'replan', after: ['s3'], reason: 'look', label: 'rethink' },
+  ] };
+  const ran = async () => { const s = setup(); return { ...s, r: await execute(prev, s.opts()) }; };
+
+  it('keeps identical steps even when labels or the replan reason are reworded', async () => {
+    const { r, registry } = await ran();
+    const next: Plan = { intent: 'y', steps: prev.steps.map((s) => ('op' in s && s.op === 'replan' ? { ...s, reason: 'other', label: 'b' } : { ...s, label: 'b' })) };
+    expect(Object.keys(carryOver(prev, r.results, next, registry).resume).sort()).toEqual(['s1', 's2', 's3', 's4']);
+  });
+
+  it('drops a changed read and what is computed from it, but never re-runs an unchanged write', async () => {
+    const { r, registry } = await ran();
+    const next: Plan = { intent: 'x', steps: [{ id: 's1', action: 'M03.A03', args: {}, label: 'all leads' }, ...prev.steps.slice(1)] };
+    const c = carryOver(prev, r.results, next, registry);
+    expect(Object.keys(c.resume).sort()).toEqual(['s3', 's4']);
+    expect(c.rewritten).toEqual([]);
+  });
+
+  it('a different write under a used id runs, with its own idempotency key', async () => {
+    const { r, registry, opts, w } = await ran();
+    const next: Plan = { intent: 'x', steps: [{ id: 's3', action: 'M06.A01', args: { title: 'Email' }, label: 'task' }] };
+    const c = carryOver(prev, r.results, next, registry);
+    expect(c).toEqual({ resume: {}, rewritten: ['s3'] });
+    const again = await execute(next, opts({ resume: c.resume, keyRevision: { s3: 1 } }));
+    expect(again.results.s3!.status).toBe('done');
+    expect(w.tasks.map((t) => t.title)).toEqual(['Call', 'Email']);
   });
 });

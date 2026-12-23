@@ -1,4 +1,5 @@
 /** Plan executor (DESIGN §4.2, §5; DECISIONS D-15). Runs validated waves; core never touches a store or names an action. */
+import { isDeepStrictEqual } from 'node:util';
 import {
   ActionError, type ActionDef, type ActionErrorShape, type ActionStep, type Clock, type HandlerContext,
   type LedgerEntry, type Plan, type PlanStep, type Registry, type StepResult,
@@ -23,6 +24,8 @@ export interface ExecuteOptions {
   readsOnly?: boolean;
   /** Earlier results; steps that are 'done' are reused, not re-run. */
   resume?: Record<string, StepResult>;
+  /** Steps rewritten by a replan after an earlier write ran under their id: they get their own idempotency key. */
+  keyRevision?: Record<string, number>;
   last?: RefEnv['last'];
   maxConcurrency?: number;
 }
@@ -46,6 +49,13 @@ function toShape(e: unknown): ActionErrorShape {
   return { code: 'INTERNAL', message: e instanceof Error ? e.message : String(e), retryable: false };
 }
 
+/** D-15: the error says the record is already as asked (a conflict, or a transition from a state to itself). */
+function alreadySo(e: ActionErrorShape): boolean {
+  if (e.code === 'CONFLICT') return true;
+  const { from, to } = e.details ?? {};
+  return e.code === 'INVALID_TRANSITION' && typeof from === 'string' && from === to;
+}
+
 /** Run `fn` over `xs` with at most `limit` in flight; results keep input order. */
 async function mapLimit<T, R>(xs: T[], limit: number, fn: (x: T, i: number) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(xs.length);
@@ -58,6 +68,41 @@ async function mapLimit<T, R>(xs: T[], limit: number, fn: (x: T, i: number) => P
 }
 
 interface Outcome { ok: boolean; value?: unknown; error?: ActionErrorShape; attempts: number; unchanged?: boolean; changes: Changes }
+
+/** What a step does: everything but its wording (label, a replan's reason) and explicit ordering. */
+function definition(step: PlanStep): Record<string, unknown> {
+  const skip = new Set(['label', 'dependsOn', ...('op' in step && step.op === 'replan' ? ['reason'] : [])]);
+  return Object.fromEntries(Object.entries(step).filter(([k, v]) => !skip.has(k) && v !== undefined));
+}
+
+/**
+ * Which results of a replanned-away plan still hold for the revised one. Sharing a step id is not enough: the step
+ * must be defined the same, and a read or operator must also have all its inputs carried over. A write that already
+ * ran and is unchanged is never run again. `rewritten` lists steps whose id now names a different write.
+ */
+export function carryOver(prev: Plan, results: Record<string, StepResult>, next: Plan, registry: Registry): { resume: Record<string, StepResult>; rewritten: string[] } {
+  const before = new Map(prev.steps.map((s) => [s.id, s]));
+  const after = new Map(next.steps.map((s) => [s.id, s]));
+  const { waves, deps } = validatePlan(next, registry);
+  const isWrite = (s: PlanStep): boolean => 'action' in s && registry.action(s.action)?.risk !== 'read';
+  const resume: Record<string, StepResult> = {};
+  const rewritten: string[] = [];
+  for (const id of waves.flat()) {
+    const step = after.get(id)!;
+    const old = before.get(id);
+    const prior = results[id];
+    if (!old || prior?.status !== 'done') continue;
+    if (!isDeepStrictEqual(definition(old), definition(step))) {
+      // same action and args over another list keeps its per-item keys, so finished items are not written twice
+      if (isWrite(old) && 'action' in old && 'action' in step && (old.action !== step.action || !isDeepStrictEqual(old.args, step.args))) rewritten.push(id);
+      continue;
+    }
+    const replanMarker = 'op' in step && step.op === 'replan'; // it has fired; firing again would stop the run
+    if (!isWrite(step) && !replanMarker && (deps[id] ?? []).some((d) => !resume[d])) continue;
+    resume[id] = prior;
+  }
+  return { resume, rewritten };
+}
 
 export async function execute(plan: Plan, opts: ExecuteOptions): Promise<ExecuteResult> {
   const { registry, clock, turnId, onStep } = opts;
@@ -114,7 +159,11 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
         return { ok: true, value, attempts, changes };
       } catch (e) {
         const error = toShape(e);
-        if (error.code === 'CONFLICT' && UNCHANGED_KINDS.has(def.kind)) return { ok: true, unchanged: true, attempts, changes: NO_CHANGES() };
+        if (alreadySo(error) && UNCHANGED_KINDS.has(def.kind)) {
+          // later steps may refer to the record ("$s1.id"), so keep its id as the result
+          const id = (input as { id?: unknown } | null)?.id;
+          return { ok: true, unchanged: true, attempts, changes: NO_CHANGES(), ...(typeof id === 'string' ? { value: { id } } : {}) };
+        }
         if (error.retryable && def.idempotent && attempts <= retry.max) {
           await new Promise((res) => setTimeout(res, retry.backoffMs));
           continue;
@@ -125,7 +174,8 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
   }
 
   async function runAction(step: ActionStep, def: ActionDef): Promise<StepResult> {
-    const base = `${turnId}:${step.id}`;
+    const revision = opts.keyRevision?.[step.id];
+    const base = `${turnId}:${step.id}${revision ? `:r${revision}` : ''}`;
     const t0 = performance.now();
     const done = (r: Omit<StepResult, 'stepId' | 'ms'>): StepResult => ({ stepId: step.id, ms: performance.now() - t0, ...r });
     if (step.forEach === undefined) {
@@ -161,15 +211,18 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
     return done({ status: 'done', handle: toHandle(step.id, okOuts.map(({ o }) => o.value).filter((v) => v !== undefined)), items, attempts });
   }
 
+  /** The branch an `if` did not take is skipped, also when the `if` itself is reused from a preview. */
+  function skipUntaken(step: Extract<PlanStep, { op: 'if' }>, handle: StepResult['handle']): void {
+    const taken = (handle?.data as { steps?: string[] } | undefined)?.steps ?? [];
+    for (const id of [...step.then, ...(step.else ?? [])]) if (!taken.includes(id)) branchSkipped.add(id);
+  }
+
   function runOperator(step: Extract<PlanStep, { op: string }>): StepResult {
     const t0 = performance.now();
     try {
       const handle = runOp(step, env, clock);
       if (step.op === 'replan') replan = { after: step.after, reason: step.reason };
-      if (step.op === 'if') {
-        const taken = (handle.data as { steps: string[] }).steps;
-        for (const id of [...step.then, ...(step.else ?? [])]) if (!taken.includes(id)) branchSkipped.add(id);
-      }
+      if (step.op === 'if') skipUntaken(step, handle);
       return { stepId: step.id, status: 'done', handle, attempts: 1, ms: performance.now() - t0 };
     } catch (e) {
       return { stepId: step.id, status: 'failed', error: toShape(e), attempts: 1, ms: performance.now() - t0 };
@@ -178,7 +231,12 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
 
   async function runStep(step: PlanStep): Promise<void> {
     const prior = opts.resume?.[step.id];
-    if (prior?.status === 'done' && prior.handle) { env.steps[step.id] = prior.handle; results[step.id] = prior; return; }
+    if (prior?.status === 'done' && prior.handle) {
+      env.steps[step.id] = prior.handle;
+      results[step.id] = prior;
+      if ('op' in step && step.op === 'if') skipUntaken(step, prior.handle);
+      return;
+    }
 
     const deps = validation.deps[step.id] ?? [];
     const skip = (reason: string, failure: boolean): void => {

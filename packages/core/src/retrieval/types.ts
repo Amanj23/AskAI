@@ -21,6 +21,10 @@ export interface RetrieverConfig {
   moduleBoost: number;
   entityBoost: number;
   defaultK: number;
+  /** Top hits each clause of a multi-part query is guaranteed, within half of k; 0 ranks the whole query only. */
+  clauseHits: number;
+  /** Smaller lists (the triage candidates) are ranked on the whole query only: clause slots cost them recall. */
+  clauseMinK: number;
   maxPerModule: number;
   /** Look-alikes added per selected action. */
   overlapPerAction: number;

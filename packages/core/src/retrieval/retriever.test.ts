@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import type { ActionDef, ActionId, ModuleDef, Registry } from '../types.ts';
 import { buildCards, splitCamel } from './cards.ts';
-import { createRetriever } from './retriever.ts';
+import { createRetriever, splitClauses } from './retriever.ts';
 import type { Embedder } from './types.ts';
 
 /** Deterministic bag-of-words hashing embedder (normalised). */
@@ -192,5 +192,40 @@ describe('retriever', () => {
   it('returns empty ranking for a query with no matches in BM25-only mode', async () => {
     const r = await createRetriever({ registry: reg, embedder: null });
     expect(await r.retrieve('zzzqqq')).toEqual([]);
+  });
+});
+
+describe('clause-level retrieval', () => {
+  const query = 'fetch a contact, void an issued invoice, cancel a booked appointment meeting, cancel a group event, cancel a recurring subscription billing and cancel a task to-do';
+
+  it('splits on punctuation and connectors, keeping decimals and addresses whole', () => {
+    expect(splitClauses('Find Ana. Email a@x.io about 4.5 hours, then make it live')).toEqual(['Find Ana', 'Email a@x.io about 4.5 hours', 'make it live']);
+    expect(splitClauses('list overdue invoices; draft email')).toEqual(['list overdue invoices', 'draft email']);
+    expect(splitClauses('cancel my appointment')).toEqual([]);
+    expect(splitClauses('invoices, please')).toEqual([]); // one-word fragments are not parts
+  });
+
+  it('gives each part its best hit within k, where the whole query alone would not', async () => {
+    const whole = await createRetriever({ registry: reg, embedder: fakeEmbedder(), config: { cacheDir: null, clauseHits: 0, needsCap: 0, needsCap2: 0, overlapPerAction: 0 } });
+    const split = await createRetriever({ registry: reg, embedder: fakeEmbedder(), config: { cacheDir: null, clauseMinK: 4, needsCap: 0, needsCap2: 0, overlapPerAction: 0 } });
+    const parts = [splitClauses(query)[0]!, splitClauses(query)[1]!]; // half of k is reserved: the first two parts' best
+    const best = await Promise.all(parts.map(async (p) => ids(await whole.retrieve(p, { k: 1 }))[0]!));
+    const plain = ids(await whole.retrieve(query, { k: 4 }));
+    const got = ids(await split.retrieve(query, { k: 4 }));
+    expect(got).toHaveLength(4);
+    for (const id of best) expect(got).toContain(id);
+    expect(best.some((id) => !plain.includes(id))).toBe(true);
+  });
+
+  it('a single-part query, or a list smaller than clauseMinK, ranks as before with one embedding call', async () => {
+    const embedder = fakeEmbedder();
+    const config = { cacheDir: null };
+    const split = await createRetriever({ registry: reg, embedder, config });
+    const whole = await createRetriever({ registry: reg, embedder: fakeEmbedder(), config: { ...config, clauseHits: 0 } });
+    for (const [q, k] of [['void an invoice', 20], [query, 8]] as const) {
+      const before = embedder.calls;
+      expect(await split.retrieve(q, { k })).toEqual(await whole.retrieve(q, { k }));
+      expect(embedder.calls - before).toBe(1);
+    }
   });
 });

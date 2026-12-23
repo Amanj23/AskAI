@@ -14,6 +14,8 @@ export const DEFAULT_CONFIG: RetrieverConfig = {
   moduleBoost: 1.5,
   entityBoost: 1.3,
   defaultK: 20,
+  clauseHits: 2,
+  clauseMinK: 20,
   maxPerModule: 6,
   overlapPerAction: 2,
   overlapIgnore: ['search', 'get', 'create'],
@@ -25,6 +27,21 @@ export const DEFAULT_CONFIG: RetrieverConfig = {
 };
 
 const byScoreThenId = (a: [ActionId, number], b: [ActionId, number]): number => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+
+/**
+ * The parts of a multi-part request: split at sentence punctuation, semicolons, line breaks, commas, "and" and
+ * "then". One-word fragments are dropped. Empty when there are fewer than two parts.
+ */
+export function splitClauses(query: string): string[] {
+  const parts = query
+    .split(/\n|;|[.!?](?=\s|$)|,\s|\s(?:and|then)\s/i)
+    .map((p) => p.trim().replace(/^(?:(?:and|then)\s+)+/i, ''))
+    .filter((p) => /\S\s+\S/.test(p));
+  const unique = [...new Map(parts.map((p) => [p.toLowerCase(), p])).values()];
+  return unique.length > 1 ? unique : [];
+}
+
+interface Ranking { fused: Map<ActionId, number>; bmRank: Map<ActionId, number>; embRank: Map<ActionId, number>; ranked: ActionId[] }
 
 export async function createRetriever(opts: CreateRetrieverOptions): Promise<Retriever> {
   const cfg: RetrieverConfig = {
@@ -59,36 +76,53 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
       const k = o.k ?? cfg.defaultK;
       const timings: Timings = { bm25: 0, embed: 0, fuse: 0 };
 
-      let t = performance.now();
-      const bm = ms.search(query, {}).map((r): [ActionId, number] => [r.id as ActionId, r.score]).sort(byScoreThenId).slice(0, cfg.fusionDepth);
-      timings.bm25 = performance.now() - t;
-
-      let emb: [ActionId, number][] = [];
-      if (embedder && index) {
-        t = performance.now();
-        const [qv] = await embedder.embed([(embedder.queryPrefix ?? '') + query]);
-        if (qv) emb = [...maxSimilarity(index, qv)].sort(byScoreThenId).slice(0, cfg.fusionDepth);
-        timings.embed = performance.now() - t;
-      }
-
-      t = performance.now();
-      const bmRank = new Map(bm.map(([id], i) => [id, i + 1]));
-      const embRank = new Map(emb.map(([id], i) => [id, i + 1]));
-      const fused = new Map<ActionId, number>();
-      for (const r of [bmRank, embRank]) for (const [id, rank] of r) fused.set(id, (fused.get(id) ?? 0) + 1 / (cfg.rrfK + rank));
-
       const mh = new Set(o.moduleHints ?? []);
       const eh = new Set(o.entityHints ?? []);
-      for (const [id, s] of fused) {
-        const d = defs.get(id);
-        if (!d) continue;
-        let m = 1;
-        if (mh.has(d.moduleId)) m *= cfg.moduleBoost;
-        if (eh.has(d.entity)) m *= cfg.entityBoost;
-        fused.set(id, s * m);
-      }
-      const ranked = [...fused].filter(([id]) => defs.has(id)).sort(byScoreThenId);
+      /** Hybrid ranking of one text; `vector` is its embedding, when there is an embedder. */
+      const rank = (text: string, vector: Float32Array | undefined): Ranking => {
+        let t = performance.now();
+        const bm = ms.search(text, {}).map((r): [ActionId, number] => [r.id as ActionId, r.score]).sort(byScoreThenId).slice(0, cfg.fusionDepth);
+        timings.bm25 += performance.now() - t;
 
+        let emb: [ActionId, number][] = [];
+        if (vector && index) {
+          t = performance.now();
+          emb = [...maxSimilarity(index, vector)].sort(byScoreThenId).slice(0, cfg.fusionDepth);
+          timings.embed += performance.now() - t;
+        }
+
+        t = performance.now();
+        const bmRank = new Map(bm.map(([id], i) => [id, i + 1]));
+        const embRank = new Map(emb.map(([id], i) => [id, i + 1]));
+        const fused = new Map<ActionId, number>();
+        for (const r of [bmRank, embRank]) for (const [id, n] of r) fused.set(id, (fused.get(id) ?? 0) + 1 / (cfg.rrfK + n));
+        for (const [id, s] of fused) {
+          const d = defs.get(id);
+          if (!d) continue;
+          let m = 1;
+          if (mh.has(d.moduleId)) m *= cfg.moduleBoost;
+          if (eh.has(d.entity)) m *= cfg.entityBoost;
+          fused.set(id, s * m);
+        }
+        const ranked = [...fused].filter(([id]) => defs.has(id)).sort(byScoreThenId).map(([id]) => id);
+        timings.fuse += performance.now() - t;
+        return { fused, bmRank, embRank, ranked };
+      };
+      const embed = async (texts: string[]): Promise<Float32Array[]> => {
+        if (!embedder || !index || texts.length === 0) return [];
+        const t = performance.now();
+        const vectors = await embedder.embed(texts.map((x) => (embedder.queryPrefix ?? '') + x));
+        timings.embed += performance.now() - t;
+        return vectors;
+      };
+
+      // the whole query is embedded on its own, so its ranking does not depend on whether it has clauses
+      const { fused, bmRank, embRank, ranked } = rank(query, (await embed([query]))[0]);
+      const clauses = cfg.clauseHits > 0 && k >= cfg.clauseMinK ? splitClauses(query) : [];
+      const vectors = await embed(clauses);
+      const perClause = clauses.map((c, i) => rank(c, vectors[i]).ranked);
+
+      const t = performance.now();
       const out: Retrieved[] = [];
       const chosen = new Set<ActionId>();
       const perModule = new Map<string, number>();
@@ -100,15 +134,27 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
         if (e !== undefined) r.embRank = e;
         return r;
       };
-      for (const [id] of ranked) {
-        if (out.length >= k) break;
+      const take = (id: ActionId): void => {
         const mod = defs.get(id)!.moduleId;
         const n = perModule.get(mod) ?? 0;
-        if (n >= cfg.maxPerModule) continue;
+        if (chosen.has(id) || n >= cfg.maxPerModule) return;
         perModule.set(mod, n + 1);
         chosen.add(id);
         out.push(make(id, 'ranked'));
+      };
+      // Every clause's best hits first (all first places, then all second places), so no part of a request is
+      // crowded out; the whole query's ranking fills the rest of k.
+      for (let place = 0; place < cfg.clauseHits; place++) {
+        for (const list of perClause) {
+          const id = list[place];
+          if (id !== undefined && out.length < Math.floor(k / 2)) take(id);
+        }
       }
+      for (const id of ranked) {
+        if (out.length >= k) break;
+        take(id);
+      }
+      out.sort((a, b) => byScoreThenId([a.id, a.score], [b.id, b.score]));
 
       // Overlap expansion: look-alikes from the same overlap group, best fused score first.
       const ignore = new Set(cfg.overlapIgnore);
@@ -150,7 +196,7 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
         }
         frontier = next;
       }
-      timings.fuse = performance.now() - t;
+      timings.fuse += performance.now() - t;
       last = timings;
       return out;
     },
