@@ -4,6 +4,8 @@ import {
   type LedgerEntry, type Plan, type PlanStep, type Registry, type StepResult,
 } from '../types.ts';
 import { resolveArgs, resolveRef, runOp, toHandle, validatePlan, type PlanError, type RefEnv } from '../plan/index.ts';
+import { idPrefix, wrongIdMessage } from '../plan/ids.ts';
+import { getPath } from '../filter.ts';
 
 export type Changes = Pick<LedgerEntry, 'created' | 'updated' | 'deleted' | 'external'>;
 export type ChangeRecorder = <T>(fn: () => Promise<T>) => Promise<{ value: T; changes: Changes }>;
@@ -73,6 +75,21 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
   let itemFailed = false; // some forEach item failed inside a step that stayed done
   const branchSkipped = new Set<string>();
   const held = new Set<string>(); // readsOnly: left pending
+  const idErrors: PlanError[] = []; // preview: a held write's `id` resolved to another entity's id (D-43)
+  /** Now that the reads have run, the ids a held write would get are known: each must be one of its entity's. */
+  const checkHeldIds = (a: ActionStep, items: unknown[] | undefined): void => {
+    const def = registry.action(a.action);
+    const prefix = def ? idPrefix(registry, def.entity) : undefined;
+    const raw = a.args?.id;
+    if (!def || !prefix || typeof raw !== 'string' || !raw.startsWith('$')) return;
+    let values: unknown[];
+    try {
+      if (raw.startsWith('$item')) values = (items ?? []).map((it) => (raw === '$item' ? it : getPath(it, raw.slice('$item.'.length))));
+      else { const v = resolveRef(raw, env); values = Array.isArray(v) ? v : [v]; }
+    } catch { return; }
+    const wrong = values.find((v) => typeof v === 'string' && !v.startsWith(prefix));
+    if (typeof wrong === 'string') idErrors.push({ stepId: a.id, code: 'WRONG_ID', message: wrongIdMessage(a.id, def.id, wrong, def.entity, prefix) });
+  };
   let replan: ExecuteResult['replan'];
   let clarify: ExecuteResult['clarify'];
   // Writes are recorded one at a time: a recorder that diffs a shared audit log would mix up concurrent writes.
@@ -175,8 +192,10 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
     if (deps.some((d) => held.has(d)) || (opts.readsOnly && isWrite(step))) {
       held.add(step.id);
       if (isWrite(step)) {
-        const f = (step as ActionStep).forEach;
-        try { const v = f ? resolveRef(f, env) : undefined; writeTargets[step.id] = Array.isArray(v) ? v.length : 1; } catch { writeTargets[step.id] = 1; }
+        const a = step as ActionStep;
+        let items: unknown[] | undefined;
+        try { const v = a.forEach ? resolveRef(a.forEach, env) : undefined; items = Array.isArray(v) ? v : undefined; writeTargets[step.id] = items?.length ?? 1; } catch { writeTargets[step.id] = 1; }
+        checkHeldIds(a, items);
       }
       return;
     }
@@ -207,6 +226,7 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
   if (replan) return { ...base, status: 'needs_replan', replan };
   if (clarify) return { ...base, status: 'needs_clarification', clarify };
   const anyFailure = failedish.size > 0 || itemFailed;
+  if (idErrors.length > 0) return { ...base, status: 'invalid', validationErrors: idErrors, writeTargets };
   if (!anyFailure && held.size > 0) return { ...base, status: 'preview', writeTargets };
   if (!anyFailure) return { ...base, status: 'done' };
   return { ...base, status: all.some((r) => r.status === 'done') ? 'partial' : 'failed' };

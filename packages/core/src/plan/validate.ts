@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { ActionStep, Plan, Registry } from '../types.ts';
 import { LOOKS_SYMBOLIC, isSymbolicDate } from '../dates.ts';
 import { REF_RE } from './refs.ts';
+import { idPrefix, wrongIdMessage } from './ids.ts';
 import { UNKNOWN, headField, outputShape, type Fields, type Shape } from './shapes.ts';
 
 export interface PlanError { stepId: string; code: string; message: string }
@@ -143,6 +144,13 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
       if ((/^@\S*$/.test(t) || LOOKS_SYMBOLIC.test(t)) && !isSymbolicDate(t)) {
         err(id, 'BAD_DATE', `"${t}" is not a supported date. Use @now, @today, @tomorrow, @yesterday, @lastWeek.start/end, @thisWeek.start/end, @nextWeek.start/end, @lastMonth.start/end, @thisMonth.start/end, or @today-15d / @today+7d, optionally followed by a 24-hour local time ("@tomorrow 15:00").`);
       }
+    }
+    // a literal record id must be one of this action's entity's ids (D-43); refs are checked in the preview
+    if ('action' in step) {
+      const lit = (step as ActionStep).args?.id;
+      const def = registry.action(step.action);
+      const prefix = def ? idPrefix(registry, def.entity) : undefined;
+      if (def && prefix && typeof lit === 'string' && !/^[$@{]/.test(lit) && !lit.startsWith(prefix)) err(id, 'WRONG_ID', wrongIdMessage(id, def.id, lit, def.entity, prefix));
     }
     for (const t of [...texts, ...(typeof forEach === 'string' ? [forEach] : [])]) {
       for (const m of t.matchAll(STEP_REF)) {

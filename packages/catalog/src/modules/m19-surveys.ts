@@ -262,7 +262,7 @@ export default defineModule({
       description: 'Summarize responses to a survey: response count, and per question the number answered plus an average (rating/nps), NPS score (nps: % promoters 9-10 minus % detractors 0-6), option counts (choices) or up to 3 sample answers (text).',
       synonyms: ['survey results', 'how did the survey go', 'average rating from survey', 'NPS result'],
       needs: ['M19.A03'],
-      entity: 'surveyResponses',
+      entity: 'surveys',
       risk: 'read',
       input: z.object({ id: z.string() }),
       output: z.object({

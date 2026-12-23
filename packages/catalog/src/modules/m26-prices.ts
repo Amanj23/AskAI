@@ -135,7 +135,7 @@ export default defineModule({
       id: 'M26.A09', name: 'Set default product price',
       description: 'Make a price the default for its product (used when a quote or invoice line names only the product). The price must be unarchived.',
       synonyms: ['make this the main price', 'primary price for product', 'default pricing'],
-      kind: 'link', risk: 'write', entity: 'products',
+      kind: 'link', risk: 'write', entity: 'prices',
       input: z.object({ id: z.string().describe('prices id to make the default') }),
       output: ENTITIES.products.schema,
       handler: (input, ctx) => {

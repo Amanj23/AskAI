@@ -93,3 +93,24 @@ describe('entity cards', () => {
     expect(leads.sample.id).toBe('led_0001');
   });
 });
+
+describe('an action\'s entity is the kind of record its `id` names (D-43)', () => {
+  it('holds for every action that takes an id: an id of its own entity is never NOT_FOUND as another entity', async () => {
+    const { z } = await import('zod');
+    const { createSeededStore } = await import('@askai/store');
+    const bad: string[] = [];
+    for (const a of createRegistry().actions()) {
+      const props = (z.toJSONSchema(a.input, { io: 'input', unrepresentable: 'any' }) as { properties?: Record<string, unknown> }).properties ?? {};
+      if (!('id' in props)) continue;
+      const store = createSeededStore();
+      const rec = store.c(a.entity as never).all()[0] as { id: string } | undefined;
+      if (!rec) { bad.push(`${a.id}: no ${a.entity} records`); continue; }
+      const ctx = { store, clock: store.clock, actor: { userId: 'usr_0001', name: 'Priya Admin', role: 'admin' } };
+      try { await a.handler(a.input.parse({ id: rec.id }) as never, ctx as never); } catch (e) {
+        const d = (e as { code?: string; details?: { entity?: string } });
+        if (d.code === 'NOT_FOUND' && d.details?.entity && d.details.entity !== a.entity) bad.push(`${a.id}: id means ${d.details.entity}, entity says ${a.entity}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  }, 60_000);
+});

@@ -219,7 +219,7 @@ export default defineModule({
       overlapGroup: 'send',
       useWhen: 'Following up on an unpaid issued invoice. For a plain email use Draft email; to issue a draft invoice use Issue invoice.',
       needs: ['M28.A10', 'M28.A03'],
-      kind: 'custom', risk: 'external', entity: 'emailMessages', idempotent: true,
+      kind: 'custom', risk: 'external', entity: 'invoices', idempotent: true,
       input: z.object({ id: z.string().describe('invoices id'), note: z.string().max(1000).optional().describe('extra text appended to the reminder') }),
       output: ENTITIES.emailMessages.schema,
       handler: (input, ctx) => {

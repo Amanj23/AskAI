@@ -86,6 +86,31 @@ describe('plan validation on the real catalog (D-28/D-29)', () => {
   });
 });
 
+describe('wrong-entity ids (D-43)', () => {
+  const reg = createRegistry() as unknown as Registry;
+  it('the validator rejects a literal id that is not one of the action entity\'s ids (an invoice number as an id)', () => {
+    const plan = { intent: 'void', steps: [{ id: 's1', action: 'M28.A09', args: { id: 'INV-1035' }, label: 'Void the invoice' }] } as Plan;
+    expect(validatePlan(plan, reg).errors.map((e) => e.code)).toEqual(['WRONG_ID']);
+  });
+
+  it('a fast-path plan that passes a contact id to an appointment action is caught in the preview and re-planned', async () => {
+    const lookup = { id: 's1', action: 'M01.A03', args: { query: 'Cordell Murphy', limit: 5 }, expect: 'one', label: 'Find Cordell Murphy' };
+    const wrong = { intent: 'move call', steps: [lookup, { id: 's2', action: 'M21.A04', args: { id: '$s1.items[0].id', startAt: '@tomorrow 15:00' }, label: 'Reschedule' }] };
+    const right = { intent: 'move call', steps: [
+      lookup,
+      { id: 's2', action: 'M21.A03', args: { contactIds: ['$s1.items[0].id'], statuses: ['booked'], limit: 10 }, expect: 'one', label: 'Find his booked call' },
+      { id: 's3', action: 'M21.A04', args: { id: '$s2.items[0].id', startAt: '@tomorrow 15:00' }, label: 'Reschedule' },
+    ] };
+    const { rt, llm, send } = await runtime([
+      resp({ route: 'direct', searchQuery: 'find contact; reschedule appointment', plan: wrong }),
+      resp({ type: 'plan', plan: right }),
+    ]);
+    await send({ text: "move Cordell Murphy's call to tomorrow 3pm" });
+    expect(llm.calls.map((c) => c.purpose)).toEqual(['triage', 'planner']);
+    expect(rt.store.c('appointments').require('apt_0003').startAt).toBe('2026-12-18T09:30:00.000Z'); // 15:00 IST
+  });
+});
+
 describe('changesFrom', () => {
   it('maps audit entries to ledger changes; outbox inserts are also external effects', () => {
     const e = (op: AuditEntry['op'], entity: string, id: string, after: unknown = {}, before: unknown = null): AuditEntry => ({ at: 't', op, entity, id, before, after });

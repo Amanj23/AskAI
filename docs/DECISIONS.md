@@ -346,3 +346,15 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Found:** "5 members; the remaining 2 aren't in the preview" was replaced by the plain report, because 2 (5 − 3) appears in no result.
 - **Decision:** a number is grounded if it is in the request or results, a minor-unit amount in major units, or the sum or difference of two numbers from those, using the first 200 distinct ones.
 - **Trade-off:** a made-up number that happens to equal a sum or difference passes. A wrong count still rarely equals one exactly, and the alternative was discarding correct answers.
+
+## After live dev run 2 (23 Dec, 20/30)
+
+### D-43 Wrong-entity ids are caught before any write, and the fast path falls back to the planner
+- **Found:** six run-2 failures were fast-path plans from the fast model. Three of them passed an id of the wrong kind: a contact's id to "reschedule appointment" (twice), and an invoice *number* ("INV-1035") as an invoice id. They failed at run time, so the turn failed instead of recovering.
+- **Convention:** an action's `entity` is the kind of record its `id` argument names. A check over all 343 actions that take an `id` found 5 labelled after something else (e.g. Send invoice reminder labelled with the email it writes); they were relabelled. A registry test now keeps it true.
+- **Decision:** every entity's ids share a prefix (`con_`, `apt_`, `inv_`), read from its entity card's sample row, so the core names no entity.
+  - A **literal** `id` with another prefix fails validation (`WRONG_ID`).
+  - An `id` taken **from an earlier step** is checked in the read-only preview, once the reads have run and the real ids are known. A mismatch returns `invalid` before any write.
+  - On the fast path, either failure sends the request to the planner instead of failing the turn.
+- **Why ids, not labels:** 3 actions return rows of another entity than their label (contact timeline, smart-list preview, quote → invoice), so a check based on labels would reject valid plans. The real ids can't be wrong.
+- **Tests:** real-catalog tests replay both run-2 failures (literal invoice number; contact id → reschedule, re-planned, correct appointment moved).

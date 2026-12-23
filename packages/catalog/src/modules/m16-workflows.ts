@@ -247,7 +247,7 @@ export default defineModule({
       description: 'List a workflow\'s runs, newest first, with a status summary. Optional status filter (running, completed, failed) and contactId.',
       synonyms: ['workflow runs', 'did the automation run', 'automation run log', 'failed workflow runs'],
       needs: ['M16.A03'],
-      entity: 'workflowRuns',
+      entity: 'workflows',
       risk: 'read',
       input: z.object({
         id: z.string(), status: z.enum(['running', 'completed', 'failed']).optional(), contactId: z.string().optional(),

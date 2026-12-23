@@ -185,7 +185,7 @@ export default defineModule({
       description: 'Dry-run a trigger against a sample payload: evaluates its conditions (field/op/value on the payload) and logs a test firing. Works on disabled triggers; never starts a workflow run or sends anything.',
       synonyms: ['simulate an event', 'try the trigger', 'would this event fire', 'test trigger conditions'],
       needs: ['M17.A03'],
-      entity: 'triggerFirings',
+      entity: 'eventTriggers',
       risk: 'write',
       input: z.object({ id: z.string(), sampleEvent: z.record(z.string(), z.unknown()).default({}).describe('event payload fields, e.g. {"formId":"frm_0001"}') }),
       output: z.object({

@@ -12,6 +12,8 @@ import { ungroundedNumbers } from './ground.ts';
 
 /** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
 export const MAX_DIRECT_STEPS = 3;
+/** gate(): the fast-path plan failed its preview; use the planner instead. */
+const FALL_BACK = Symbol('fall back to the planner');
 import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
 import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, summaryLine } from './session.ts';
 
@@ -126,8 +128,15 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   /* ---------------- preview + policy; resolves to the results to resume from, or undefined when the turn ended ---------------- */
   const execOpts = (t: Turn) => ({ registry, clock, turnId: t.id, planId: t.planId, makeContext: deps.makeContext, recordChanges: deps.recordChanges, retry: { max: 2, backoffMs: 100 }, last: lastEnv(t.s) });
 
-  async function gate(t: Turn, plan: Plan, resume?: Record<string, StepResult>): Promise<Record<string, StepResult> | undefined> {
+  function gate(t: Turn, plan: Plan, resume?: Record<string, StepResult>): Promise<Record<string, StepResult> | undefined>;
+  function gate(t: Turn, plan: Plan, resume: Record<string, StepResult> | undefined, fastPath: true): Promise<Record<string, StepResult> | undefined | typeof FALL_BACK>;
+  async function gate(t: Turn, plan: Plan, resume?: Record<string, StepResult>, fastPath = false): Promise<Record<string, StepResult> | undefined | typeof FALL_BACK> {
     const pv = await t.tr.span('preview', 'agent', () => execute(plan, { ...execOpts(t), readsOnly: true, ...(resume ? { resume } : {}) }));
+    // a fast-path plan the preview rejects (e.g. a wrong-entity id, D-43) goes to the planner instead of failing the turn
+    if (pv.status === 'invalid' && fastPath) {
+      await t.tr.span('triage.direct_rejected', 'agent', async () => undefined, { errors: (pv.validationErrors ?? []).map((e) => e.message) });
+      return FALL_BACK;
+    }
     // A replan step reached during the preview must fire again in the real run, so it never counts as done.
     for (const st of plan.steps) if ('op' in st && st.op === 'replan') delete pv.results[st.id];
     if (pv.status === 'invalid') { fail(t, `I couldn't build a valid plan: ${(pv.validationErrors ?? []).map((e) => e.message).join('; ')}`); return undefined; }
@@ -276,10 +285,11 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const plan = direct as unknown as Plan;
       const v = validatePlan(plan, registry);
       if (v.ok) {
-        const resume = await gate(t, plan);
-        return resume ? run(t, plan, resume) : undefined;
+        const resume = await gate(t, plan, undefined, true);
+        if (resume !== FALL_BACK) return resume ? run(t, plan, resume) : undefined;
+      } else {
+        await t.tr.span('triage.direct_rejected', 'agent', async () => undefined, { errors: v.errors.map((e) => e.message) });
       }
-      await t.tr.span('triage.direct_rejected', 'agent', async () => undefined, { errors: v.errors.map((e) => e.message) });
     }
 
     t.ids = await candidates(t, [prev, text, tri.searchQuery].filter(Boolean).join(' '), plannerK, tri.moduleHints);
