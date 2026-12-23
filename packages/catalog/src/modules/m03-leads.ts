@@ -6,7 +6,7 @@ import { ActionError } from '@askai/core';
 import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
-  matchesText,
+  tieredSearch,
   defineModule, getAction, createAction, patchAction, transitionAction, customAction,
 } from '../factories/index.ts';
 import { assertActiveUser, iso } from './_shared-a.ts';
@@ -131,14 +131,16 @@ export default defineModule({
           const contact = store.c('contacts').get(lead.contactId);
           const contactName = contact ? `${contact.firstName} ${contact.lastName}`.trim() : '';
           const contactEmail = contact?.email ?? null;
-          if (q && !matchesText(`${contactName} ${contactEmail ?? ''}`, q)) continue;
           const lastInboundAt = inbound.get(lead.contactId) ?? null;
           const replied = lastInboundAt !== null && Date.parse(lastInboundAt) > created;
           if (input.replied !== undefined && replied !== input.replied) continue;
           rows.push({ ...lead, contactName, contactEmail, lastInboundAt });
         }
-        rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
-        return { items: rows.slice(input.offset, input.offset + input.limit), total: rows.length };
+        const found = q
+          ? tieredSearch(rows, q, { name: (r) => r.contactName, text: (r) => `${r.contactName} ${r.contactEmail ?? ''}` })
+          : rows;
+        found.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
+        return { items: found.slice(input.offset, input.offset + input.limit), total: found.length };
       },
     }),
 
