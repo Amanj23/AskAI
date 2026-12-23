@@ -25,10 +25,35 @@ function single(n: Json | undefined): Json | undefined {
   return rest.length === 1 ? single(rest[0]) : n;
 }
 
+/** The row or record schema behind each field set, so later segments of a path can be checked too. */
+const schemas = new WeakMap<ReadonlySet<string>, Json>();
+
 /** Keys of a closed object schema, else null. */
 function closedKeys(n: Json | undefined): Fields {
   const s = single(n);
-  return s?.type === 'object' && s.additionalProperties === false && s.properties ? new Set(Object.keys(s.properties)) : null;
+  if (s?.type !== 'object' || s.additionalProperties !== false || !s.properties) return null;
+  const keys = new Set(Object.keys(s.properties));
+  schemas.set(keys, s);
+  return keys;
+}
+
+/** A field name below the first one that its (closed) parent object does not declare, with the names it does. */
+export function unknownNested(fields: Fields, path: string): { field: string; parent: string; valid: string[] } | null {
+  const [head = '', ...rest] = path.replace(/\[[^\]]*\]/g, '.[]').split('.');
+  let node = fields ? schemas.get(fields)?.properties?.[head] : undefined;
+  let parent = head;
+  for (const part of rest) {
+    const s = single(node);
+    if (s?.type === 'array' && (part === '[]' || /^\d+$/.test(part))) node = s.items;
+    else {
+      const keys = closedKeys(s); // null: open, a union, or not an object, so nothing can be said
+      if (!keys || part === '[]' || part === '') return null;
+      if (!keys.has(part)) return { field: part, parent, valid: [...keys] };
+      node = s!.properties![part];
+    }
+    parent += part === '[]' ? '[]' : `.${part}`;
+  }
+  return null;
 }
 
 export function outputShape(schema: z.ZodType): Shape {

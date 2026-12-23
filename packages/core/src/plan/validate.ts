@@ -4,7 +4,7 @@ import type { ActionStep, Plan, Registry } from '../types.ts';
 import { LOOKS_SYMBOLIC, isSymbolicDate } from '../dates.ts';
 import { REF_RE } from './refs.ts';
 import { badIds, wrongIdMessage } from './ids.ts';
-import { UNKNOWN, headField, outputShape, type Fields, type Shape } from './shapes.ts';
+import { UNKNOWN, headField, outputShape, unknownNested, type Fields, type Shape } from './shapes.ts';
 
 export interface PlanError { stepId: string; code: string; message: string }
 export interface PlanValidation {
@@ -58,7 +58,7 @@ function shapeOf(step: Plan['steps'][number], registry: Registry, rowFields: (re
 function checkOpFields(step: Extract<Plan['steps'][number], { op: string }>, rowFields: (ref: unknown) => Fields,
   unknownField: (id: string, field: string, source: string, fields: Fields) => void): void {
   const from = 'from' in step ? step.from : undefined;
-  const check = (field: string): void => unknownField(step.id, headField(field), `${String(from)} rows`, rowFields(from));
+  const check = (field: string): void => unknownField(step.id, field, `${String(from)} rows`, rowFields(from));
   switch (step.op) {
     case 'filter': step.where.forEach((c) => check(c.field)); break;
     case 'pick': step.fields.forEach(check); break;
@@ -89,23 +89,26 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
     const sh = m ? shapes.get(m[1]!) : undefined;
     return sh && (sh.list || m![2] === '') ? sh.fields : null;
   };
-  const unknownField = (id: string, field: string, source: string, fields: Fields): void => {
-    if (!fields || field === '' || fields.has(field)) return;
-    const avail = [...fields].slice(0, 25).join(', ');
-    err(id, 'UNKNOWN_FIELD', `Step ${id} uses field "${field}" of ${source}, which has no such field. Available: ${avail}.`);
+  const unknownField = (id: string, path: string, source: string, fields: Fields): void => {
+    const head = headField(path);
+    if (!fields || head === '') return;
+    const bad = fields.has(head) ? unknownNested(fields, path) : { field: head, parent: '', valid: [...fields] };
+    if (!bad) return;
+    const of = bad.parent ? `"${bad.parent}" in ${source}` : source;
+    err(id, 'UNKNOWN_FIELD', `Step ${id} uses field "${bad.field}" of ${of}, which has no such field. Available: ${bad.valid.slice(0, 25).join(', ')}.`);
   };
   /** Field part of a ref, checked against the referenced step's declared output. */
   const checkRefFields = (id: string, ref: string, itemFields: Fields): void => {
     const m = /^\$(s\d+|item)(.*)$/.exec(ref);
     if (!m) return;
     const path = m[2]!.replace(/^\./, '');
-    if (m[1] === 'item') { unknownField(id, headField(path), '$item', itemFields); return; }
+    if (m[1] === 'item') { unknownField(id, path, '$item', itemFields); return; }
     const sh = shapes.get(m[1]!);
     if (!sh || path === '' || path === 'count' || path === 'ids') return;
-    if (!sh.list) { unknownField(id, headField(path), m[1]!, sh.fields); return; }
+    if (!sh.list) { unknownField(id, path, m[1]!, sh.fields); return; }
     const row = /^(?:items)?\[[^\]]*\]\.?(.*)$/.exec(path);
-    if (row) unknownField(id, headField(row[1]!), `${m[1]} rows`, sh.fields);
-    else if (headField(path) !== 'items') unknownField(id, headField(path), m[1]!, sh.top);
+    if (row) unknownField(id, row[1]!, `${m[1]} rows`, sh.fields);
+    else if (headField(path) !== 'items') unknownField(id, path, m[1]!, sh.top);
   };
 
   for (const step of plan.steps) {
@@ -144,6 +147,7 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
     if (forEach === undefined && texts.some((t) => ITEM_REF.test(t))) {
       err(id, 'ITEM_OUTSIDE_FOREACH', `Step ${id} uses $item or {{item...}} but has no forEach. Add forEach with a list reference.`);
     }
+    if (typeof forEach === 'string' && REF_RE.test(forEach)) checkRefFields(id, forEach, null);
     const itemFields = forEach === undefined ? null : rowFields(forEach);
     for (const t of texts) {
       if (isBadRef(t)) err(id, 'BAD_REF', `Step ${id}: "${t}" is not a valid reference. Use $<stepId>..., $item... or $last.<stepId>.created/updated; if the value comes from a record, add a step that looks it up.`);
