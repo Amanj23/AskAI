@@ -1,7 +1,7 @@
 /** Agent turn orchestrator (DECISIONS D-25; DESIGN §1). Core never names a module or an action: selection is retrieval + models. */
 import { z } from 'zod';
 import type {
-  ActionId, AgentEvent, Clock, HandlerContext, LedgerEntry, LlmClient, LlmRequest, Plan, Registry, SessionContext, StepResult, TraceSpan,
+  ActionId, AgentEvent, Clock, HandlerContext, LedgerEntry, LlmClient, LlmRequest, Plan, Registry, SessionContext, StepOutcome, StepResult, TraceSpan,
 } from '../types.ts';
 import { carryOver, execute, type ChangeRecorder, type ExecuteResult } from '../exec/executor.ts';
 import { validatePlan } from '../plan/index.ts';
@@ -13,7 +13,7 @@ import { ungroundedNumbers } from './ground.ts';
 /** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
 export const MAX_DIRECT_STEPS = 3;
 import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
-import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, summaryLine } from './session.ts';
+import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, stepOutcomes, summaryLine } from './session.ts';
 
 export type TurnInput = { text: string } | { confirm: { planId: string; decision: 'yes' | 'no' } };
 export interface AgentDeps {
@@ -52,7 +52,8 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   const { registry, retriever, clock, models } = deps;
   const { triageK = 8, plannerK = 20, maxRepairs = 1, maxReplans = 1 } = deps.config ?? {};
   const pricing = deps.pricing ?? loadPricing();
-  const now = (): string => `${clock.now().toLocaleString('sv-SE', { timeZone: clock.timeZone })} (${clock.timeZone})`;
+  // the weekday lets the model count to a named day ("before Friday") without working it out from the date
+  const now = (): string => `${clock.now().toLocaleDateString('en-US', { weekday: 'long', timeZone: clock.timeZone })} ${clock.now().toLocaleString('sv-SE', { timeZone: clock.timeZone })} (${clock.timeZone})`;
 
   async function ask(t: Turn, purpose: LlmRequest['purpose'], model: string, system: string, messages: Msg[], schema: Record<string, unknown> | undefined, maxTokens: number): Promise<unknown> {
     const r = await t.llm.complete({
@@ -169,6 +170,8 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     const keyRevision: Record<string, number> = {};
     let r: ExecuteResult;
     const ledger: LedgerEntry[] = [];
+    // kept across replans; a rewritten step (new key revision) does not overwrite what its predecessor did
+    const outcomes = new Map<string, StepOutcome>();
     for (let replans = 0; ; replans++) {
       for (const done of Object.values(resume)) if (done.status === 'done') t.say({ kind: 'step', turnId: t.id, result: done, label: plan.steps.find((st) => st.id === done.stepId)?.label ?? done.stepId });
       const current = plan;
@@ -178,6 +181,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       }));
       ledger.push(...r.ledger);
       t.s.ledger.push(...r.ledger);
+      for (const o of stepOutcomes(current, r.results, registry, lastEnv(t.s))) outcomes.set(`${o.stepId}:${keyRevision[o.stepId] ?? 0}`, o);
       if (r.status === 'invalid') return fail(t, `I couldn't run that plan: ${(r.validationErrors ?? []).map((e) => e.message).join('; ')}`);
       if (r.status !== 'needs_replan' || replans >= maxReplans) break;
       const extra = `REPLAN: ${r.replan?.reason ?? ''}\nCurrent plan:\n${JSON.stringify(plan)}\nResults so far (count + preview only):\n${renderResults(plan, r.results)}\nReturn the complete revised plan; keep the ids of steps that are already done.`;
@@ -199,7 +203,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const status = r.results[st.id]?.status;
       if (status === 'done' || status === 'failed' || status === 'skipped') counts[status]++; else counts.pending++;
     }
-    commit(t, plan, r.results, ledger);
+    commit(t, plan, r.results, ledger, [...outcomes.values()]);
     t.say({ kind: 'final', turnId: t.id, message, summary: counts });
   }
 
@@ -260,10 +264,12 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     }).join('\n');
   }
 
-  function commit(t: Turn, plan: Plan, results: Record<string, StepResult>, ledger: LedgerEntry[]): void {
+  function commit(t: Turn, plan: Plan, results: Record<string, StepResult>, ledger: LedgerEntry[], outcomes: StepOutcome[]): void {
     const { s } = t;
     delete s.pending;
     s.lastPlan = { planId: planIdFor(t.id), plan, executed: true };
+    s.lastOutcomes = outcomes;
+    delete s.declined;
     for (const st of actionSteps(plan)) {
       const h = results[st.id]?.handle;
       const entity = registry.action(st.action)?.entity;
@@ -277,7 +283,11 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   async function confirm(t: Turn, decision: 'yes' | 'no', planId?: string): Promise<void> {
     const p = t.s.pending;
     if (p?.kind !== 'confirm' || (planId !== undefined && p.planId !== planId)) return t.say({ kind: 'final', turnId: t.id, message: 'There is nothing waiting for confirmation.', summary: ZERO });
-    if (decision === 'no') { delete t.s.pending; return t.say({ kind: 'final', turnId: t.id, message: 'Cancelled — nothing was changed.', summary: ZERO }); }
+    if (decision === 'no') {
+      t.s.declined = { planId: p.planId, plan: p.plan, reads: stepOutcomes(p.plan, resumeFrom(p.readResults), registry, lastEnv(t.s)) };
+      delete t.s.pending;
+      return t.say({ kind: 'final', turnId: t.id, message: 'Cancelled — nothing was changed.', summary: ZERO });
+    }
     delete t.s.pending; // an approval is used once, even if the run stops early (D-34)
     t.planId = p.planId;
     await run(t, p.plan, resumeFrom(p.readResults));
@@ -315,7 +325,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     }
 
     t.ids = await candidates(t, [prev, text, tri.searchQuery].filter(Boolean).join('\n'), plannerK, tri.moduleHints);
-    const detail = tri.route === 'followup' || tri.route === 'clarify_reply' || tri.route === 'confirm_reply' || s.pending !== undefined;
+    const detail = tri.route === 'followup' || tri.route === 'clarify_reply' || tri.route === 'confirm_reply' || s.pending !== undefined || s.declined !== undefined;
     const next = await planner(t, { detail, purpose: 'planner' }, (p) => gate(t, p));
     if (next) await run(t, next.plan, next.resume);
   }
@@ -335,6 +345,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
           try { emit(e); } catch { /* a broken listener must not break the turn */ }
         },
       };
+      const declinedBefore = session.declined;
       try {
         if ('confirm' in input) { t.text = ''; await confirm(t, input.confirm.decision, input.confirm.planId); } else await converse(t);
       } catch (e) {
@@ -343,7 +354,10 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
         if (!t.ended) fail(t, `Something went wrong: ${message}`);
       } finally {
         session.turnSummaries.push(summaryLine(t.text, t.outcome || 'no result'));
-        if (t.text) session.lastUserMessage = t.text;
+        if (t.text) {
+          session.lastUserMessage = t.text;
+          if (session.declined === declinedBefore) delete session.declined; // one typed turn only
+        }
       }
     },
   };

@@ -30,6 +30,7 @@ References: "$s1" (a list step gives its items), "$s1.items[*].contactId", "$s1.
 Previous executed plan: "$last.<stepId>.created" / "$last.<stepId>.updated" are the ids that step created or changed.
 Templates inside strings: "Follow up with {{item.name}}".
 Dates: never write calendar dates for relative times. Use @now, @today, @tomorrow, @yesterday, @thisWeek.start, @thisWeek.end, @lastWeek.start, @lastWeek.end, @nextWeek.start, @thisMonth.start, @lastMonth.start, @today-15d, @today+7d, @now+24h. A time of day goes after a day, as 24-hour local time: "@tomorrow 15:00", "@today+7d 09:30" (no zone). Times relative to a future event inside a workflow or trigger use that action's numeric fields (e.g. dueInHours), never @dates.
+Date boundaries: "past", "overdue" or "expired" means earlier than the start of today (upper bound "@today"). "Before a day" stops at that day's 00:00, so the day itself is out; "by" or "on or before a day" includes all of it (upper bound that day at 23:59); "after a day" starts at 00:00 of the next one. Write a named day by counting from NOW ("@today+3d 00:00"). In a filter, use "lt" for a 00:00 upper bound.
 
 Rules:
 - Pick the most specific action. "Draft" creates drafts and never sends; "send" sends. A domain action (e.g. an invoice reminder) beats a generic one only when the user asked for that effect.
@@ -81,7 +82,7 @@ export const PLANNER_SYSTEM = `You are the planner of "Ask AI", an assistant tha
 
 Replans: if CONTEXT shows a REPLAN request with results of steps already done, return the complete revised plan and keep the ids and contents of the done steps unchanged (they are not run again).
 
-Follow-ups: if CONTEXT shows a PENDING plan (not executed), return the full revised plan. If it shows an EXECUTED plan, the work is already done: change it, don't redo it. Start from the records it created or changed ("$last.<stepId>.created" / ".updated"). To narrow the set, cancel or archive the ones that no longer fit; to change a field, update those records. Never create them again, and repeat no other write unless the user asks.
+Follow-ups: if CONTEXT shows a PENDING plan (not executed), return the full revised plan. If it shows an EXECUTED plan, the work is already done: change it, don't redo it. Start from the records it created or changed ("$last.<stepId>.created" / ".updated"). To narrow the set, cancel or archive the ones that no longer fit; to change a field, update those records. Never create them again, and repeat no other write unless the user asks. "Step results" lists, by id, what each step found and which items failed: to act again on only some of them, look the records up and filter on "id" with op "in". If CONTEXT shows a DECLINED plan, none of it ran: plan what the user asks for now, using the ids its reads found. Its step references do not carry over, and "$last" never refers to it.
 
 ${DSL}`;
 

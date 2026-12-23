@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import type { ActionDef, Plan, PlanStep, Registry } from '../types.ts';
 import { MAX_PLAN_STEPS, validatePlan } from './validate.ts';
-import { outputShape, undeclaredFields } from './shapes.ts';
+import { outputShape, undeclaredFields, unknownNested } from './shapes.ts';
 
 const lead = z.object({ id: z.string(), contactId: z.string(), name: z.string(), source: z.string(), owner: z.object({ id: z.string() }).nullable() });
 const rep = z.object({ userId: z.string(), name: z.string(), available: z.boolean() });
@@ -63,6 +63,23 @@ describe('field checks against declared outputs', () => {
 
   it('checks the first segment of nested paths only', () => {
     expect(codes(plan({ id: 's8', op: 'filter', from: '$s1', where: [{ field: 'owner.id', op: 'eq', value: 'u' }], label: 'x' }))).toEqual([]);
+  });
+
+  it('rejects an unknown field below the first one, and lists the valid ones', () => {
+    const r = validatePlan(plan({ id: 's8', action: 'M06.A01', args: { title: '{{s1.items[0].owner.email}}' }, label: 'x' }), registry);
+    expect(r.errors.map((e) => e.code)).toEqual(['UNKNOWN_FIELD']);
+    expect(r.errors[0]!.message).toContain('"email" of "owner" in s1 rows');
+    expect(r.errors[0]!.message).toContain('Available: id.');
+    expect(codes(swap('s5', { op: 'filter', from: '$s1', where: [{ field: 'owner.name', op: 'eq', value: 'x' }] } as Partial<PlanStep>))).toContain('s5:UNKNOWN_FIELD');
+    expect(codes(swap('s7', { args: { title: 'x', ownerId: '$item.owner.userId' }, forEach: '$s1' } as Partial<PlanStep>))).toEqual(['s7:UNKNOWN_FIELD']);
+    expect(codes(plan({ id: 's8', action: 'M06.A01', forEach: '$s1.rows', args: { title: 'x' }, label: 'x' }))).toEqual(['s8:UNKNOWN_FIELD']);
+  });
+
+  it('accepts real nested fields, and says nothing below an open object', () => {
+    expect(codes(plan({ id: 's8', action: 'M06.A01', args: { title: '{{s1.items[0].owner.id}} {{s1.items[0].name.length}}' }, label: 'x' }))).toEqual([]);
+    const loose = outputShape(z.object({ meta: z.record(z.string(), z.unknown()), tags: z.array(z.object({ id: z.string() })), any: z.unknown() }));
+    for (const path of ['meta.anything.deeper', 'any.x', 'tags[0].id', 'tags.0.id', 'tags.length']) expect(unknownNested(loose.fields, path)).toBeNull();
+    expect(unknownNested(loose.fields, 'tags[*].name')).toMatchObject({ field: 'name', valid: ['id'] });
   });
 
   it('knows derived shapes: pick narrows, group_count yields key/count, forEach collects outputs, wrapper fields', () => {

@@ -275,6 +275,21 @@ export interface LedgerEntry {
   external: { channel: 'sms' | 'email' | 'publish' | 'payment'; id: RecordId }[];
 }
 
+/** What one executed step did: ids and error codes only, never record data, so a follow-up can name them. */
+export interface StepOutcome {
+  stepId: string;
+  source: ActionId | OpStep['op'];
+  status: StepStatus;
+  /** True for a state-changing action. */
+  write: boolean;
+  count: number;
+  ids: RecordId[];
+  /** forEach steps, one per item. `key` is the item's id, or "#n" (its position) when it has none. */
+  items?: { key: string; status: 'done' | 'failed'; id?: RecordId; code?: ActionErrorCode }[];
+  /** Error code of a failed step. */
+  code?: ActionErrorCode;
+}
+
 /* ------------------------------------------------------------------ */
 /* Policy                                                              */
 /* ------------------------------------------------------------------ */
@@ -307,6 +322,10 @@ export interface SessionContext {
   /** The previous typed user message (D-20 retrieval context and clarify replies). */
   lastUserMessage?: string;
   ledger: LedgerEntry[];
+  /** Per-step outcomes of `lastPlan`, including reads and failed items. */
+  lastOutcomes?: StepOutcome[];
+  /** A plan the user turned down, with what its reads found. Kept for the next typed turn only. */
+  declined?: { planId: string; plan: Plan; reads: StepOutcome[] };
 }
 
 /* ------------------------------------------------------------------ */
