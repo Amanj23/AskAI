@@ -235,6 +235,10 @@ export interface ResultHandle {
   stepId: string;
   kind: 'list' | 'record' | 'scalar' | 'none';
   count: number;
+  /** Matches in total, set only when a paged list holds fewer rows (`count`) than exist. */
+  total?: number;
+  /** Set when a step needed every match but the list is incomplete (paging cap or an explicit page limit). */
+  truncated?: boolean;
   ids: RecordId[];
   /** At most 3 rows, trimmed to key fields. */
   preview: Record<string, unknown>[];

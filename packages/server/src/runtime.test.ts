@@ -205,3 +205,35 @@ describe('createChangeRecorder', () => {
     expect(a.value).not.toEqual(b.value);
   });
 });
+
+describe('lists longer than one page', () => {
+  const MATCHES = 1200;
+
+  it('counts every match, confirms the full number and writes to all of them', async () => {
+    const plan = { intent: 'reassign the contacts of one city', steps: [
+      { id: 's1', action: 'M01.A03', args: { cities: ['Bulkville'] }, label: 'Find the contacts' },
+      { id: 's2', action: 'M01.A07', forEach: '$s1', args: { id: '$item.id', ownerId: 'usr_0005' }, label: 'Assign each contact' },
+    ] };
+    const { rt, session, send } = await runtime([
+      resp({ route: 'complex', searchQuery: 'search contacts assign contact owner' }),
+      resp({ type: 'plan', plan }),
+      { text: 'Assigned the contacts.', usage, model: 'claude-haiku-5-5', durationMs: 1 },
+    ]);
+    const contacts = rt.store.c('contacts');
+    const template = contacts.all()[0]!;
+    for (let i = 0; i < MATCHES; i++) {
+      contacts.insert({ ...template, id: `con_bulk_${i}`, firstName: `Bulk${i}`, email: `bulk${i}@example.com`, city: 'Bulkville', ownerId: null, archived: false, mergedIntoId: null });
+    }
+
+    const first = await send({ text: 'give every Bulkville contact to the first rep' });
+    const card = first.find((e) => e.kind === 'plan');
+    expect(card?.kind === 'plan' && card.confirmation?.preview[0]).toMatchObject({ count: MATCHES, label: 'Assign each contact' });
+    const pending = session.pending as { planId: string; readResults: Record<string, { count: number; total?: number }> };
+    expect(pending.readResults.s1).toMatchObject({ count: MATCHES });
+
+    await send({ confirm: { planId: pending.planId, decision: 'yes' } });
+    const mine = contacts.all().filter((c) => c.city === 'Bulkville');
+    expect(mine).toHaveLength(MATCHES);
+    expect(mine.filter((c) => c.ownerId === 'usr_0005')).toHaveLength(MATCHES);
+  });
+});

@@ -50,7 +50,7 @@ export function resultChip(result: StepResult): string {
   }
   const h = result.handle;
   if (!h || h.kind === 'none') return '';
-  if (h.kind === 'list') return plural(h.count, 'result');
+  if (h.kind === 'list') return h.total === undefined ? plural(h.count, 'result') : `${h.count} of ${plural(h.total, 'result')}`;
   if (h.kind === 'scalar') {
     return typeof h.data === 'number' || typeof h.data === 'string'
       ? String(h.data)

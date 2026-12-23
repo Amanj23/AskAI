@@ -88,7 +88,7 @@ export function renderResults(plan: Plan, results: Record<string, StepResult>): 
     const r = results[st.id];
     const h: ResultHandle | undefined = r?.handle;
     const bits = [`status ${r?.status ?? 'pending'}`];
-    if (h) bits.push(`count ${h.count}`, `preview ${JSON.stringify(h.preview.slice(0, 3))}`);
+    if (h) bits.push(`count ${h.count}${h.total === undefined ? '' : ` of ${h.total} total`}${h.truncated ? ' (incomplete: not every match was processed)' : ''}`, `preview ${JSON.stringify(h.preview.slice(0, 3))}`);
     if (r?.error) bits.push(`error: ${r.error.message}`);
     if (r?.skippedBecause) bits.push(`skipped: ${r.skippedBecause}`);
     if (r?.unchanged) bits.push('unchanged: already in the requested state');
