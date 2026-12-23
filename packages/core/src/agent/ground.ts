@@ -12,9 +12,20 @@ const NUM = /(?<![\w.\-/])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w\-/])|(?<![\w.\-/,])
 const values = (text: string): number[] =>
   [...text.replace(DATE_WORDS, ' ').replace(TIME, ' ').matchAll(NUM)].map((m) => Number(m[0].replace(/,/g, '')));
 
-/** Numbers in `answer` that none of `sources` contains. Money may be shown in major units of a minor-unit amount. */
+/** Distinct source numbers used for sums and differences (bounds the pair count). */
+const MAX_PAIRED = 200;
+
+/**
+ * Numbers in `answer` that none of `sources` contains. Money may be shown in major units of a minor-unit amount, and
+ * a number may be the sum or difference of two source numbers ("5 members, 3 shown, the other 2"; D-42).
+ */
 export function ungroundedNumbers(answer: string, sources: readonly string[]): number[] {
+  const src = [...new Set(sources.flatMap(values))];
   const known = new Set<number>();
-  for (const n of sources.flatMap(values)) { known.add(n); known.add(n / 100); }
+  for (const n of src) { known.add(n); known.add(n / 100); }
+  const paired = src.slice(0, MAX_PAIRED);
+  for (let i = 0; i < paired.length; i++) {
+    for (let j = i + 1; j < paired.length; j++) { known.add(paired[i]! + paired[j]!); known.add(Math.abs(paired[i]! - paired[j]!)); }
+  }
   return [...new Set(values(answer))].filter((n) => !known.has(n));
 }

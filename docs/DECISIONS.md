@@ -341,3 +341,8 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 ### D-41 "Issue invoice" and "Send invoice reminder" say when to use the other
 - **Found:** "Send a payment reminder for INV-1098" planned Issue invoice (M28.A07). Its synonym "send the invoice" pulled it in, and neither description said where its job ends.
 - **Decision:** M28.A07 is for drafts only and points to M28.A08 for reminders about issued invoices. Its synonym is now "send the draft invoice"; M28.A08 gains "payment reminder". Catalog metadata only (rule 3). Recall unchanged.
+
+### D-42 The grounding check accepts sums and differences of source numbers
+- **Found:** "5 members; the remaining 2 aren't in the preview" was replaced by the plain report, because 2 (5 − 3) appears in no result.
+- **Decision:** a number is grounded if it is in the request or results, a minor-unit amount in major units, or the sum or difference of two numbers from those, using the first 200 distinct ones.
+- **Trade-off:** a made-up number that happens to equal a sum or difference passes. A wrong count still rarely equals one exactly, and the alternative was discarding correct answers.

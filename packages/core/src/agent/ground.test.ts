@@ -9,6 +9,11 @@ describe('ungroundedNumbers', () => {
     expect(ungroundedNumbers('Tagged 30 contacts as VIP', ['tag the top 30 contacts', 'count 30'])).toEqual([]);
   });
 
+  it('accepts a sum or difference of two source numbers (D-42)', () => {
+    expect(ungroundedNumbers('Found 5 members; 3 are shown, the remaining 2 are not.', ['count 5, preview of 3'])).toEqual([]);
+    expect(ungroundedNumbers('8 in total', ['5 done', '3 failed'])).toEqual([]);
+  });
+
   it('flags numbers that appear nowhere in the inputs', () => {
     expect(ungroundedNumbers('Sent 12 reminders.', [results])).toEqual([12]);
     expect(ungroundedNumbers('Collected 3.5 thousand from 2 customers', [results])).toEqual([3.5, 2]);
