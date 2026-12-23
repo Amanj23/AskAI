@@ -98,9 +98,11 @@ export function resolveRef(ref: string, env: RefEnv): unknown {
     return walk(env.item, path);
   }
   if (head === 'last') {
-    const lm = /^\.(s\d+)\.(created|updated)$/.exec(rest);
-    if (!lm) throw new Error(`"${ref}" is not valid: use $last.<stepId>.created or $last.<stepId>.updated`);
-    return env.last?.[lm[2] as 'created' | 'updated'][lm[1]!] ?? [];
+    const lm = /^\.(s\d+)\.(created|updated)(?:\[(\d+)\])?$/.exec(rest);
+    if (!lm) throw new Error(`"${ref}" is not valid: use $last.<stepId>.created or $last.<stepId>.updated, optionally with [N]`);
+    const ids = env.last?.[lm[2] as 'created' | 'updated'][lm[1]!] ?? [];
+    // out of range is a missing value, like "$s1.items[9]"
+    return lm[3] === undefined ? ids : ids[Number(lm[3])];
   }
   const handle = env.steps[head];
   if (!handle) throw new Error(`"${ref}" refers to step ${head}, which has no result (unknown step, or it has not run)`);
