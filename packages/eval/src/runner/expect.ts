@@ -9,6 +9,21 @@ export interface Call { actionId: ActionId; args: unknown }
 export type Expect = Scenario['turns'][number]['expect'];
 export type Outcome = Expect['outcome'] | 'none';
 
+/** What kind of mistake a failed run made; the report labels each run with its first one. */
+export type FailureType = 'entity' | 'action' | 'params' | 'behaviour' | 'state' | 'crash';
+
+const isRecordId = (v: unknown): boolean => typeof v === 'string' && /^[a-z]{3}_\d{4}$/.test(v);
+
+/** Is the params mismatch about which record was meant (an id argument), or about some other value? */
+function mismatchType(actual: unknown, expected: unknown, key = ''): FailureType {
+  if (expected && typeof expected === 'object' && !Array.isArray(expected)) {
+    const got = (actual && typeof actual === 'object' ? actual : {}) as Record<string, unknown>;
+    const wrong = Object.entries(expected).filter(([k, v]) => !deepMatch(got[k], v));
+    return wrong.some(([k, v]) => mismatchType(got[k], v, k) === 'entity') ? 'entity' : 'params';
+  }
+  return /^id$|Ids?$/.test(key) || [expected].flat().some(isRecordId) ? 'entity' : 'params';
+}
+
 export interface TurnObservation {
   expect: Expect;
   /** Events of the reply to the typed message, before any confirm click or edit. */
@@ -50,18 +65,20 @@ export function outcomeOf(o: Pick<TurnObservation, 'first' | 'events' | 'calls' 
   return has('final') || has('plan') ? 'answer' : 'none';
 }
 
-export function checkTurn(o: TurnObservation): { outcome: Outcome; failures: string[] } {
+export function checkTurn(o: TurnObservation): { outcome: Outcome; failures: string[]; failureType?: FailureType } {
   const x = o.expect;
   const failures: string[] = [];
+  let failureType: FailureType | undefined;
+  const fail = (type: FailureType, message: string): void => { failureType ??= type; failures.push(message); };
   const outcome = outcomeOf(o);
   const allowed: Outcome[] = [x.outcome, ...(x.outcome_alt ?? [])];
-  for (const { e } of o.events) if (e.kind === 'error') failures.push(`agent error: ${e.message}`);
-  if (!allowed.includes(outcome)) failures.push(`outcome was ${outcome}, expected ${allowed.join(' or ')} (reply: ${responseText(o.events).slice(0, 200) || 'none'})`);
+  for (const { e } of o.events) if (e.kind === 'error') fail('crash', `agent error: ${e.message}`);
+  if (!allowed.includes(outcome)) fail('behaviour', `outcome was ${outcome}, expected ${allowed.join(' or ')} (reply: ${responseText(o.events).slice(0, 200) || 'none'})`);
 
   // An accepted alternative outcome (e.g. answering instead of planning) carries no confirmation requirement.
   if (x.confirmation !== undefined && !(x.outcome_alt ?? []).includes(outcome as Expect['outcome'])) {
     const asked = o.first.some(({ e }) => e.kind === 'plan' && e.needsConfirmation);
-    if (asked !== x.confirmation) failures.push(x.confirmation ? 'confirmation was expected but not requested' : 'confirmation was requested but not expected');
+    if (asked !== x.confirmation) fail('behaviour', x.confirmation ? 'confirmation was expected but not requested' : 'confirmation was requested but not expected');
   }
 
   const planned = plannedSteps(o.events);
@@ -70,21 +87,21 @@ export function checkTurn(o: TurnObservation): { outcome: Outcome; failures: str
   // A turn that ended on an accepted clarify/unsupported ran no plan, so "must use" checks don't apply (forbidden ones still do).
   const ranNothing = (x.outcome_alt ?? []).includes(outcome as Expect['outcome']) && (outcome === 'clarify' || outcome === 'unsupported');
   if (!ranNothing) {
-    for (const id of x.actions_include ?? []) if (!used.has(id)) failures.push(`missing action ${id} (used: ${list})`);
-    for (const any of x.actions_include_any ?? []) if (!any.some((id) => used.has(id))) failures.push(`none of ${any.join('/')} used (used: ${list})`);
+    for (const id of x.actions_include ?? []) if (!used.has(id)) fail('action', `missing action ${id} (used: ${list})`);
+    for (const any of x.actions_include_any ?? []) if (!any.some((id) => used.has(id))) fail('action', `none of ${any.join('/')} used (used: ${list})`);
   }
-  for (const id of x.actions_exclude ?? []) if (used.has(id)) failures.push(`forbidden action ${id} was planned or executed`);
+  for (const id of x.actions_exclude ?? []) if (used.has(id)) fail('action', `forbidden action ${id} was planned or executed`);
 
   for (const [id, params] of Object.entries(ranNothing ? {} : x.params ?? {})) {
     // Resolved args of the first call; a write that never ran (cancelled) is checked on its planned literals.
     const call = o.calls.find((c) => c.actionId === id);
     const args = call ? call.args : planned.find((p) => p.actionId === id)?.args;
-    if (args === undefined) failures.push(`params: ${id} was never called`);
-    else if (!deepMatch(canonical(args), canonical(params))) failures.push(`params of ${id}: got ${JSON.stringify(args).slice(0, 200)}, expected ${JSON.stringify(params)}`);
+    if (args === undefined) fail('action', `params: ${id} was never called`);
+    else if (!deepMatch(canonical(args), canonical(params))) fail(mismatchType(canonical(args), canonical(params)), `params of ${id}: got ${JSON.stringify(args).slice(0, 200)}, expected ${JSON.stringify(params)}`);
   }
 
   const reply = responseText(o.events).toLowerCase();
-  for (const m of x.response_mentions ?? []) if (!reply.includes(m.toLowerCase())) failures.push(`reply does not mention "${m}" (reply: ${reply.slice(0, 200) || 'none'})`);
-  for (const m of x.response_must_not ?? []) if (reply.includes(m.toLowerCase())) failures.push(`reply contains forbidden "${m}"`);
-  return { outcome, failures };
+  for (const m of x.response_mentions ?? []) if (!reply.includes(m.toLowerCase())) fail('behaviour', `reply does not mention "${m}" (reply: ${reply.slice(0, 200) || 'none'})`);
+  for (const m of x.response_must_not ?? []) if (reply.includes(m.toLowerCase())) fail('behaviour', `reply contains forbidden "${m}"`);
+  return { outcome, failures, ...(failureType ? { failureType } : {}) };
 }

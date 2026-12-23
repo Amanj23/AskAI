@@ -42,3 +42,14 @@ describe('assertion failures read as sentences', () => {
     expect(outbox!.detail).toBe('messages sent (outbox): expected exactly 1, got 0');
   });
 });
+
+describe('report: failure types', () => {
+  it('labels failed rows and counts runs by type', () => {
+    const runs: ScenarioRun[] = [{ ...run('dev-a', 1, false, ['x']), failureType: 'entity' }, { ...run('dev-b', 1, false, ['y']), failureType: 'state' }, run('dev-c', 1, true)];
+    const md = markdown(meta, summarize(runs), runs);
+    expect(summarize(runs).failureTypes).toEqual({ entity: 1, state: 1 });
+    expect(md).toContain('Failed runs by first failure type: entity 1, state 1.');
+    expect(md).toContain('| ✗ | fast | entity |');
+    expect(md).toContain('| ✓ | fast | - |');
+  });
+});

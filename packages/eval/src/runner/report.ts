@@ -61,13 +61,13 @@ const cell = (t: string): string => t.replace(/\s+/g, ' ').replace(/\|/g, '\\|')
 /** One row per scenario: what was asked, how each run went, and the path it took (D-49). */
 function scenarioTable(runs: ScenarioRun[]): string {
   const ids = [...new Set(runs.map((r) => r.id))];
-  return table(['scenario', 'category', 'request', 'result per run', 'path', 'calls', 'e2e ms'], ids.map((id) => {
+  return table(['scenario', 'category', 'request', 'result per run', 'path', 'failure type', 'calls', 'e2e ms'], ids.map((id) => {
     const rs = runs.filter((r) => r.id === id).sort((a, b) => a.run - b.run);
     const first = rs[0]!;
     const req = first.requests.filter((q) => q.kind === 'message');
     const ask = (first.request ?? []).map((m) => cell(m.length > 90 ? `${m.slice(0, 87)}…` : m)).join(' → ');
     const avg = (f: (q: (typeof req)[number]) => number): number => Math.round(rs.flatMap((r) => r.requests.filter((q) => q.kind === 'message')).reduce((n, q) => n + f(q), 0) / Math.max(1, rs.length));
-    return [id, first.category, ask, rs.map((r) => (r.passed ? '✓' : '✗')).join(' '), [...new Set(req.map((q) => q.path))].join(', '), String(avg((q) => q.llmCalls)), String(avg((q) => q.e2eMs))];
+    return [id, first.category, ask, rs.map((r) => (r.passed ? '✓' : '✗')).join(' '), [...new Set(req.map((q) => q.path))].join(', '), [...new Set(rs.flatMap((r) => r.failureType ?? []))].join(', ') || '-', String(avg((q) => q.llmCalls)), String(avg((q) => q.e2eMs))];
   }));
 }
 
@@ -90,6 +90,8 @@ export function markdown(meta: ReportMeta, s: Summary, runs: ScenarioRun[]): str
     ].join('\n'),
     '## Success',
     `${o.passed}/${o.runs} scenario runs passed (${pc(o.successRate)}); per repeat mean ${pc(s.repeats.mean)}, min ${pc(s.repeats.min)}, max ${pc(s.repeats.max)}.`,
+    ...(Object.keys(s.failureTypes).length
+      ? [`Failed runs by first failure type: ${Object.entries(s.failureTypes).map(([k, n]) => `${k} ${n}`).join(', ')}.`] : []),
     '## Latency (ms, nearest-rank percentiles)',
     'By scenario label (A-02; complex = multi_step + conditional):',
     latencyTable('bucket', s.latencyByBucket),

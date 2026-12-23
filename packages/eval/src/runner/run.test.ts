@@ -55,6 +55,16 @@ describe('runScenario on dev scenarios', () => {
     expect(r.failures.join('\n')).toMatch(/turn 1: params of M01\.A01: got .*sara@wrong\.example.*expected/);
   });
 
+  it('labels a run whose turns pass but whose end state is wrong as "state", and a thrown run as "crash"', async () => {
+    const base = scenario('dev-direct-01');
+    const unmet: Scenario = { ...base, assertions: [{ unchanged: true }] };
+    const args = { firstName: 'Sarah', email: 'sarah@northwind-supplies.example' };
+    expect((await run(unmet, direct(args))).failureType).toBe('state');
+    expect((await run(base, direct(args))).failureType).toBeUndefined();
+    const crashed = await runScenario(base, 1, { retriever, llm: () => { throw new Error('no client'); } });
+    expect(crashed.failureType).toBe('crash');
+  });
+
   it('passes the complex example through the confirmation card (yes), and replay time counts as latency', async () => {
     const r = await run(scenario('dev-complex-01'), [
       resp({ route: 'complex', searchQuery: 'leads no reply appointments reps tasks' }, { replayed: true, durationMs: 5000 }),
