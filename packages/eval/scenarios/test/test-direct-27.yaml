@@ -4,7 +4,7 @@ modules:
   - M49
 seed: 42
 now: 2026-12-17T10:00:00+05:30
-notes: Set the manager of one team (tem_0003).
+notes: "Set the manager of one team (tem_0003). Adding her as a member first is allowed: she already is one, so it changes nothing; the team's members must stay the same."
 turns:
   - user: Breanne Blanda is going to manage the marketing team from now
     expect:
@@ -12,7 +12,6 @@ turns:
       actions_include:
         - M49.A07
       actions_exclude:
-        - M49.A05
         - M48.A05
       params:
         M49.A07:
@@ -28,6 +27,9 @@ assertions:
     id: tem_0003
     matches:
       managerId: usr_0012
+      memberIds:
+        - usr_0012
+        - usr_0013
   - collection: teams
     where:
       - field: updatedAt

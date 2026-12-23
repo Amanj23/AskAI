@@ -415,7 +415,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - **J** a transition to the state a record is already in is unchanged, not failed (like D-15's CONFLICT);
   - **K** exclude and intersect take a literal list of values;
   - **L** (found while fixing B) a resumed `if` step now still skips the branch it did not take; before, a confirmed plan ran both branches' writes.
-- **Scenarios fixed** (approved): direct-15 (two one-time prices, so it was ambiguous), multistep-04, followup-09 and indirect-05 (impossible: no action lists event registrations or finds community posts). direct-27 and failure-05 are left for Aman to decide.
+- **Scenarios fixed** (approved): direct-15 (two one-time prices, so it was ambiguous), multistep-04, followup-09 and indirect-05 (impossible: no action lists event registrations or finds community posts). Aman's call on the two debatable ones: direct-27 now allows "Add team member" when it changes nothing (the team's members must stay the same), and failure-05 now expects the note to be skipped, because it depends on the email that failed (a note saying "we told her" would be false).
 - **Rejected:** closest-match search for two-word queries. "Jane Doe" with no such contact would land on a lone "Jane Smith", a write to the wrong person; asking is better.
 - **Trade-offs:** a step rewritten by a replan after its write ran gets a new idempotency key, so a reworded create could run twice; any whole-string local date-time is converted, even in a text field.
 - **Reporting:** the test set has now shaped the agent, so 73.1% stays the headline held-out score of the frozen agent, and the re-run after these fixes is reported separately as "after fixing failures found on the test set".
