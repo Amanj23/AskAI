@@ -399,3 +399,23 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Found:** replaying dev run 6 gave 24 of 30, where the live run gave 25. complex-01 and turn 1 of followup-01 send the identical request, the live model answered them differently, and one shared cassette can only hold one answer.
 - **Decision:** `pnpm eval … --cassettes <dir>` keeps every scenario-run's recordings in its own folder (`<dir>/<set>/<system>/<llm|tools>/<scenario>#<run>`). Replay with the same flag then reproduces each run exactly. The benchmark uses it; without the flag, nothing changes.
 - **Also:** A-17 now runs B0 and B0+ once on all 104 test scenarios (your call), with extra repeats on a subset only if the budget allows.
+
+### D-51 Fixes from the first test-set run (the agent is no longer frozen at `81e3d86`)
+- **Found:** our agent scored 73.1% on the 104 held-out scenarios × 3 runs. Replaying the recordings of all 39 scenarios that failed at least once showed 30 agent bugs with general causes, 6 scenario problems and 3 model judgement calls.
+- **Decision:** fix the general causes, each as its own commit [TF-x]. None of them adds prompt-specific logic and none changes prompt text:
+  - **A** a date-time with no time zone ("2027-01-05 10:00") is read in the business time zone instead of failing validation;
+  - **B** after a replan, a step's earlier result is reused only if the step is identical (a replan marker's id no longer hides the real write that replaced it);
+  - **C** text search goes in tiers: exact name, whole words, substrings, then all words but one (3+ word queries only). "Liz Martinez" no longer matches Elizabeth; hyphens and possessives match;
+  - **D** a list ref inside an array literal is spread, not nested;
+  - **E** placeholder or malformed ids in any id argument are WRONG_ID, and `$…` strings that aren't refs are BAD_REF, so the fast path falls back to the planner;
+  - **F** of several JSON objects in one reply, the last one that parses is used;
+  - **G** `$last.<step>.created[N]` is accepted, and a plan the preview rejects gets the existing repair round;
+  - **H** triage's "unsupported" goes to the planner when triage itself names platform modules;
+  - **I** multi-part requests are retrieved clause by clause (k ≥ 20 only; recall test@20 95.3% → 95.9%, dev unchanged; retrieval p50 ~15 → ~50 ms), and "show the report" maps to Run report;
+  - **J** a transition to the state a record is already in is unchanged, not failed (like D-15's CONFLICT);
+  - **K** exclude and intersect take a literal list of values;
+  - **L** (found while fixing B) a resumed `if` step now still skips the branch it did not take; before, a confirmed plan ran both branches' writes.
+- **Scenarios fixed** (approved): direct-15 (two one-time prices, so it was ambiguous), multistep-04, followup-09 and indirect-05 (impossible: no action lists event registrations or finds community posts). direct-27 and failure-05 are left for Aman to decide.
+- **Rejected:** closest-match search for two-word queries. "Jane Doe" with no such contact would land on a lone "Jane Smith", a write to the wrong person; asking is better.
+- **Trade-offs:** a step rewritten by a replan after its write ran gets a new idempotency key, so a reworded create could run twice; any whole-string local date-time is converted, even in a text field.
+- **Reporting:** the test set has now shaped the agent, so 73.1% stays the headline held-out score of the frozen agent, and the re-run after these fixes is reported separately as "after fixing failures found on the test set".
