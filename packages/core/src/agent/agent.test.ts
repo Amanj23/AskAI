@@ -327,6 +327,22 @@ describe('agent turn', () => {
     expect(finalOf(es)).toHaveLength(0);
   });
 
+  it('7b. "unsupported" with module hints goes to the planner, which may act or still refuse', async () => {
+    const refused = triage({ route: 'unsupported', answer: 'No action for that.', searchQuery: 'create a task', moduleHints: ['M02'] });
+    const a = await setup([refused, planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'A')] } })]);
+    const es = await a.say('jot this down');
+    expect(a.purposes()).toEqual(['triage', 'planner']);
+    expect(a.llm.calls[1]!.messages[0]!.content).toContain('M02.A01');
+    expect(es.some((e) => e.kind === 'unsupported')).toBe(false);
+    expect(a.w.tasks).toHaveLength(1);
+    const b = await setup([refused, planner({ type: 'unsupported', reason: 'Truly not possible.', nearest: [] })]);
+    const es2 = await b.say('jot this down');
+    expect(es2.find((e) => e.kind === 'unsupported')).toMatchObject({ message: 'Truly not possible.' });
+    const none = await setup([triage({ route: 'unsupported', moduleHints: [] })]);
+    await none.say('post this on an outside network');
+    expect(none.purposes()).toEqual(['triage']);
+  });
+
   it('8. follow-up after execution: planner sees the executed plan; $last works; compensating step needs confirmation', async () => {
     const cancel = { intent: 'cancel it', steps: [{ id: 's1', action: 'M02.A02', forEach: '$last.s1.created', args: { taskId: '$item' }, label: 'Cancel the new task' }] };
     const a = await setup([directTask('Call Ana'), triage({ route: 'followup' }), planner({ type: 'plan', plan: cancel })]);

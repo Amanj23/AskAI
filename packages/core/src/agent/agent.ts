@@ -290,7 +290,9 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     const tri = await triage(t);
     const done = (message: string): void => t.say({ kind: 'final', turnId: t.id, message, summary: ZERO });
     if (tri.route === 'smalltalk') return done(tri.answer ?? 'Hi! Tell me what you would like to do and I will take care of it.');
-    if (tri.route === 'unsupported') {
+    // Triage sees only a few candidates. "Unsupported" while naming modules means the action may just not be among
+    // them, so the planner decides with a wider search; with no module in sight it is answered here.
+    if (tri.route === 'unsupported' && !tri.moduleHints?.length) {
       const nearest = t.ids.slice(0, 3).flatMap((id) => registry.action(id) ?? []).map((a) => ({ id: a.id, name: a.name }));
       return t.say({ kind: 'unsupported', turnId: t.id, message: tri.answer ?? 'That is not something I can do with the available actions.', nearest });
     }
