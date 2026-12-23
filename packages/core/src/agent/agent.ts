@@ -52,7 +52,8 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   const { registry, retriever, clock, models } = deps;
   const { triageK = 8, plannerK = 20, maxRepairs = 1, maxReplans = 1 } = deps.config ?? {};
   const pricing = deps.pricing ?? loadPricing();
-  const now = (): string => `${clock.now().toLocaleString('sv-SE', { timeZone: clock.timeZone })} (${clock.timeZone})`;
+  // the weekday lets the model count to a named day ("before Friday") without working it out from the date
+  const now = (): string => `${clock.now().toLocaleDateString('en-US', { weekday: 'long', timeZone: clock.timeZone })} ${clock.now().toLocaleString('sv-SE', { timeZone: clock.timeZone })} (${clock.timeZone})`;
 
   async function ask(t: Turn, purpose: LlmRequest['purpose'], model: string, system: string, messages: Msg[], schema: Record<string, unknown> | undefined, maxTokens: number): Promise<unknown> {
     const r = await t.llm.complete({

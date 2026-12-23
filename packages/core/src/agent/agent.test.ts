@@ -8,6 +8,8 @@ import { createScriptedClient, type ScriptEntry } from '../llm/scripted.ts';
 import { createAgent } from './agent.ts';
 import { toHandle, validatePlan } from '../plan/index.ts';
 import { stepOutcomes } from './session.ts';
+import { PLANNER_SYSTEM, TRIAGE_SYSTEM } from './prompts.ts';
+import { isSymbolicDate } from '../dates.ts';
 
 const FAST = 'claude-haiku-5-5';
 const STRONG = 'claude-sonnet-5-5';
@@ -453,6 +455,14 @@ describe('follow-up context', () => {
     await a.say('and now');
     expect(a.llm.calls[5]!.messages[0]!.content).not.toContain('DECLINED plan');
     expect(a.session.declined).toBeUndefined();
+  });
+
+  it('triage and planner are both told how to read date boundaries, using forms the resolver accepts', () => {
+    for (const prompt of [TRIAGE_SYSTEM, PLANNER_SYSTEM]) expect(prompt).toContain('Date boundaries:');
+    const rule = PLANNER_SYSTEM.split('\n').find((l) => l.startsWith('Date boundaries:'))!;
+    const forms = rule.match(/@[^"]+/g)!;
+    expect(forms.length).toBeGreaterThan(0);
+    for (const form of forms) expect(isSymbolicDate(form)).toBe(true);
   });
 
   it('items of a list of plain ids are named by id; other plain strings are never kept', () => {
