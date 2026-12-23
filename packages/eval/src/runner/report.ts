@@ -56,18 +56,24 @@ const usageRow = (label: string, g: Group, per: 'perRequest' | 'perSuccess'): st
   return [label, num(u?.llmCalls), num(u?.inputTokens), num(u?.outputTokens), num(u?.cacheReadTokens), num(u?.cacheWriteTokens), usd(u?.costUsd)];
 };
 
+const groupTable = (label: string, groups: Record<string, Group>): string => table(
+  [label, 'runs', 'success', 'TTFUR p50', 'TTFUR p95', 'e2e p50', 'e2e p95', 'calls/req', 'cost/req', 'cost/success'],
+  Object.entries(groups).map(([k, g]) => [k, String(g.runs), pc(g.successRate), ms(g.latency.ttfurP50), ms(g.latency.ttfurP95),
+    ms(g.latency.e2eP50), ms(g.latency.e2eP95), num(g.perRequest.llmCalls), usd(g.perRequest.costUsd), usd(g.perSuccess?.costUsd)]),
+);
+
 const cell = (t: string): string => t.replace(/\s+/g, ' ').replace(/\|/g, '\\|');
 
 /** One row per scenario: what was asked, how each run went, and the path it took (D-49). */
 function scenarioTable(runs: ScenarioRun[]): string {
   const ids = [...new Set(runs.map((r) => r.id))];
-  return table(['scenario', 'category', 'request', 'result per run', 'path', 'calls', 'e2e ms'], ids.map((id) => {
+  return table(['scenario', 'category', 'request', 'result per run', 'path', 'failure type', 'calls', 'e2e ms'], ids.map((id) => {
     const rs = runs.filter((r) => r.id === id).sort((a, b) => a.run - b.run);
     const first = rs[0]!;
     const req = first.requests.filter((q) => q.kind === 'message');
     const ask = (first.request ?? []).map((m) => cell(m.length > 90 ? `${m.slice(0, 87)}…` : m)).join(' → ');
     const avg = (f: (q: (typeof req)[number]) => number): number => Math.round(rs.flatMap((r) => r.requests.filter((q) => q.kind === 'message')).reduce((n, q) => n + f(q), 0) / Math.max(1, rs.length));
-    return [id, first.category, ask, rs.map((r) => (r.passed ? '✓' : '✗')).join(' '), [...new Set(req.map((q) => q.path))].join(', '), String(avg((q) => q.llmCalls)), String(avg((q) => q.e2eMs))];
+    return [id, first.category, ask, rs.map((r) => (r.passed ? '✓' : '✗')).join(' '), [...new Set(req.map((q) => q.path))].join(', '), [...new Set(rs.flatMap((r) => r.failureType ?? []))].join(', ') || '-', String(avg((q) => q.llmCalls)), String(avg((q) => q.e2eMs))];
   }));
 }
 
@@ -90,6 +96,8 @@ export function markdown(meta: ReportMeta, s: Summary, runs: ScenarioRun[]): str
     ].join('\n'),
     '## Success',
     `${o.passed}/${o.runs} scenario runs passed (${pc(o.successRate)}); per repeat mean ${pc(s.repeats.mean)}, min ${pc(s.repeats.min)}, max ${pc(s.repeats.max)}.`,
+    ...(Object.keys(s.failureTypes).length
+      ? [`Failed runs by first failure type: ${Object.entries(s.failureTypes).map(([k, n]) => `${k} ${n}`).join(', ')}.`] : []),
     '## Latency (ms, nearest-rank percentiles)',
     'By scenario label (A-02; complex = multi_step + conditional):',
     latencyTable('bucket', s.latencyByBucket),
@@ -101,9 +109,8 @@ export function markdown(meta: ReportMeta, s: Summary, runs: ScenarioRun[]): str
     table(['per', 'model calls', 'input tok', 'output tok', 'cache read', 'cache write', 'cost'],
       [usageRow('request', o, 'perRequest'), usageRow('successful task', o, 'perSuccess')]),
     '## By category',
-    table(['category', 'runs', 'success', 'TTFUR p50', 'TTFUR p95', 'e2e p50', 'e2e p95', 'calls/req', 'cost/req', 'cost/success'],
-      Object.entries(s.byCategory).map(([k, g]) => [k, String(g.runs), pc(g.successRate), ms(g.latency.ttfurP50), ms(g.latency.ttfurP95),
-        ms(g.latency.e2eP50), ms(g.latency.e2eP95), num(g.perRequest.llmCalls), usd(g.perRequest.costUsd), usd(g.perSuccess?.costUsd)])),
+    groupTable('category', s.byCategory),
+    ...(Object.keys(s.byTag).length ? ['## By tag', groupTable('tag', s.byTag)] : []),
     '## Scenarios',
     scenarioTable(runs),
     '## Failures',

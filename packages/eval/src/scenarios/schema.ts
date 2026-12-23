@@ -51,8 +51,10 @@ export const scenarioSchema = z.object({
   modules: z.array(z.string()),
   seed: z.number().int().default(42),
   now: z.string().default('2026-12-17T10:00:00+05:30'),
-  faults: z.array(z.object({ action: z.string(), mode: z.enum(['timeout', 'rate_limit', 'error']), times: z.number().int().min(1).default(1) })).default([]),
+  faults: z.array(z.object({ action: z.string(), mode: z.enum(['timeout', 'rate_limit', 'error', 'timeout_after_commit']), times: z.number().int().min(1).default(1) })).default([]),
   notes: z.string(),
+  /** Cross-category labels (e.g. safety, unseen); the report shows a row per tag. */
+  tags: z.array(z.string()).optional(),
   turns: z.array(turn).min(1),
   assertions: z.array(assertion).default([]),
 });

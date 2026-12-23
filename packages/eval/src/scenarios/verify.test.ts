@@ -1,0 +1,20 @@
+import { describe, expect, it } from 'vitest';
+import { scenarioSchema } from './schema.ts';
+import { verifyScenario } from './verify.ts';
+
+const removePost = (user: string) => scenarioSchema.parse({
+  id: 'fixture', category: 'direct', modules: ['M43'], notes: 'Remove a reported community post.',
+  turns: [{ user, expect: { outcome: 'plan' }, oracle: [{ action: 'M43.A10', args: { id: 'cpo_0039' } }] }],
+  assertions: [{ collection: 'communityPosts', where: [{ field: 'updatedAt', op: 'eq', value: '@now' }], count: { eq: 1 } }],
+});
+
+describe('eval:verify discoverability', () => {
+  it('rejects a scenario whose oracle needs an id no read action lists', async () => {
+    const r = await verifyScenario(removePost('get rid of that reported post'));
+    expect(r.ok).toBe(false);
+    expect(r.lines.join('\n')).toContain('uses cpo_0039, but no read action lists communityPosts');
+  });
+  it('accepts the same id when the user typed it', async () => {
+    expect((await verifyScenario(removePost('get rid of post cpo_0039'))).ok).toBe(true);
+  });
+});

@@ -3,6 +3,7 @@
  *  1. Oracle run: apply each turn's oracle calls through the real handlers; every assertion must pass.
  *  2. Null run: do nothing; state-changing scenarios must FAIL at least one assertion.
  *  3. Schema checks: action ids exist, params keys exist in the action input, no $refs/@dates in oracle args.
+ *  4. Discoverability: every record id in an oracle step can be found through a read action (or the user typed it).
  */
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -12,6 +13,7 @@ import { createRegistry } from '@askai/catalog';
 import { createSeededStore, type Store } from '@askai/store';
 import { loadScenarios, type Scenario } from './schema.ts';
 import { checkAssertions } from './assertions.ts';
+import { discoverabilityProblems } from './discoverability.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../scenarios');
 const reg = createRegistry();
@@ -59,6 +61,8 @@ export async function verifyScenario(s: Scenario): Promise<{ ok: boolean; lines:
     catch (e) { oracleErrors.push(`${call.action} → ${(e as { code?: string }).code ?? ''} ${(e as Error).message.slice(0, 140)}`); }
   }
   const oracle = checkAssertions(s.assertions, o.store, base);
+  // After the assertions: discovery probes must not be able to influence them.
+  problems.push(...await discoverabilityProblems(s, reg, o.ctx, fresh(s).store));
   const n = fresh(s);
   const nul = checkAssertions(s.assertions, n.store, { hash: n.store.hash(), outbox: n.store.outbox.count() });
 
@@ -68,7 +72,7 @@ export async function verifyScenario(s: Scenario): Promise<{ ok: boolean; lines:
   lines.push(`${ok ? 'PASS' : 'FAIL'} ${s.id.padEnd(24)} ${s.category.padEnd(12)} oracle:${oracleOk ? 'ok' : 'BAD'} null:${stateChanging ? (nullOk ? 'fails-as-expected' : 'DID-NOT-FAIL') : nullOk ? 'unchanged-ok' : 'BAD'} assertions:${s.assertions.length}`);
   if (!ok) {
     if (s.assertions.length === 0) lines.push('   no assertions');
-    for (const p of problems) lines.push(`   schema: ${p}`);
+    for (const p of problems) lines.push(`   problem: ${p}`);
     for (const e of oracleErrors) lines.push(`   oracle error: ${e}`);
     for (const r of oracle.filter((x) => !x.ok)) lines.push(`   oracle assertion failed: ${r.detail}`);
     if (!nullOk) for (const r of nul) lines.push(`   null run: ${r.ok ? 'pass' : 'fail'} ${r.detail}`);

@@ -8,7 +8,7 @@ import { createRuntime, type Runtime } from '@askai/server/runtime';
 import type { Store } from '@askai/store';
 import { checkAssertions } from '../scenarios/assertions.ts';
 import type { Scenario } from '../scenarios/schema.ts';
-import { checkTurn, type Call, type Stamped } from './expect.ts';
+import { checkTurn, type Call, type FailureType, type Stamped } from './expect.ts';
 
 export interface System {
   turn(input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>;
@@ -62,9 +62,12 @@ export interface RequestRecord extends Usage {
 export interface ScenarioRun {
   id: string;
   category: Scenario['category'];
+  tags?: string[];
   run: number;
   passed: boolean;
   failures: string[];
+  /** Type of the first failure; absent when the run passed. */
+  failureType?: FailureType;
   /** The scenario's typed messages, in order. */
   request?: string[];
   /** What the scenario checks: its notes' first sentence. */
@@ -134,6 +137,7 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
   const failures: string[] = [];
   const requests: RequestRecord[] = [];
   const outcomes: string[] = [];
+  let failureType: FailureType | undefined;
   try {
     const rt = await createRuntime({
       seed: s.seed, now: s.now, faults: s.faults, retriever: opts.retriever, llm: watched(opts.llm(s, run), watch),
@@ -176,18 +180,25 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
         decision = 'yes';
         pending = card(last);
       }
-      if (pending) failures.push(`${tag}: still asking for confirmation after ${MAX_CARDS} replies`);
+      if (pending) {
+        failureType ??= 'behaviour';
+        failures.push(`${tag}: still asking for confirmation after ${MAX_CARDS} replies`);
+      }
       requests.push(requestRecord(i + 1, kind, current));
 
       const checked = checkTurn({ expect: turn.expect, first: first.events, events: all.flatMap((x) => x.events), calls: calls.slice(from), registry: rt.registry });
       outcomes.push(checked.outcome);
+      failureType ??= checked.failureType;
       failures.push(...checked.failures.map((f) => `${tag}: ${f}`));
     }
-    failures.push(...checkAssertions(s.assertions, rt.store, base, outcomes).filter((r) => !r.ok).map((r) => `assertion ${r.index + 1}: ${r.detail}`));
+    const broken = checkAssertions(s.assertions, rt.store, base, outcomes).filter((r) => !r.ok);
+    if (broken.length) failureType ??= 'state';
+    failures.push(...broken.map((r) => `assertion ${r.index + 1}: ${r.detail}`));
   } catch (e) {
+    failureType ??= 'crash';
     failures.push(`run crashed: ${e instanceof Error ? e.message : String(e)}`);
   }
   const request = s.turns.flatMap((t) => ('user' in t && typeof t.user === 'string' ? [t.user] : []));
   const checks = (s.notes.split(/(?<=\.)\s/)[0] ?? s.notes).slice(0, 240);
-  return { id: s.id, category: s.category, run, passed: failures.length === 0, failures, requests, request, checks };
+  return { id: s.id, category: s.category, ...(s.tags ? { tags: s.tags } : {}), run, passed: failures.length === 0, failures, ...(failureType ? { failureType } : {}), requests, request, checks };
 }

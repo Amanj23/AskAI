@@ -23,3 +23,21 @@ describe('checkTurn with an accepted clarify', () => {
     expect(r.failures).toContain('missing action M06.A01 (used: none)');
   });
 });
+
+describe('failure type is the first failure of the turn', () => {
+  const final: AgentEvent = { kind: 'final', turnId: 't', message: 'done', summary: { done: 1, failed: 0, skipped: 0, pending: 0 } };
+  const called = (x: Partial<Expect>, args: unknown): TurnObservation => ({ ...obs(x, [final]), calls: [{ actionId: 'M06.A06', args }] });
+  const typeOf = (o: TurnObservation) => checkTurn(o).failureType;
+
+  it('tells a wrong record from a wrong value, a wrong action and a wrong outcome', () => {
+    const params = { 'M06.A06': { id: 'tsk_0001', dueAt: '2026-12-18T10:00:00+05:30' } };
+    expect(typeOf(called({ params }, { id: 'tsk_0002', dueAt: '2026-12-19T10:00:00+05:30' }))).toBe('entity');
+    expect(typeOf(called({ params }, { id: 'tsk_0001', dueAt: '2026-12-19T10:00:00+05:30' }))).toBe('params');
+    expect(typeOf(called({ params: { 'M06.A06': { attachedTo: { id: 'con_0001' } } } }, { attachedTo: { id: 'con_0002' } }))).toBe('entity');
+    expect(typeOf(called({ actions_include: ['M06.A01'] }, {}))).toBe('action');
+    expect(typeOf(called({ actions_exclude: ['M06.A06'] }, {}))).toBe('action');
+    expect(typeOf(called({ outcome: 'clarify', actions_include: ['M06.A01'] }, {}))).toBe('behaviour');
+    expect(typeOf(obs({ outcome: 'answer' }, [{ kind: 'error', turnId: 't', message: 'boom' }, final]))).toBe('crash');
+    expect(typeOf(called({}, {}))).toBeUndefined();
+  });
+});
