@@ -1,9 +1,11 @@
-/** Fault injection for failure scenarios (DESIGN §8): the first `times` calls of an action fail with a typed error. */
+/** Fault injection for failure scenarios (DESIGN §8): the first `times` calls of an action fail with a typed error.
+ * `timeout_after_commit` runs the real handler first, then times out: the write happened but the caller can't know.
+ */
 import { ActionError, type ActionErrorCode, type ActionId, type Registry } from '@askai/core';
 
-export interface Fault { action: string; mode: 'timeout' | 'rate_limit' | 'error'; times: number }
+export interface Fault { action: string; mode: 'timeout' | 'rate_limit' | 'error' | 'timeout_after_commit'; times: number }
 
-const CODE: Record<Fault['mode'], ActionErrorCode> = { timeout: 'TIMEOUT', rate_limit: 'RATE_LIMITED', error: 'INTERNAL' };
+const CODE: Record<Fault['mode'], ActionErrorCode> = { timeout: 'TIMEOUT', rate_limit: 'RATE_LIMITED', error: 'INTERNAL', timeout_after_commit: 'TIMEOUT' };
 
 /** Wrap a registry so faulted actions throw before their handler runs; other actions are returned untouched. */
 export function withFaults<S>(registry: Registry<S>, faults: readonly Fault[]): Registry<S> {
@@ -20,7 +22,10 @@ export function withFaults<S>(registry: Registry<S>, faults: readonly Fault[]): 
         handler: (input, ctx) => {
           if (f.left > 0) {
             f.left -= 1;
-            throw new ActionError(CODE[f.mode], `Injected ${f.mode} on ${def.id}`, { injected: true });
+            const fail = (): never => { throw new ActionError(CODE[f.mode], `Injected ${f.mode} on ${def.id}`, { injected: true }); };
+            // A real handler error propagates as itself: only a successful call can be "lost".
+            if (f.mode !== 'timeout_after_commit') return fail();
+            return Promise.resolve(def.handler(input, ctx)).then(fail);
           }
           return def.handler(input, ctx);
         },
