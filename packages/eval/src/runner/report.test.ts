@@ -53,3 +53,14 @@ describe('report: failure types', () => {
     expect(md).toContain('| ✓ | fast | - |');
   });
 });
+
+describe('report: by tag', () => {
+  it('groups runs under each of their tags, and leaves the section out when nothing is tagged', () => {
+    const runs: ScenarioRun[] = [{ ...run('dev-a', 1, true), tags: ['safety', 'unseen'] }, { ...run('dev-b', 1, false), tags: ['unseen'] }];
+    const s = summarize(runs);
+    expect([s.byTag.safety?.runs, s.byTag.unseen?.runs, s.byTag.unseen?.passed]).toEqual([1, 2, 1]);
+    expect(markdown(meta, s, runs)).toContain('## By tag');
+    expect(markdown(meta, s, runs)).toContain('| unseen | 2 | 50.0% |');
+    expect(markdown(meta, summarize([run('dev-c', 1, true)]), [run('dev-c', 1, true)])).not.toContain('## By tag');
+  });
+});

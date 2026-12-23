@@ -62,6 +62,7 @@ export interface RequestRecord extends Usage {
 export interface ScenarioRun {
   id: string;
   category: Scenario['category'];
+  tags?: string[];
   run: number;
   passed: boolean;
   failures: string[];
@@ -199,5 +200,5 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
   }
   const request = s.turns.flatMap((t) => ('user' in t && typeof t.user === 'string' ? [t.user] : []));
   const checks = (s.notes.split(/(?<=\.)\s/)[0] ?? s.notes).slice(0, 240);
-  return { id: s.id, category: s.category, run, passed: failures.length === 0, failures, ...(failureType ? { failureType } : {}), requests, request, checks };
+  return { id: s.id, category: s.category, ...(s.tags ? { tags: s.tags } : {}), run, passed: failures.length === 0, failures, ...(failureType ? { failureType } : {}), requests, request, checks };
 }

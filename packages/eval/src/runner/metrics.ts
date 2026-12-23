@@ -29,6 +29,8 @@ export interface Summary {
   latencyByBucket: Record<string, Latency>;
   latencyByPath: Record<string, Latency>;
   byCategory: Record<string, Group>;
+  /** A run counts once under each of its tags. */
+  byTag: Record<string, Group>;
   /** Failed scenario runs by the type of their first failure. */
   failureTypes: Record<string, number>;
   confirm: { timeToPlanP50: number | null; confirmToDoneP50: number | null; confirmToDoneP95: number | null };
@@ -86,6 +88,7 @@ export function summarize(runs: ScenarioRun[]): Summary {
     latencyByBucket: mapValues(groupBy(tagged, (t) => t.bucket), (g) => latency(g.map((t) => t.q))),
     latencyByPath: mapValues(groupBy(requests, (r) => r.path), latency),
     byCategory: mapValues(groupBy(runs, (r) => r.category), group),
+    byTag: mapValues(groupBy(runs.flatMap((r) => (r.tags ?? []).map((tag) => ({ tag, r }))), (t) => t.tag), (g) => group(g.map((t) => t.r))),
     failureTypes: mapValues(groupBy(runs.filter((r) => !r.passed), (r) => r.failureType ?? 'unlabelled'), (g) => g.length),
     confirm: { timeToPlanP50: percentile(planMs, 50), confirmToDoneP50: percentile(confirmMs, 50), confirmToDoneP95: percentile(confirmMs, 95) },
   };
