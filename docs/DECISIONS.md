@@ -313,3 +313,13 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - (a) Fuzzy or BM25 ranking inside each search. Overkill for record lookups, and results stop being exact filters.
   - (b) Ask the planner to copy titles exactly. It doesn't know them before searching.
 - **Cost:** broader matches can return more rows; lookups marked `expect: "one"` then ask which one, rather than guessing. All 124 scenarios still verify.
+
+### D-38 Symbolic dates can carry a time of day; malformed ones are rejected
+- **Found:** "move the call to tomorrow at 3pm" had no way to be written. The planner wrote `@tomorrow 15:00 Asia/Kolkata`. The validator only checked date strings without spaces, so this went to the handler as text and the call never moved: a quiet wrong result.
+- **Decision:**
+  - `@<day> HH:MM` gives a 24-hour local time in the business zone, after any calendar-day expression (`@today`, `@tomorrow`, `@today+7d`, `@nextWeek.start` and so on; not `@now`-based ones or period ends). The offset is looked up for that instant, so it is DST-correct.
+  - The validator rejects any string that starts with a date word and doesn't parse (`BAD_DATE`, with the grammar in the message, which feeds the repair call). Other text starting with "@" (e.g. "@acme thanks") is left alone.
+  - The prompt shows the form.
+- **Alternatives:**
+  - (a) Let the model write absolute timestamps. That breaks reproducibility with the frozen clock (A-08) and is where models make zone mistakes.
+  - (b) `@today+39h`-style arithmetic. Unreadable, and wrong across DST.

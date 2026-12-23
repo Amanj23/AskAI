@@ -115,3 +115,21 @@ describe('filters', () => {
     expect(matchAll(rec, [{ field: 'source', op: 'eq', value: 'facebook_ads' }, { field: 'score', op: 'gte', value: 90 }])).toBe(false);
   });
 });
+
+describe('time of day after a day expression (D-38)', () => {
+  const clock = { now: () => new Date('2026-12-17T10:00:00+05:30'), timeZone: 'Asia/Kolkata' };
+  it('resolves "@<day> HH:MM" to that local wall-clock time', async () => {
+    const { isSymbolicDate, resolveSymbolicDate } = await import('./dates.ts');
+    expect(resolveSymbolicDate('@tomorrow 15:00', clock)).toBe('2026-12-18T15:00:00.000+05:30');
+    expect(resolveSymbolicDate('@today+7d 09:30', clock)).toBe('2026-12-24T09:30:00.000+05:30');
+    expect(resolveSymbolicDate('@nextWeek.start 9:05', clock)).toBe('2026-12-21T09:05:00.000+05:30');
+    expect(isSymbolicDate('@now 15:00')).toBe(false); // not a calendar day
+    expect(isSymbolicDate('@tomorrow 25:00')).toBe(false);
+    expect(isSymbolicDate('@tomorrow 15:00 Asia/Kolkata')).toBe(false);
+  });
+  it('is DST-correct: the offset is looked up for that instant, not the day', async () => {
+    const { resolveSymbolicDate } = await import('./dates.ts');
+    const ny = { now: () => new Date('2026-03-07T12:00:00-05:00'), timeZone: 'America/New_York' };
+    expect(resolveSymbolicDate('@tomorrow 15:00', ny)).toBe('2026-03-08T15:00:00.000-04:00'); // DST began at 02:00 that day
+  });
+});

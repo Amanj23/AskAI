@@ -7,8 +7,18 @@ import type { Clock } from './types.ts';
 
 const SYMBOLIC = /^@(now|today|tomorrow|yesterday|lastWeek\.(start|end)|thisWeek\.(start|end)|nextWeek\.(start|end)|lastMonth\.(start|end)|thisMonth\.(start|end)|(now|today)([+-])(\d+)([hdw]))$/;
 
+/** "@<day> HH:MM": a calendar-day expression plus a 24-hour local time in the business zone (D-38). */
+const WITH_TIME = /^(@\S+) ([01]?\d|2[0-3]):([0-5]\d)$/;
+/** Day expressions a time of day can follow: not @now-based ones, hour offsets or period ends. */
+const DAY_BASE = /^@(today|tomorrow|yesterday|(last|this|next)Week\.start|(last|this)Month\.start|today[+-]\d+[dw])$/;
+/** Starts like a symbolic date, so a string that doesn't parse is a mistake, not text (validator check). */
+export const LOOKS_SYMBOLIC = /^@(now|today|tomorrow|yesterday|lastWeek|thisWeek|nextWeek|lastMonth|thisMonth)\b/;
+
 export function isSymbolicDate(v: unknown): v is string {
-  return typeof v === 'string' && SYMBOLIC.test(v);
+  if (typeof v !== 'string') return false;
+  if (SYMBOLIC.test(v)) return true;
+  const t = WITH_TIME.exec(v);
+  return t !== null && DAY_BASE.test(t[1]!);
 }
 
 /** Offset of a zone from UTC at a given instant, in minutes (e.g. +330 for Asia/Kolkata). */
@@ -28,11 +38,16 @@ function localParts(at: Date, timeZone: string): { y: number; m: number; d: numb
   return { y: local.getUTCFullYear(), m: local.getUTCMonth(), d: local.getUTCDate(), dow: (local.getUTCDay() + 6) % 7 /* Mon=0 */ };
 }
 
-/** Instant of local midnight for a local calendar date in the zone. */
-function localMidnight(y: number, m: number, d: number, timeZone: string): Date {
-  const guess = new Date(Date.UTC(y, m, d));
+/** Instant of a local wall-clock time on a local calendar date in the zone. */
+function localTime(y: number, m: number, d: number, hh: number, mm: number, timeZone: string): Date {
+  const guess = new Date(Date.UTC(y, m, d, hh, mm));
   const off = zoneOffsetMinutes(guess, timeZone);
   return new Date(guess.getTime() - off * 60000);
+}
+
+/** Instant of local midnight for a local calendar date in the zone. */
+function localMidnight(y: number, m: number, d: number, timeZone: string): Date {
+  return localTime(y, m, d, 0, 0, timeZone);
 }
 
 /** Format as ISO-8601 with the zone's offset, e.g. 2026-12-17T00:00:00.000+05:30. */
@@ -51,6 +66,12 @@ const END_MS = -1; // ends are inclusive: the last millisecond before the next b
  * `.start` = local midnight; `.end` = last millisecond of the period (inclusive).
  */
 export function resolveSymbolicDate(expr: string, clock: Clock): string {
+  const t = WITH_TIME.exec(expr);
+  if (t && DAY_BASE.test(t[1]!)) {
+    // the day's local date, then that wall-clock time in the zone (offset looked up for that instant)
+    const { y, m, d } = localParts(new Date(resolveSymbolicDate(t[1]!, clock)), clock.timeZone);
+    return toZonedIso(localTime(y, m, d, Number(t[2]), Number(t[3]), clock.timeZone), clock.timeZone);
+  }
   const m = SYMBOLIC.exec(expr);
   if (!m) throw new Error(`Unknown symbolic date: ${expr}`);
   const tz = clock.timeZone;

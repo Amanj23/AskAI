@@ -28,7 +28,7 @@ Operator steps (run by code; use them for ALL filtering, exclusion, set logic an
 References: "$s1" (a list step gives its items), "$s1.items[*].contactId", "$s1.count", "$s1.items[0].id", "$item.name".
 Previous executed plan: "$last.<stepId>.created" / "$last.<stepId>.updated" are the ids that step created or changed.
 Templates inside strings: "Follow up with {{item.name}}".
-Dates: never write calendar dates for relative times. Use @now, @today, @tomorrow, @yesterday, @thisWeek.start, @thisWeek.end, @lastWeek.start, @lastWeek.end, @nextWeek.start, @thisMonth.start, @lastMonth.start, @today-15d, @today+7d, @now+24h. Times relative to a future event inside a workflow or trigger use that action's numeric fields (e.g. dueInHours), never @dates.
+Dates: never write calendar dates for relative times. Use @now, @today, @tomorrow, @yesterday, @thisWeek.start, @thisWeek.end, @lastWeek.start, @lastWeek.end, @nextWeek.start, @thisMonth.start, @lastMonth.start, @today-15d, @today+7d, @now+24h. A time of day goes after a day, as 24-hour local time: "@tomorrow 15:00", "@today+7d 09:30" (no zone). Times relative to a future event inside a workflow or trigger use that action's numeric fields (e.g. dueInHours), never @dates.
 
 Rules:
 - Pick the most specific action. "Draft" creates drafts and never sends; "send" sends. A domain action (e.g. an invoice reminder) beats a generic one only when the user asked for that effect.

@@ -1,7 +1,7 @@
 /** Static plan validation + dependency waves (DESIGN §4, §4.2). Messages are fed back to the planner for repair. */
 import { z } from 'zod';
 import type { ActionStep, Plan, Registry } from '../types.ts';
-import { isSymbolicDate } from '../dates.ts';
+import { LOOKS_SYMBOLIC, isSymbolicDate } from '../dates.ts';
 import { REF_RE } from './refs.ts';
 import { UNKNOWN, headField, outputShape, type Fields, type Shape } from './shapes.ts';
 
@@ -140,8 +140,8 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
     for (const t of texts) {
       if (REF_RE.test(t)) checkRefFields(id, t, itemFields);
       for (const tm of t.matchAll(TEMPLATE)) checkRefFields(id, `$${tm[1]!.trim()}`, itemFields);
-      if (/^@\S*$/.test(t) && !isSymbolicDate(t)) {
-        err(id, 'BAD_DATE', `"${t}" is not a supported date. Use @now, @today, @tomorrow, @yesterday, @lastWeek.start/end, @thisWeek.start/end, @nextWeek.start/end, @lastMonth.start/end, @thisMonth.start/end, or @today-15d / @today+7d.`);
+      if ((/^@\S*$/.test(t) || LOOKS_SYMBOLIC.test(t)) && !isSymbolicDate(t)) {
+        err(id, 'BAD_DATE', `"${t}" is not a supported date. Use @now, @today, @tomorrow, @yesterday, @lastWeek.start/end, @thisWeek.start/end, @nextWeek.start/end, @lastMonth.start/end, @thisMonth.start/end, or @today-15d / @today+7d, optionally followed by a 24-hour local time ("@tomorrow 15:00").`);
       }
     }
     for (const t of [...texts, ...(typeof forEach === 'string' ? [forEach] : [])]) {

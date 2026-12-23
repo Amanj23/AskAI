@@ -239,6 +239,13 @@ describe('validatePlan', () => {
     for (const e of r.errors) expect(e.message.length).toBeGreaterThan(5); // human-readable, fed back to the planner for repair
   });
 
+  it('rejects a malformed date that starts like a date word (D-38), but not ordinary text starting with @', () => {
+    const step = (v: string): Plan => ({ intent: 'x', steps: [{ id: 's1', action: 'M06.A01', args: { title: v, dueAt: v }, label: 'x' }] });
+    expect(validatePlan(step('@tomorrow 15:00 Asia/Kolkata'), registry).errors.map((e) => e.code)).toContain('BAD_DATE');
+    expect(validatePlan(step('@tomorrow 15:00'), registry).errors.filter((e) => e.code === 'BAD_DATE')).toEqual([]);
+    expect(validatePlan({ intent: 'x', steps: [{ id: 's1', action: 'M06.A01', args: { title: '@acme thanks for the order' }, label: 'x' }] }, registry).errors).toEqual([]);
+  });
+
   it('a replan waits for the steps in its `after` list (plain ids, not $refs)', () => {
     const p: Plan = { intent: 'x', steps: [
       { id: 's1', action: 'M49.A09', args: { teamId: 't' }, label: 'a' },
