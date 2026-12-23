@@ -337,3 +337,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   2. Template answers are used only when the final action is a write. A read gets the fast-model summary, grounded as in D-32.
 - **Cost:** direct reads take 2 calls instead of 1 (about $0.001 and 1 s more). Time to first useful response is unchanged, because the plan card comes first.
 - **Alternatives:** a report-specific renderer. Rejected, because the core never names a module (rule 3), and other aggregate results (workload, funnel metrics, rating summaries) have the same shape.
+
+### D-41 "Issue invoice" and "Send invoice reminder" say when to use the other
+- **Found:** "Send a payment reminder for INV-1098" planned Issue invoice (M28.A07). Its synonym "send the invoice" pulled it in, and neither description said where its job ends.
+- **Decision:** M28.A07 is for drafts only and points to M28.A08 for reminders about issued invoices. Its synonym is now "send the draft invoice"; M28.A08 gains "payment reminder". Catalog metadata only (rule 3). Recall unchanged.

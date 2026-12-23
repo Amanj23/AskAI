@@ -188,8 +188,8 @@ export default defineModule({
 
     customAction({
       id: 'M28.A07', name: 'Issue invoice',
-      description: 'Issue a draft invoice to the customer: needs at least one line item. If no due date is set it defaults to net 30 from today. Visible to the customer, so it is external. Stamps issuedAt.',
-      synonyms: ['send the invoice', 'finalise invoice', 'make invoice live', 'publish invoice to customer'],
+      description: 'Issue a draft invoice to the customer for the first time: needs at least one line item. If no due date is set it defaults to net 30 from today. Visible to the customer, so it is external. Stamps issuedAt. Only for drafts: to remind a customer about an invoice already issued, use Send invoice reminder (M28.A08).',
+      synonyms: ['send the draft invoice', 'finalise invoice', 'make invoice live', 'publish invoice to customer'],
       overlapGroup: 'send',
       useWhen: 'Turning a draft invoice into a real one. To nudge a customer about an unpaid invoice use Send invoice reminder.',
       needs: ['M28.A03'],
@@ -215,7 +215,7 @@ export default defineModule({
     customAction({
       id: 'M28.A08', name: 'Send invoice reminder',
       description: 'Email the customer a payment reminder for an issued invoice that still has a balance. Writes an outbound email (purpose invoice_reminder, linked to the invoice) with status sent plus an outbox item. Needs a contact email.',
-      synonyms: ['chase payment', 'nudge for payment', 'dunning email', 'remind them to pay'],
+      synonyms: ['chase payment', 'nudge for payment', 'dunning email', 'remind them to pay', 'payment reminder'],
       overlapGroup: 'send',
       useWhen: 'Following up on an unpaid issued invoice. For a plain email use Draft email; to issue a draft invoice use Issue invoice.',
       needs: ['M28.A10', 'M28.A03'],
