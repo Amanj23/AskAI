@@ -122,7 +122,14 @@ function resolveValue(v: unknown, env: RefEnv, clock: Clock): unknown {
     return (v as string).replace(TEMPLATE_RE, (_: string, expr: string) => show(resolveRef(`$${expr}`, env)));
   }
   if (Array.isArray(v)) return v.map((x) => resolveValue(x, env, clock));
-  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolveValue(x, env, clock)]));
+  if (isObj(v)) {
+    // a reference that resolves to nothing leaves the argument unset (D-48): "$item.ownerId" on a lead with no owner
+    // means "no owner given", not "owner: null". A literal null in the plan is kept (it can mean "clear this field").
+    return Object.fromEntries(Object.entries(v).flatMap(([k, x]) => {
+      const r = resolveValue(x, env, clock);
+      return typeof x === 'string' && REF_RE.test(x) && (r === null || r === undefined) ? [] : [[k, r]];
+    }));
+  }
   return v;
 }
 

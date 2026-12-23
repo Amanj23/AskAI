@@ -377,3 +377,12 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Found:** three fast-path plans (overlap-02 in run 2; ambiguous-02 and ambiguous-03 in run 4) contained only the lookup for a change request. The agent answered "I found the task" and changed nothing.
 - **Decision:** triage also returns `changes` (true for create, change, send, cancel or delete; false for find, show, count or report). The fast path runs a plan only if it has a write exactly when `changes` is true; otherwise the planner takes it. If the field is missing, nothing is checked.
 - **Why:** the shape check can't tell "find Hollis" (a read) from "cancel Hollis's task" (lookup with the action dropped). A one-word statement of intent can, and it costs a few output tokens. The model judges the request's meaning; code compares that with the plan.
+
+### D-47 The validator rejects a step that leaves out a required argument
+- **Found (live HTTP check):** a fast-path plan called an appointment action with no arguments at all. The validator checked for unknown arguments but not missing ones, so it ran and failed in the handler.
+- **Decision:** every argument the action's input schema requires must be present, as a literal or a reference (`MISSING_ARG`). Optional ones and ones with defaults may be left out. A fast-path plan that fails goes to the planner; a planner plan gets the existing repair call.
+- **Check:** across the 234 distinct plans the real model wrote in the five live runs, 8 are newly rejected, and all 8 are genuine (e.g. three "create opportunity" calls with no arguments, the overlap-04 look-alike failure). No correct plan was rejected.
+
+### D-48 A reference that resolves to nothing leaves the argument unset
+- **Found (failure-02, runs 4–5):** a plan set each task's owner to its lead's owner (`$item.ownerId`). Three of the 8 leads have no owner, so `null` was passed, and "create task" rejected those three. The intent was "use the lead's owner if there is one".
+- **Decision:** when resolving arguments, a key whose value is a reference that resolves to `null` or `undefined` is dropped, so the argument is simply not given. Required arguments then fail clearly, and optional ones take their default. A literal `null` written in the plan is kept, because it can mean "clear this field".

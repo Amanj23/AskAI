@@ -292,3 +292,13 @@ describe('preview rows keep one level of nesting (D-40)', () => {
     });
   });
 });
+
+
+describe('a reference that resolves to nothing leaves the argument unset (D-48)', () => {
+  it('drops ref-valued keys that resolve to null/undefined, keeps literal nulls', () => {
+    const env: RefEnv = { steps: {}, item: { id: 'led_1', ownerId: null } } as unknown as RefEnv;
+    const clock = { now: () => new Date('2026-12-17T10:00:00+05:30'), timeZone: 'Asia/Kolkata' };
+    expect(resolveArgs({ title: 'x', ownerId: '$item.ownerId', dueAt: null, nested: { by: '$item.missing', id: '$item.id' } }, env, clock))
+      .toEqual({ title: 'x', dueAt: null, nested: { id: 'led_1' } });
+  });
+});
