@@ -86,9 +86,9 @@ const bulkPlan = { intent: 'task per contact', steps: [
   { id: 's2', action: 'M02.A01', forEach: '$s1', args: { title: 'Follow up {{item.name}}', contactId: '$item.id' }, label: 'Create tasks' },
 ] };
 
-async function setup(script: ScriptEntry[], config: Parameters<typeof createAgent>[0]['config'] = {}) {
+async function setup(script: ScriptEntry[], config: Parameters<typeof createAgent>[0]['config'] = {}, extend: (r: Registry) => Registry = (r) => r) {
   const w = makeWorld();
-  const registry = build(w);
+  const registry = extend(build(w));
   const llm = createScriptedClient(script);
   const recordChanges: ChangeRecorder = async (fn) => {
     const n = w.log.length;
@@ -218,6 +218,38 @@ describe('agent turn', () => {
     expect(a.llm.calls[2]!.messages.at(-1)!.content).toContain('M99.A01');
     expect(a.w.tasks).toHaveLength(1);
     expect(finalOf(es)[0]!.message).toContain('done');
+  });
+
+  /** Adds a write that takes an `id`, and task ids with a prefix, so the preview can tell a contact's id from a task's. */
+  const withCloseTask = (r: Registry): Registry => {
+    const cancel = r.action('M02.A02')!;
+    const close: ActionDef = { ...cancel, id: 'M02.A06', key: 'close_task', name: 'Close task', input: z.object({ id: z.string() }), handler: (() => ({ id: 'tsk_1' })) as ActionDef['handler'] };
+    return {
+      ...r,
+      actions: () => [...r.actions(), close], action: (id) => (id === close.id ? close : r.action(id)),
+      entityCard: (entity) => ({ ...r.entityCard(entity)!, sample: entity === 'tasks' ? { id: 'tsk_0' } : {} }),
+    };
+  };
+
+  it('3b. a plan the preview rejects (a wrong-entity id) gets one repair round, first turn and follow-up', async () => {
+    const wrong = { type: 'plan', plan: { intent: 'x', steps: [
+      { id: 's1', action: 'M01.A01', args: { query: 'Bo Lee' }, expect: 'one', label: 'Find Bo Lee' },
+      { id: 's2', action: 'M02.A06', args: { id: '$s1.items[0].id' }, label: 'Close' },
+    ] } };
+    const good = { type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'Call Bo')] } };
+    for (const route of ['complex', 'followup']) {
+      const a = await setup([triage({ route }), planner(wrong), planner(good)], {}, withCloseTask);
+      const es = await a.say('cancel the task of Bo Lee');
+      expect(a.purposes()).toEqual(['triage', 'planner', 'repair']);
+      expect(a.llm.calls[2]!.messages.at(-1)!.content).toContain('con_3');
+      expect(a.w.tasks.map((t) => t.title)).toEqual(['Call Bo']);
+      expect(finalOf(es)).toHaveLength(1);
+    }
+    const twice = await setup([triage({ route: 'complex' }), planner(wrong), planner(wrong)], {}, withCloseTask);
+    const es = await twice.say('cancel the task of Bo Lee');
+    expect(twice.purposes()).toEqual(['triage', 'planner', 'repair']);
+    expect(finalOf(es)[0]!.message).toMatch(/^I couldn't build a valid plan: .*con_3/);
+    expect(twice.w.log).toHaveLength(0);
   });
 
   it('4. invalid twice: honest final, nothing executed', async () => {

@@ -12,8 +12,6 @@ import { ungroundedNumbers } from './ground.ts';
 
 /** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
 export const MAX_DIRECT_STEPS = 3;
-/** gate(): the fast-path plan failed its preview; use the planner instead. */
-const FALL_BACK = Symbol('fall back to the planner');
 import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
 import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, summaryLine } from './session.ts';
 
@@ -32,6 +30,9 @@ interface Turn {
   ids: ActionId[]; ended: boolean; outcome: string; say(e: AgentEvent): void;
 }
 type Msg = LlmRequest['messages'][number];
+/** Outcome of gate(): run the plan from these results, or the preview rejected it, or the turn ended (ask / confirm). */
+type Gated = { resume: Record<string, StepResult> } | { invalid: string[] } | { ended: true };
+type Accepted = { plan: Plan; resume: Record<string, StepResult> };
 const ZERO = { done: 0, failed: 0, skipped: 0, pending: 0 };
 const TRIAGE_SCHEMA = z.toJSONSchema(triageOutput) as Record<string, unknown>;
 const PLANNER_SCHEMA = z.toJSONSchema(plannerOutput) as Record<string, unknown>;
@@ -80,7 +81,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   }
 
   /* ---------------- planner (also used for replans) ---------------- */
-  async function planner(t: Turn, o: { detail: boolean; purpose: 'planner' | 'replan'; extra?: string }): Promise<Plan | undefined> {
+  async function planner(t: Turn, o: { detail: boolean; purpose: 'planner' | 'replan'; extra?: string }, check: (plan: Plan) => Promise<Gated>): Promise<Accepted | undefined> {
     const { s } = t;
     const build = (): Msg[] => {
       const cards = uniq(t.ids.flatMap((id) => registry.action(id)?.entity ?? [])).flatMap((e) => registry.entityCard(e) ?? []);
@@ -115,8 +116,13 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       if (out?.type === 'plan') {
         const plan = out.plan as unknown as Plan;
         const v = validatePlan(plan, registry);
-        if (v.ok) return plan;
-        errors = v.errors.map((e) => `${e.stepId ? `${e.stepId}: ` : ''}${e.message}`);
+        if (v.ok) {
+          // a plan the preview rejects (ids are only known once the reads ran) gets the same repair round
+          const g = await check(plan);
+          if ('resume' in g) return { plan, resume: g.resume };
+          if ('ended' in g) return undefined;
+          errors = g.invalid;
+        } else errors = v.errors.map((e) => `${e.stepId ? `${e.stepId}: ` : ''}${e.message}`);
       }
       if (repairs >= maxRepairs) { fail(t, `I couldn't build a valid plan: ${errors.join('; ')}`); return undefined; }
       msgs = [...msgs, { role: 'assistant', content: JSON.stringify(raw) }, { role: 'user', content: `Your plan failed validation:\n${errors.map((e) => `- ${e}`).join('\n')}\nReturn the corrected JSON.` }];
@@ -125,28 +131,21 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     }
   }
 
-  /* ---------------- preview + policy; resolves to the results to resume from, or undefined when the turn ended ---------------- */
+  /* ---------------- preview + policy; see Gated ---------------- */
   const execOpts = (t: Turn) => ({ registry, clock, turnId: t.id, planId: t.planId, makeContext: deps.makeContext, recordChanges: deps.recordChanges, retry: { max: 2, backoffMs: 100 }, last: lastEnv(t.s) });
 
-  function gate(t: Turn, plan: Plan, resume?: Record<string, StepResult>): Promise<Record<string, StepResult> | undefined>;
-  function gate(t: Turn, plan: Plan, resume: Record<string, StepResult> | undefined, fastPath: true): Promise<Record<string, StepResult> | undefined | typeof FALL_BACK>;
-  async function gate(t: Turn, plan: Plan, resume?: Record<string, StepResult>, fastPath = false): Promise<Record<string, StepResult> | undefined | typeof FALL_BACK> {
+  async function gate(t: Turn, plan: Plan, resume?: Record<string, StepResult>): Promise<Gated> {
     const pv = await t.tr.span('preview', 'agent', () => execute(plan, { ...execOpts(t), readsOnly: true, ...(resume ? { resume } : {}) }));
-    // a fast-path plan the preview rejects (e.g. a wrong-entity id, D-43) goes to the planner instead of failing the turn
-    if (pv.status === 'invalid' && fastPath) {
-      await t.tr.span('triage.direct_rejected', 'agent', async () => undefined, { errors: (pv.validationErrors ?? []).map((e) => e.message) });
-      return FALL_BACK;
-    }
     // A replan step reached during the preview must fire again in the real run, so it never counts as done.
     for (const st of plan.steps) if ('op' in st && st.op === 'replan') delete pv.results[st.id];
-    if (pv.status === 'invalid') { fail(t, `I couldn't build a valid plan: ${(pv.validationErrors ?? []).map((e) => e.message).join('; ')}`); return undefined; }
+    if (pv.status === 'invalid') return { invalid: (pv.validationErrors ?? []).map((e) => e.message) };
     if (pv.clarify) {
       const c = pv.clarify;
       const options = c.options.map(optionLine);
       const question = c.count === 0 ? `I couldn't find anything for "${c.label}". Which one did you mean?` : `"${c.label}" matched ${c.count} records. Which one did you mean?`;
       t.s.pending = { kind: 'clarify', planId: t.planId, plan, question, ...(options.length ? { options } : {}), missing: [c.stepId] };
       t.say({ kind: 'clarify', turnId: t.id, question, ...(options.length ? { options } : {}) });
-      return undefined;
+      return { ended: true };
     }
     const compensatingSteps = actionSteps(plan).filter((st) => JSON.stringify([st.args, st.forEach]).includes('$last.')).map((st) => st.id);
     const handles = Object.fromEntries(Object.entries(pv.results).flatMap(([id, r]) => (r.status === 'done' && r.handle ? [[id, r.handle]] : [])));
@@ -157,10 +156,10 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     if (request) {
       t.s.pending = { kind: 'confirm', planId: t.planId, plan, request, readResults: handles };
       t.say({ kind: 'plan', turnId: t.id, planId: t.planId, plan, needsConfirmation: true, confirmation: request });
-      return undefined;
+      return { ended: true };
     }
     t.say({ kind: 'plan', turnId: t.id, planId: t.planId, plan, needsConfirmation: false });
-    return pv.results;
+    return { resume: pv.results };
   }
 
   /* ---------------- execute, replan, answer ---------------- */
@@ -182,13 +181,17 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       if (r.status === 'invalid') return fail(t, `I couldn't run that plan: ${(r.validationErrors ?? []).map((e) => e.message).join('; ')}`);
       if (r.status !== 'needs_replan' || replans >= maxReplans) break;
       const extra = `REPLAN: ${r.replan?.reason ?? ''}\nCurrent plan:\n${JSON.stringify(plan)}\nResults so far (count + preview only):\n${renderResults(plan, r.results)}\nReturn the complete revised plan; keep the ids of steps that are already done.`;
-      const next = await planner(t, { detail: true, purpose: 'replan', extra });
+      const previous = plan;
+      const done = r.results;
+      let rewritten: string[] = [];
+      const next = await planner(t, { detail: true, purpose: 'replan', extra }, (revised) => {
+        const carried = carryOver(previous, done, revised, registry);
+        rewritten = carried.rewritten;
+        return gate(t, revised, carried.resume);
+      });
       if (!next) return;
-      const carried = carryOver(plan, r.results, next, registry);
-      for (const id of carried.rewritten) keyRevision[id] = replans + 1;
-      const g = await gate(t, next, carried.resume);
-      if (!g) return;
-      plan = next; resume = g;
+      for (const id of rewritten) keyRevision[id] = replans + 1;
+      plan = next.plan; resume = next.resume;
     }
     const message = await answer(t, plan, r.results);
     const counts = { ...ZERO };
@@ -299,8 +302,11 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const plan = direct as unknown as Plan;
       const v = validatePlan(plan, registry);
       if (v.ok) {
-        const resume = await gate(t, plan, undefined, true);
-        if (resume !== FALL_BACK) return resume ? run(t, plan, resume) : undefined;
+        const g = await gate(t, plan);
+        if ('resume' in g) return run(t, plan, g.resume);
+        if ('ended' in g) return;
+        // a fast-path plan the preview rejects (e.g. a wrong-entity id, D-43) goes to the planner instead of failing the turn
+        await t.tr.span('triage.direct_rejected', 'agent', async () => undefined, { errors: g.invalid });
       } else {
         await t.tr.span('triage.direct_rejected', 'agent', async () => undefined, { errors: v.errors.map((e) => e.message) });
       }
@@ -308,10 +314,8 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
 
     t.ids = await candidates(t, [prev, text, tri.searchQuery].filter(Boolean).join(' '), plannerK, tri.moduleHints);
     const detail = tri.route === 'followup' || tri.route === 'clarify_reply' || tri.route === 'confirm_reply' || s.pending !== undefined;
-    const plan = await planner(t, { detail, purpose: 'planner' });
-    if (!plan) return;
-    const resume = await gate(t, plan);
-    if (resume) await run(t, plan, resume);
+    const next = await planner(t, { detail, purpose: 'planner' }, (p) => gate(t, p));
+    if (next) await run(t, next.plan, next.resume);
   }
 
   return {
