@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { ActionError, createScriptedClient, validatePlan, type Plan, type Registry, type AgentEvent, type LlmResponse, type ScriptEntry } from '@askai/core';
 import { createRegistry, withFaults } from '@askai/catalog';
-import type { AuditEntry } from '@askai/store';
-import { changesFrom, createCatalogRetriever, createRuntime } from './runtime.ts';
+import { createSeededStore, type AuditEntry } from '@askai/store';
+import { changesFrom, createCatalogRetriever, createChangeRecorder, createRuntime } from './runtime.ts';
 
 const usage = { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const resp = (json: unknown): LlmResponse => ({ text: JSON.stringify(json), json, usage, model: 'claude-haiku-5-5', durationMs: 1 });
@@ -184,5 +184,24 @@ describe('idempotency keys across sessions', () => {
     expect(rt.store.c('tasks').all()).toHaveLength(before + 2);
     expect(new Set(created).size).toBe(2);
     expect(rt.store.c('tasks').all().slice(-2).map((t) => t.title)).toEqual(['First session task', 'Second session task']);
+  });
+});
+
+describe('createChangeRecorder', () => {
+  it('gives each of two concurrent writes only its own changes, also after a failed one', async () => {
+    const store = createSeededStore();
+    const record = createChangeRecorder(store);
+    const tick = () => new Promise((res) => setTimeout(res, 5));
+    const add = (name: string) => async (): Promise<string[]> => {
+      const first = store.c('tags').insert({ name: `${name}-1`, color: 'red' });
+      await tick();
+      const second = store.c('tags').insert({ name: `${name}-2`, color: 'red' });
+      return [first.id, second.id];
+    };
+    const failed = record(async () => { await tick(); throw new Error('boom'); });
+    const [a, b] = await Promise.all([record(add('a')), record(add('b')), expect(failed).rejects.toThrow('boom')]);
+    expect(a.changes.created.map((c) => c.id)).toEqual(a.value);
+    expect(b.changes.created.map((c) => c.id)).toEqual(b.value);
+    expect(a.value).not.toEqual(b.value);
   });
 });

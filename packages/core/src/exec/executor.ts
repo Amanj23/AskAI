@@ -157,7 +157,9 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
     }
     for (let attempts = 1; ; attempts++) {
       try {
-        const { value, changes } = await (def.risk === 'read' ? opts.recordChanges : record)(async () => def.handler(input, opts.makeContext(key)));
+        const call = async (): Promise<unknown> => def.handler(input, opts.makeContext(key));
+        // reads change nothing, so they skip the recorder and stay parallel
+        const { value, changes } = def.risk === 'read' ? { value: await call(), changes: NO_CHANGES() } : await record(call);
         return { ok: true, value, attempts, changes };
       } catch (e) {
         const error = toShape(e);
