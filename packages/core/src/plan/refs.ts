@@ -122,7 +122,13 @@ function resolveValue(v: unknown, env: RefEnv, clock: Clock): unknown {
     if (isSymbolicDate(v) || date !== v) return date;
     return (v as string).replace(TEMPLATE_RE, (_: string, expr: string) => show(resolveRef(`$${expr}`, env)));
   }
-  if (Array.isArray(v)) return v.map((x) => resolveValue(x, env, clock));
+  if (Array.isArray(v)) {
+    // a ref written as an array element that resolves to a list means "these records": spread it, one level
+    return v.flatMap((x) => {
+      const r = resolveValue(x, env, clock);
+      return typeof x === 'string' && REF_RE.test(x) && Array.isArray(r) ? r : [r];
+    });
+  }
   if (isObj(v)) {
     // a reference that resolves to nothing leaves the argument unset (D-48): "$item.ownerId" on a lead with no owner
     // means "no owner given", not "owner: null". A literal null in the plan is kept (it can mean "clear this field").
