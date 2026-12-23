@@ -211,15 +211,18 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
     return done({ status: 'done', handle: toHandle(step.id, okOuts.map(({ o }) => o.value).filter((v) => v !== undefined)), items, attempts });
   }
 
+  /** The branch an `if` did not take is skipped, also when the `if` itself is reused from a preview. */
+  function skipUntaken(step: Extract<PlanStep, { op: 'if' }>, handle: StepResult['handle']): void {
+    const taken = (handle?.data as { steps?: string[] } | undefined)?.steps ?? [];
+    for (const id of [...step.then, ...(step.else ?? [])]) if (!taken.includes(id)) branchSkipped.add(id);
+  }
+
   function runOperator(step: Extract<PlanStep, { op: string }>): StepResult {
     const t0 = performance.now();
     try {
       const handle = runOp(step, env, clock);
       if (step.op === 'replan') replan = { after: step.after, reason: step.reason };
-      if (step.op === 'if') {
-        const taken = (handle.data as { steps: string[] }).steps;
-        for (const id of [...step.then, ...(step.else ?? [])]) if (!taken.includes(id)) branchSkipped.add(id);
-      }
+      if (step.op === 'if') skipUntaken(step, handle);
       return { stepId: step.id, status: 'done', handle, attempts: 1, ms: performance.now() - t0 };
     } catch (e) {
       return { stepId: step.id, status: 'failed', error: toShape(e), attempts: 1, ms: performance.now() - t0 };
@@ -228,7 +231,12 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
 
   async function runStep(step: PlanStep): Promise<void> {
     const prior = opts.resume?.[step.id];
-    if (prior?.status === 'done' && prior.handle) { env.steps[step.id] = prior.handle; results[step.id] = prior; return; }
+    if (prior?.status === 'done' && prior.handle) {
+      env.steps[step.id] = prior.handle;
+      results[step.id] = prior;
+      if ('op' in step && step.op === 'if') skipUntaken(step, prior.handle);
+      return;
+    }
 
     const deps = validation.deps[step.id] ?? [];
     const skip = (reason: string, failure: boolean): void => {

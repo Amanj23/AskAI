@@ -261,6 +261,20 @@ describe('execute: control flow', () => {
     expect(r.status).toBe('done'); // a branch not taken is not a failure
   });
 
+  it('if: after a preview, resuming still skips the branch not taken', async () => {
+    const { opts, w } = setup();
+    const plan: Plan = { intent: 'x', steps: [
+      { id: 's1', action: 'M03.A03', args: {}, label: 'leads' },
+      { id: 's2', op: 'if', cond: { subject: '$s1.count', field: '', op: 'gt', value: 2 }, then: ['s3'], else: ['s4'], label: 'many?' },
+      { id: 's3', action: 'M06.A01', args: { title: 'Many leads' }, dependsOn: ['s2'], label: 'then' },
+      { id: 's4', action: 'M06.A01', args: { title: 'Few leads' }, dependsOn: ['s2'], label: 'else' },
+    ] };
+    const preview = await execute(plan, opts({ readsOnly: true }));
+    const r = await execute(plan, opts({ resume: preview.results }));
+    expect(r.results.s4).toMatchObject({ status: 'skipped', skippedBecause: expect.stringMatching(/branch/i) });
+    expect(w.tasks.map((t) => t.title)).toEqual(['Many leads']);
+  });
+
   it('replan: stops after the named steps and returns what it has', async () => {
     const { opts, w } = setup();
     const r = await execute({ intent: 'x', steps: [
