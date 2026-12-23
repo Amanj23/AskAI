@@ -286,7 +286,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   async function converse(t: Turn): Promise<void> {
     const { s, text } = t;
     const prev = previousUser(s);
-    t.ids = await candidates(t, [prev, text].filter(Boolean).join(' '), triageK);
+    t.ids = await candidates(t, [prev, text].filter(Boolean).join('\n'), triageK);
     const tri = await triage(t);
     const done = (message: string): void => t.say({ kind: 'final', turnId: t.id, message, summary: ZERO });
     if (tri.route === 'smalltalk') return done(tri.answer ?? 'Hi! Tell me what you would like to do and I will take care of it.');
@@ -314,7 +314,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       }
     }
 
-    t.ids = await candidates(t, [prev, text, tri.searchQuery].filter(Boolean).join(' '), plannerK, tri.moduleHints);
+    t.ids = await candidates(t, [prev, text, tri.searchQuery].filter(Boolean).join('\n'), plannerK, tri.moduleHints);
     const detail = tri.route === 'followup' || tri.route === 'clarify_reply' || tri.route === 'confirm_reply' || s.pending !== undefined;
     const next = await planner(t, { detail, purpose: 'planner' }, (p) => gate(t, p));
     if (next) await run(t, next.plan, next.resume);
