@@ -437,6 +437,24 @@ describe('follow-up context', () => {
     expect(prompt).not.toContain('TAILMARK');
   });
 
+  it('a declined plan and the ids it found reach the next planner prompt, and only that one', async () => {
+    const refuse = planner({ type: 'unsupported', reason: 'x', nearest: [] });
+    const a = await setup([
+      triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }),
+      triage({ route: 'complex' }), refuse, triage({ route: 'followup' }), refuse,
+    ]);
+    await a.say('follow up with everyone');
+    await a.press('no');
+    await a.say('not like that, do it differently');
+    const next = a.llm.calls[3]!.messages[0]!.content;
+    expect(next).toContain('DECLINED plan (not executed):\n{"intent":"task per contact"');
+    expect(next).toContain('step s1 M01.A01: found 5 (con_1, con_2, con_3, con_4, con_5)');
+    expect(next).toContain('M02.A02');
+    await a.say('and now');
+    expect(a.llm.calls[5]!.messages[0]!.content).not.toContain('DECLINED plan');
+    expect(a.session.declined).toBeUndefined();
+  });
+
   it('items of a list of plain ids are named by id; other plain strings are never kept', () => {
     const plan: Plan = { intent: 'x', steps: [{ id: 's2', action: 'M02.A02', forEach: '$s1.items[*].ref', args: { taskId: '$item' }, label: 'x' }] };
     const out = stepOutcomes(plan, {

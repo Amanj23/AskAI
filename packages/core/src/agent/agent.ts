@@ -268,6 +268,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     delete s.pending;
     s.lastPlan = { planId: planIdFor(t.id), plan, executed: true };
     s.lastOutcomes = outcomes;
+    delete s.declined;
     for (const st of actionSteps(plan)) {
       const h = results[st.id]?.handle;
       const entity = registry.action(st.action)?.entity;
@@ -281,7 +282,11 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   async function confirm(t: Turn, decision: 'yes' | 'no', planId?: string): Promise<void> {
     const p = t.s.pending;
     if (p?.kind !== 'confirm' || (planId !== undefined && p.planId !== planId)) return t.say({ kind: 'final', turnId: t.id, message: 'There is nothing waiting for confirmation.', summary: ZERO });
-    if (decision === 'no') { delete t.s.pending; return t.say({ kind: 'final', turnId: t.id, message: 'Cancelled — nothing was changed.', summary: ZERO }); }
+    if (decision === 'no') {
+      t.s.declined = { planId: p.planId, plan: p.plan, reads: stepOutcomes(p.plan, resumeFrom(p.readResults), registry, lastEnv(t.s)) };
+      delete t.s.pending;
+      return t.say({ kind: 'final', turnId: t.id, message: 'Cancelled — nothing was changed.', summary: ZERO });
+    }
     delete t.s.pending; // an approval is used once, even if the run stops early (D-34)
     t.planId = p.planId;
     await run(t, p.plan, resumeFrom(p.readResults));
@@ -319,7 +324,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     }
 
     t.ids = await candidates(t, [prev, text, tri.searchQuery].filter(Boolean).join('\n'), plannerK, tri.moduleHints);
-    const detail = tri.route === 'followup' || tri.route === 'clarify_reply' || tri.route === 'confirm_reply' || s.pending !== undefined;
+    const detail = tri.route === 'followup' || tri.route === 'clarify_reply' || tri.route === 'confirm_reply' || s.pending !== undefined || s.declined !== undefined;
     const next = await planner(t, { detail, purpose: 'planner' }, (p) => gate(t, p));
     if (next) await run(t, next.plan, next.resume);
   }
@@ -339,6 +344,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
           try { emit(e); } catch { /* a broken listener must not break the turn */ }
         },
       };
+      const declinedBefore = session.declined;
       try {
         if ('confirm' in input) { t.text = ''; await confirm(t, input.confirm.decision, input.confirm.planId); } else await converse(t);
       } catch (e) {
@@ -347,7 +353,10 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
         if (!t.ended) fail(t, `Something went wrong: ${message}`);
       } finally {
         session.turnSummaries.push(summaryLine(t.text, t.outcome || 'no result'));
-        if (t.text) session.lastUserMessage = t.text;
+        if (t.text) {
+          session.lastUserMessage = t.text;
+          if (session.declined === declinedBefore) delete session.declined; // one typed turn only
+        }
       }
     },
   };

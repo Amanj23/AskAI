@@ -320,6 +320,8 @@ export interface SessionContext {
   ledger: LedgerEntry[];
   /** Per-step outcomes of `lastPlan`, including reads and failed items. */
   lastOutcomes?: StepOutcome[];
+  /** A plan the user turned down, with what its reads found. Kept for the next typed turn only. */
+  declined?: { planId: string; plan: Plan; reads: StepOutcome[] };
 }
 
 /* ------------------------------------------------------------------ */

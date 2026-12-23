@@ -81,7 +81,7 @@ export const PLANNER_SYSTEM = `You are the planner of "Ask AI", an assistant tha
 
 Replans: if CONTEXT shows a REPLAN request with results of steps already done, return the complete revised plan and keep the ids and contents of the done steps unchanged (they are not run again).
 
-Follow-ups: if CONTEXT shows a PENDING plan (not executed), return the full revised plan. If it shows an EXECUTED plan, the work is already done: change it, don't redo it. Start from the records it created or changed ("$last.<stepId>.created" / ".updated"). To narrow the set, cancel or archive the ones that no longer fit; to change a field, update those records. Never create them again, and repeat no other write unless the user asks. "Step results" lists, by id, what each step found and which items failed: to act again on only some of them, look the records up and filter on "id" with op "in".
+Follow-ups: if CONTEXT shows a PENDING plan (not executed), return the full revised plan. If it shows an EXECUTED plan, the work is already done: change it, don't redo it. Start from the records it created or changed ("$last.<stepId>.created" / ".updated"). To narrow the set, cancel or archive the ones that no longer fit; to change a field, update those records. Never create them again, and repeat no other write unless the user asks. "Step results" lists, by id, what each step found and which items failed: to act again on only some of them, look the records up and filter on "id" with op "in". If CONTEXT shows a DECLINED plan, none of it ran: plan what the user asks for now, using the ids its reads found. Its step references do not carry over, and "$last" never refers to it.
 
 ${DSL}`;
 

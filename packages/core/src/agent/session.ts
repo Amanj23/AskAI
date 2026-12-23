@@ -20,8 +20,9 @@ export function previousUser(s: SessionContext): string | undefined {
 export const actionSteps = (plan: Plan): Extract<Plan['steps'][number], { action: ActionId }>[] =>
   plan.steps.flatMap((s) => ('action' in s ? [s] : []));
 
-/** The plan the next turn builds on: a pending one, else the last executed one. */
-export const basisPlan = (s: SessionContext): Plan | undefined => (s.pending && 'plan' in s.pending ? s.pending.plan : undefined) ?? s.lastPlan?.plan;
+/** The plan the next turn builds on: a pending one, else a just-declined one, else the last executed one. */
+export const basisPlan = (s: SessionContext): Plan | undefined =>
+  (s.pending && 'plan' in s.pending ? s.pending.plan : undefined) ?? s.declined?.plan ?? s.lastPlan?.plan;
 
 /** D-20: the basis plan's actions plus the state-changing actions of the modules it touched. */
 export function expansionIds(s: SessionContext, registry: Registry): ActionId[] {
@@ -118,12 +119,15 @@ export function contextBlock(s: SessionContext, detail: boolean): string {
   if (p?.kind === 'confirm') lines.push(`PENDING confirmation for plan "${p.plan.intent}" (steps: ${labels(p.plan)})`);
   if (p?.kind === 'clarify') lines.push(`The assistant asked: "${p.question}"${p.options?.length ? ` Options: ${p.options.join(' | ')}` : ''}`);
   if (!p && s.lastPlan?.executed) lines.push(`Last executed plan: "${s.lastPlan.plan.intent}" (steps: ${labels(s.lastPlan.plan)})`);
+  const no = s.declined;
+  if (no && !detail) lines.push(`DECLINED plan (not executed): "${no.plan.intent}" (steps: ${labels(no.plan)})`);
   if (detail) {
     if (p && 'plan' in p && p.plan) lines.push(`PENDING plan (not executed):\n${JSON.stringify(p.plan)}`);
     else if (s.lastPlan?.executed) {
       lines.push(`EXECUTED plan:\n${JSON.stringify(s.lastPlan.plan)}\nLedger:\n${ledgerSummary(s) || '(no records changed)'}`);
       if (s.lastOutcomes?.length) lines.push(`Step results:\n${s.lastOutcomes.map(outcomeLine).join('\n')}`);
     }
+    if (no) lines.push(`DECLINED plan (not executed):\n${JSON.stringify(no.plan)}\nIts reads found:\n${no.reads.map(outcomeLine).join('\n') || '(nothing)'}`);
     const focus = Object.entries(s.focus).map(([e, v]) => `${e}: ${v.slice(0, 10).join(', ')}`);
     if (focus.length) lines.push(`Recently referenced ids:\n${focus.join('\n')}`);
   }
