@@ -65,6 +65,10 @@ export interface ScenarioRun {
   run: number;
   passed: boolean;
   failures: string[];
+  /** The scenario's typed messages, in order. */
+  request?: string[];
+  /** What the scenario checks: its notes' first sentence. */
+  checks?: string;
   requests: RequestRecord[];
 }
 
@@ -183,5 +187,7 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
   } catch (e) {
     failures.push(`run crashed: ${e instanceof Error ? e.message : String(e)}`);
   }
-  return { id: s.id, category: s.category, run, passed: failures.length === 0, failures, requests };
+  const request = s.turns.flatMap((t) => ('user' in t && typeof t.user === 'string' ? [t.user] : []));
+  const checks = (s.notes.split(/(?<=\.)\s/)[0] ?? s.notes).slice(0, 240);
+  return { id: s.id, category: s.category, run, passed: failures.length === 0, failures, requests, request, checks };
 }

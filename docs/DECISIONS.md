@@ -386,3 +386,11 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 ### D-48 A reference that resolves to nothing leaves the argument unset
 - **Found (failure-02, runs 4–5):** a plan set each task's owner to its lead's owner (`$item.ownerId`). Three of the 8 leads have no owner, so `null` was passed, and "create task" rejected those three. The intent was "use the lead's owner if there is one".
 - **Decision:** when resolving arguments, a key whose value is a reference that resolves to `null` or `undefined` is dropped, so the argument is simply not given. Required arguments then fail clearly, and optional ones take their default. A literal `null` written in the plan is kept, because it can mean "clear this field".
+
+### D-49 The eval report says what each scenario asked, and where a failing run failed
+- **Asked for:** reading the report alone should show what a scenario tests and where it fails.
+- **Decision:**
+  - A **Scenarios** table lists every scenario: its request, category, ✓/✗ per run, the path taken (fast or planner), model calls and time.
+  - Each **failure** shows the request, what the scenario checks (the first sentence of its notes), and each failed item: which turn and expectation, or which end-state check.
+  - Assertion results read as sentences ("tasks where id = tsk_0055, status = done: expected exactly 1, found 0") instead of raw JSON.
+- **Not done:** per-run trace files (not wanted). The eval runner changed; the agent didn't, so the freeze at `81e3d86` holds.

@@ -18,17 +18,27 @@ export function deepMatch(actual: unknown, expected: unknown): boolean {
   return JSON.stringify(actual) === JSON.stringify(expected);
 }
 
+const OP: Record<string, string> = { eq: '=', ne: '≠', neq: '≠', gt: '>', gte: '≥', lt: '<', lte: '≤', in: 'in', nin: 'not in', contains: 'contains', exists: 'exists' };
+const show = (v: unknown): string => (typeof v === 'string' ? v : JSON.stringify(v));
+/** "status = open, dueAt ≥ 2026-12-28" */
+const conds = (cs: readonly FilterCond[]): string => cs.map((c) => `${c.field} ${OP[c.op] ?? c.op} ${show(c.value)}`).join(', ');
+/** "exactly 1", "at least 3", "between 3 and 4" */
+function countWords(c: { eq?: number | undefined; gte?: number | undefined; lte?: number | undefined }): string {
+  if (c.eq !== undefined) return `exactly ${c.eq}`;
+  if (c.gte !== undefined && c.lte !== undefined) return `between ${c.gte} and ${c.lte}`;
+  return c.gte !== undefined ? `at least ${c.gte}` : `at most ${c.lte}`;
+}
+
 export function checkAssertions(assertions: Assertion[], store: Store, base: Baseline, outcomes: string[] = []): AssertionResult[] {
   const clock = store.clock;
   return assertions.map((a, index): AssertionResult => {
-    const tag = JSON.stringify(a).slice(0, 140);
     if (a.if_outcome && outcomes.length && !outcomes.includes(a.if_outcome)) return { index, ok: true, skipped: true, detail: `skipped (outcome ≠ ${a.if_outcome})` };
-    if (a.unchanged) return { index, ok: store.hash() === base.hash, detail: `unchanged ${tag}` };
+    if (a.unchanged) return { index, ok: store.hash() === base.hash, detail: 'nothing in the store should change: it changed' };
     if (a.outbox) {
       const d = store.outbox.count() - base.outbox;
-      return { index, ok: cmp(d, a.outbox.delta), detail: `outbox delta ${d} vs ${JSON.stringify(a.outbox.delta)}` };
+      return { index, ok: cmp(d, a.outbox.delta), detail: `messages sent (outbox): expected ${countWords(a.outbox.delta)}, got ${d}` };
     }
-    if (!a.collection || !store.has(a.collection)) return { index, ok: false, detail: `unknown collection ${tag}` };
+    if (!a.collection || !store.has(a.collection)) return { index, ok: false, detail: `unknown collection ${String(a.collection)}` };
     const col = store.c(a.collection as EntityKey);
     const where = (a.where ?? []) as FilterCond[];
     const matching = (): Record<string, unknown>[] =>
@@ -39,23 +49,25 @@ export function checkAssertions(assertions: Assertion[], store: Store, base: Bas
       for (const r of matching()) { const k = String(r[a.groupBy]); groups[k] = (groups[k] ?? 0) + 1; }
       const v = Object.values(groups);
       const spread = v.length ? Math.max(...v) - Math.min(...v) : 0;
-      return { index, ok: v.length > 0 && spread <= (a.maxSpread ?? 0), detail: `distribution ${JSON.stringify(groups)} spread ${spread}` };
+      return { index, ok: v.length > 0 && spread <= (a.maxSpread ?? 0), detail: `${a.collection}${where.length ? ` where ${conds(where)}` : ''} spread evenly by ${a.groupBy} (at most ${a.maxSpread ?? 0} apart): got ${JSON.stringify(groups)}` };
     }
     if (a.id && a.matches) {
       const r = col.get(a.id);
-      return { index, ok: !!r && deepMatch(r, a.matches), detail: `record ${a.id} ${r ? '' : '(missing)'} ${tag}` };
+      const got = r ? Object.fromEntries(Object.keys(a.matches as object).map((k) => [k, (r as unknown as Record<string, unknown>)[k]])) : undefined;
+      return { index, ok: !!r && deepMatch(r, a.matches), detail: `${a.collection} ${a.id} should have ${JSON.stringify(a.matches)}: ${r ? `has ${JSON.stringify(got)}` : 'missing'}` };
     }
     if (a.each) {
       const recs = a.ids ? a.ids.map((id) => col.get(id) as unknown as Record<string, unknown> | undefined) : matching();
-      if (recs.some((r) => !r)) return { index, ok: false, detail: `missing id ${tag}` };
-      if (recs.length === 0) return { index, ok: false, detail: `each: no records (vacuous) ${tag}` };
+      const scope = a.ids ? `${a.collection} ${a.ids.join(', ')}` : `${a.collection}${where.length ? ` where ${conds(where)}` : ''}`;
+      if (recs.some((r) => !r)) return { index, ok: false, detail: `${scope}: some of these records don't exist` };
+      if (recs.length === 0) return { index, ok: false, detail: `every ${scope} should have ${conds(a.each as FilterCond[])}: there are none` };
       const bad = recs.filter((r) => !matchAll(r, a.each as FilterCond[], clock)).map((r) => r!.id);
-      return { index, ok: bad.length === 0, detail: bad.length ? `each failed for ${bad.slice(0, 5).join(',')} ${tag}` : `each ok (${recs.length})` };
+      return { index, ok: bad.length === 0, detail: bad.length ? `every ${scope} should have ${conds(a.each as FilterCond[])}: ${bad.length} of ${recs.length} don't (${bad.slice(0, 5).join(', ')})` : `each ok (${recs.length})` };
     }
     if (a.count) {
       const n = matching().length;
-      return { index, ok: cmp(n, a.count), detail: `count ${n} vs ${JSON.stringify(a.count)} ${tag}` };
+      return { index, ok: cmp(n, a.count), detail: `${a.collection}${where.length ? ` where ${conds(where)}` : ''}: expected ${countWords(a.count)}, found ${n}` };
     }
-    return { index, ok: false, detail: `unknown assertion ${tag}` };
+    return { index, ok: false, detail: `unknown assertion ${JSON.stringify(a).slice(0, 140)}` };
   });
 }

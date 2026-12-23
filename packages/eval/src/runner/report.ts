@@ -56,6 +56,28 @@ const usageRow = (label: string, g: Group, per: 'perRequest' | 'perSuccess'): st
   return [label, num(u?.llmCalls), num(u?.inputTokens), num(u?.outputTokens), num(u?.cacheReadTokens), num(u?.cacheWriteTokens), usd(u?.costUsd)];
 };
 
+const cell = (t: string): string => t.replace(/\s+/g, ' ').replace(/\|/g, '\\|');
+
+/** One row per scenario: what was asked, how each run went, and the path it took (D-49). */
+function scenarioTable(runs: ScenarioRun[]): string {
+  const ids = [...new Set(runs.map((r) => r.id))];
+  return table(['scenario', 'category', 'request', 'result per run', 'path', 'calls', 'e2e ms'], ids.map((id) => {
+    const rs = runs.filter((r) => r.id === id).sort((a, b) => a.run - b.run);
+    const first = rs[0]!;
+    const req = first.requests.filter((q) => q.kind === 'message');
+    const ask = (first.request ?? []).map((m) => cell(m.length > 90 ? `${m.slice(0, 87)}…` : m)).join(' → ');
+    const avg = (f: (q: (typeof req)[number]) => number): number => Math.round(rs.flatMap((r) => r.requests.filter((q) => q.kind === 'message')).reduce((n, q) => n + f(q), 0) / Math.max(1, rs.length));
+    return [id, first.category, ask, rs.map((r) => (r.passed ? '✓' : '✗')).join(' '), [...new Set(req.map((q) => q.path))].join(', '), String(avg((q) => q.llmCalls)), String(avg((q) => q.e2eMs))];
+  }));
+}
+
+/** A failed run: what was asked, what the scenario checks, and each failed expectation or end-state check (D-49). */
+function failureBlock(r: ScenarioRun): string {
+  const where = (f: string): string => (/^assertion \d+:/.test(f) ? `end state, ${f}` : f);
+  return [`### ${r.id} (run ${r.run})`, `- **Request:** ${(r.request ?? []).map(cell).join(' → ')}`, `- **Checks:** ${cell(r.checks ?? '')}`,
+    ...r.failures.map((f) => `- ✗ ${cell(where(f))}`)].join('\n');
+}
+
 export function markdown(meta: ReportMeta, s: Summary, runs: ScenarioRun[]): string {
   const o = s.overall;
   const failed = runs.filter((r) => !r.passed);
@@ -82,8 +104,10 @@ export function markdown(meta: ReportMeta, s: Summary, runs: ScenarioRun[]): str
     table(['category', 'runs', 'success', 'TTFUR p50', 'TTFUR p95', 'e2e p50', 'e2e p95', 'calls/req', 'cost/req', 'cost/success'],
       Object.entries(s.byCategory).map(([k, g]) => [k, String(g.runs), pc(g.successRate), ms(g.latency.ttfurP50), ms(g.latency.ttfurP95),
         ms(g.latency.e2eP50), ms(g.latency.e2eP95), num(g.perRequest.llmCalls), usd(g.perRequest.costUsd), usd(g.perSuccess?.costUsd)])),
+    '## Scenarios',
+    scenarioTable(runs),
     '## Failures',
-    failed.length ? failed.map((r) => `### ${r.id} (run ${r.run})\n${r.failures.map((f) => `- ${f.replace(/\s+/g, ' ')}`).join('\n')}`).join('\n\n') : 'None.',
+    failed.length ? failed.map(failureBlock).join('\n\n') : 'None.',
   ].join('\n\n') + '\n';
 }
 
