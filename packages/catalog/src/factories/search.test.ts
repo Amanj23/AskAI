@@ -37,9 +37,11 @@ describe('tieredSearch', () => {
     ["Roger Kemmer's", ['Roger Kemmer']],
     ['roger kemmers', ['Roger Kemmer']],
     ['zoe brule', ['Zoë Brûlé']],
-    ['downtown office', ['Acme Downtown']],
+    ['acme downtown office', ['Acme Downtown']],
+    ['downtown office', []],
     ['Elizab', ['Elizabeth Martinez']],
-    ['pairs fish', ['Luxurious Concrete Pizza']],
+    ['concrete pizza pairs', ['Luxurious Concrete Pizza']],
+    ['Liz Smith', []],
   ])('%s', (query, expected) => {
     expect(find(query)).toEqual(expected);
   });

@@ -93,8 +93,9 @@ function hasToken(tokens: ReadonlySet<string>, q: string): boolean {
 /**
  * Tiered free-text search: the records of the FIRST tier that matches any, in their original order.
  * 0: every query word is a whole word of the name. 1: every query word is a whole word of the text.
- * 2: matchesText (substrings). 3: all words but one, only for queries typed as two or more words
- * (not for one e-mail address or code such as "INV-1042", whose shared parts would match nearly everything).
+ * 2: matchesText (substrings). 3: all words but one, only for queries typed as three or more words: a two-word
+ * person name that doesn't exist ("Jane Doe") must not land on a namesake ("Jane Smith"), and one e-mail address or
+ * code such as "INV-1042" must not match nearly everything through shared parts.
  */
 export function tieredSearch<T>(
   records: readonly T[],
@@ -114,7 +115,7 @@ export function tieredSearch<T>(
     (row) => misses(row.all) === 0,
     (row) => matchesText(row.text, query),
   ];
-  if (words.length >= 2 && query.trim().split(/\s+/).length >= 2) tiers.push((row) => misses(row.all) === 1);
+  if (words.length >= 3 && query.trim().split(/\s+/).length >= 3) tiers.push((row) => misses(row.all) === 1);
   for (const tier of tiers) {
     const hits = rows.filter(tier);
     if (hits.length > 0) return hits.map((row) => row.rec);
