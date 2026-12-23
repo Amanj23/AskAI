@@ -367,3 +367,8 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - complex-01 and multistep-02 now require M49.A09 (A-09 defines "available" by capacity), so recall measures it.
 - **Not done:** no paraphrases added after reading the dev prompts. The paraphrases' value as evidence is that their author never saw an eval prompt.
 - **Check:** the three requests now retrieve the workload action (ranks 27–34 of 30–36 candidates) and Search tasks (rank 14). Dev recall stays at 95.7% at k=20 under the stricter expectations.
+
+### D-45 Needs expansion goes two levels deep
+- **Found (run 4):** with team workload now retrieved (D-44), the planner asked "which team?" twice instead of looking the team up. Workload needs a team id, and its own need (Find team, M49.A03) was never added: expansion ran over a snapshot of the list, so needs that were just added were never themselves expanded.
+- **Decision:** expand twice. The first level keeps its cap (6), and the second level (needs of needs) has its own cap (3), so it can't crowd out the first.
+- **Check:** the two requests now retrieve both actions. Dev recall is unchanged (95.7% at k=20); a unit test covers the chain and the second cap.

@@ -19,6 +19,8 @@ export const DEFAULT_CONFIG: RetrieverConfig = {
   overlapIgnore: ['search', 'get', 'create'],
   overlapCapFraction: 0.5,
   needsCap: 6,
+  /** Second-level needs (needs of needs). */
+  needsCap2: 3,
   cacheDir: null, // resolved below
 };
 
@@ -131,16 +133,22 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
         if (overlapAdded >= overlapCap) break;
       }
 
-      // Needs expansion: lookups the selected actions usually depend on.
-      let needsAdded = 0;
-      for (const sel of out.slice()) {
-        for (const n of defs.get(sel.id)!.needs ?? []) {
-          if (needsAdded >= cfg.needsCap) break;
-          if (chosen.has(n) || !defs.has(n)) continue;
-          chosen.add(n);
-          out.push(make(n, 'needs'));
-          needsAdded++;
+      // Needs expansion: lookups the selected actions usually depend on, and theirs in turn (D-45: two levels,
+      // e.g. assign owner → team workload → find the team). Each level has its own cap.
+      let frontier = out.slice();
+      for (const cap of [cfg.needsCap, cfg.needsCap2]) {
+        const next: typeof out = [];
+        for (const sel of frontier) {
+          for (const n of defs.get(sel.id)!.needs ?? []) {
+            if (next.length >= cap) break;
+            if (chosen.has(n) || !defs.has(n)) continue;
+            chosen.add(n);
+            const hit = make(n, 'needs');
+            out.push(hit);
+            next.push(hit);
+          }
         }
+        frontier = next;
       }
       timings.fuse = performance.now() - t;
       last = timings;

@@ -29,6 +29,8 @@ export interface RetrieverConfig {
   /** Cap on total overlap additions, as a fraction of k. */
   overlapCapFraction: number;
   needsCap: number;
+  /** Second-level needs (needs of needs), D-45. */
+  needsCap2: number;
   /** Embedding cache directory; null disables disk caching. Default: <repo>/.cache/embeddings. */
   cacheDir: string | null;
 }

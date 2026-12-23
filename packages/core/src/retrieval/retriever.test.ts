@@ -156,6 +156,18 @@ describe('retriever', () => {
     expect(out.slice(firstExtra).every((x) => x.reason !== 'ranked')).toBe(true);
   });
 
+  it('expands needs of needs one more level, with its own cap (D-45)', async () => {
+    const chain = registryOf([
+      { id: 'M01.A01', name: 'Assign owner', desc: 'Give a record to a person.', entity: 'records', needs: ['M02.A01'] },
+      { id: 'M02.A01', name: 'Get workload', desc: 'Load per member of a group.', entity: 'groups', needs: ['M02.A02'] },
+      { id: 'M02.A02', name: 'Find group', desc: 'Look up a group by name.', entity: 'groups' },
+    ]);
+    const hits = await (await createRetriever({ registry: chain, embedder: null })).retrieve('assign owner', { k: 1 });
+    expect(hits.map((h) => [h.id, h.reason])).toEqual([['M01.A01', 'ranked'], ['M02.A01', 'needs'], ['M02.A02', 'needs']]);
+    const one = await (await createRetriever({ registry: chain, embedder: null, config: { needsCap2: 0 } })).retrieve('assign owner', { k: 1 });
+    expect(one.map((h) => h.id)).toEqual(['M01.A01', 'M02.A01']);
+  });
+
   it('expands needs, deduped and capped', async () => {
     const r = await createRetriever({ registry: reg, embedder: null });
     const out = await r.retrieve('send invoice reminder', { k: 2 });
