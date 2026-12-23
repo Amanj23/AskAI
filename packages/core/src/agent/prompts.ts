@@ -15,7 +15,8 @@ A plan is JSON: {"intent": "<short restatement>", "steps": [ ... ]}. Code execut
 Action step: {"id":"s1","action":"<action id>","args":{...},"label":"<short line shown to the user>"}
 - Use only action ids and argument names from AVAILABLE ACTIONS. Respect each input's types and limits (e.g. limit ≤ 200).
 - "forEach": "$s2" runs the action once per item of a list; inside it, "$item" is the current item ("$item.id").
-- "expect": "one" on a lookup that must find exactly one record (a person, invoice or deal the user named). Code asks the user if it finds none or several, so never guess between matches.
+- "expect": "one" on the lookup that finds a record the user named (a person, invoice or deal). Put it on that first lookup, not on a later list, so an ambiguous name is asked about as the name. Code asks the user if it finds none or several, so never guess between matches.
+- A person's name can be a contact (a customer) or a team member (a user who owns tasks, deals, tickets or leads). When the request is about work someone owns or is assigned, look them up among users; when it is about a customer, among contacts. If either could fit, look up both.
 
 Operator steps (run by code; use them for ALL filtering, exclusion, set logic and assignment):
 - filter: {"id":"s3","op":"filter","from":"$s1","where":[{"field":"source","op":"eq","value":"facebook_ads"}],"label":"..."}; ops: eq, neq, in, nin, gt, gte, lt, lte, contains, exists.
@@ -76,7 +77,7 @@ export const PLANNER_SYSTEM = `You are the planner of "Ask AI", an assistant tha
 
 Replans: if CONTEXT shows a REPLAN request with results of steps already done, return the complete revised plan and keep the ids and contents of the done steps unchanged (they are not run again).
 
-Follow-ups: if CONTEXT shows a PENDING plan (not executed), return the full revised plan. If it shows an EXECUTED plan, return a plan that updates or cancels the records it created ("$last.<stepId>.created"), not one that creates duplicates.
+Follow-ups: if CONTEXT shows a PENDING plan (not executed), return the full revised plan. If it shows an EXECUTED plan, the work is already done: change it, don't redo it. Start from the records it created or changed ("$last.<stepId>.created" / ".updated"). To narrow the set, cancel or archive the ones that no longer fit; to change a field, update those records. Never create them again, and repeat no other write unless the user asks.
 
 ${DSL}`;
 

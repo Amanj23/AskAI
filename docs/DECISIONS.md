@@ -323,3 +323,9 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Alternatives:**
   - (a) Let the model write absolute timestamps. That breaks reproducibility with the frozen clock (A-08) and is where models make zone mistakes.
   - (b) `@today+39h`-style arithmetic. Unreadable, and wrong across DST.
+
+### D-39 Three planner-prompt rules from the dev run
+- **People can be team members.** "Loren's overdue tasks" was looked up among contacts; Loren is a user. Rule: work someone owns or is assigned → look them up among users; a customer → contacts; if either could fit, both.
+- **Clarify about the name.** For "email Sarah the invoice", the plan looked up "Sarah" without `expect: "one"`, so the question that came back was about three invoices instead of three Sarahs. Rule: `expect: "one"` goes on the first lookup of the named record.
+- **After execution, change rather than redo.** "Only Facebook leads, due tomorrow" after the tasks were created produced a fresh plan that cancelled and re-created tasks and reassigned leads again. Rule: start from `$last.<step>.created/updated`; cancel what no longer fits, update fields in place, never create again, and repeat no other write unasked.
+- **Why prompt rules:** these are about how to plan in general, not about any module (catalog) or any phrasing. They're worded without the scenarios' words. Judged by the dev rerun; no unit test can check model behaviour.
