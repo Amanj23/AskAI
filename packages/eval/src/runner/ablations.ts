@@ -33,13 +33,22 @@ export const ABLATIONS: Record<string, Ablation> = {
 };
 
 /** Like createLlmClientFromEnv, with caching optionally off and its own cassettes (same request, different usage). */
-export function llmFor(a: Ablation | undefined): LlmClient {
+export function llmFor(a: Ablation | undefined, cassetteDir?: string): LlmClient {
   const mode = process.env.LLM_MODE ?? 'live';
   const cache = a?.cache ?? true;
-  const dir = cache ? defaultCassetteDir() : join(defaultCassetteDir(), 'cache-off');
+  const root = cassetteDir ?? defaultCassetteDir();
+  const dir = cache ? root : join(root, 'cache-off');
   if (mode !== 'live' && mode !== 'record' && mode !== 'replay') throw new Error(`unknown LLM_MODE "${mode}" (expected live | record | replay)`);
   const base = mode === 'replay' ? createReplayClient(dir)
     : mode === 'record' ? withRecording(createAnthropicClient({ cache }), dir)
       : createAnthropicClient({ cache });
   return a?.wrap?.(base) ?? base;
+}
+
+/**
+ * Where one scenario-run's recordings live when recordings are kept per run (D-50): replaying it then returns exactly
+ * the responses that run got, even when two scenarios send an identical request.
+ */
+export function runCassetteDir(root: string, set: string, system: string, ablation: string | undefined, kind: 'llm' | 'tools', scenarioId: string, run: number): string {
+  return join(root, set, ablation ? `${system}-${ablation}` : system, kind, `${scenarioId}#${run}`);
 }

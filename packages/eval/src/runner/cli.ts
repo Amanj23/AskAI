@@ -1,28 +1,28 @@
 /**
- * `pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation <name>] [--embeddings local|none]`
+ * `pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation <name>] [--embeddings local|none] [--cassettes <dir>]`
  * LLM_MODE = live (default) | record | replay. Ablations apply to b1 only; baselines use the strong model.
  */
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createCatalogRetriever, defaultModels } from '@askai/server/runtime';
 import { toolModelFromEnv } from '../baseline/model.ts';
 import { createReactSystem, watchedModel, VARIANTS, type Variant } from '../baseline/react.ts';
-import { loadScenarios } from '../scenarios/schema.ts';
-import { ABLATIONS, llmFor } from './ablations.ts';
+import { loadScenarios, type Scenario } from '../scenarios/schema.ts';
+import { ABLATIONS, llmFor, runCassetteDir } from './ablations.ts';
 import { commitOf, targetsStatus, writeReport } from './report.ts';
 import { runScenario, type RunnerOptions, type ScenarioRun } from './run.ts';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const ROOT = join(PKG, '../..');
-const USAGE = `usage: pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation ${Object.keys(ABLATIONS).join('|')}] [--embeddings local|none]`;
+const USAGE = `usage: pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation ${Object.keys(ABLATIONS).join('|')}] [--embeddings local|none] [--cassettes <dir>]`;
 
 async function main(): Promise<void> {
   const { values: v, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       system: { type: 'string', default: 'b1' }, runs: { type: 'string', default: '1' }, ids: { type: 'string' },
-      ablation: { type: 'string' }, embeddings: { type: 'string', default: 'local' },
+      ablation: { type: 'string' }, embeddings: { type: 'string', default: 'local' }, cassettes: { type: 'string' },
     },
   });
   const set = positionals[0] ?? 'dev';
@@ -42,10 +42,18 @@ async function main(): Promise<void> {
   await retriever.retrieve('warm up'); // A-14: benchmarks run warm
   const llm = llmFor(ablation);
   const models = ablation?.models?.(defaultModels()) ?? defaultModels();
-  const options: RunnerOptions = { retriever, llm: () => llm, models, ...(ablation?.config ? { config: ablation.config } : {}) };
+  // --cassettes <dir>: recordings kept per scenario-run (D-50), so a replay reproduces each run exactly
+  const perRun = v.cassettes === undefined ? undefined : resolve(v.cassettes);
+  const dirFor = (kind: 'llm' | 'tools', s: Scenario, run: number): string => runCassetteDir(perRun!, set, system, v.ablation, kind, s.id, run);
+  const options: RunnerOptions = {
+    retriever, models, ...(ablation?.config ? { config: ablation.config } : {}),
+    llm: perRun ? (s, run) => llmFor(ablation, dirFor('llm', s, run)) : () => llm,
+  };
   if (system !== 'b1') {
-    const tools = toolModelFromEnv();
-    options.system = (rt, { watch }) => createReactSystem(rt, { model: watchedModel(tools, watch), modelId: models.strong, variant: system as Variant });
+    const tools = perRun ? undefined : toolModelFromEnv();
+    options.system = (rt, { watch, scenario, run }) => createReactSystem(rt, {
+      model: watchedModel(tools ?? toolModelFromEnv(dirFor('tools', scenario, run)), watch), modelId: models.strong, variant: system as Variant,
+    });
   }
 
   const results: ScenarioRun[] = [];

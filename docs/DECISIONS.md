@@ -394,3 +394,8 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - Each **failure** shows the request, what the scenario checks (the first sentence of its notes), and each failed item: which turn and expectation, or which end-state check.
   - Assertion results read as sentences ("tasks where id = tsk_0055, status = done: expected exactly 1, found 0") instead of raw JSON.
 - **Not done:** per-run trace files (not wanted). The eval runner changed; the agent didn't, so the freeze at `81e3d86` holds.
+
+### D-50 Benchmark recordings are kept per scenario-run
+- **Found:** replaying dev run 6 gave 24 of 30, where the live run gave 25. complex-01 and turn 1 of followup-01 send the identical request, the live model answered them differently, and one shared cassette can only hold one answer.
+- **Decision:** `pnpm eval … --cassettes <dir>` keeps every scenario-run's recordings in its own folder (`<dir>/<set>/<system>/<llm|tools>/<scenario>#<run>`). Replay with the same flag then reproduces each run exactly. The benchmark uses it; without the flag, nothing changes.
+- **Also:** A-17 now runs B0 and B0+ once on all 104 test scenarios (your call), with extra repeats on a subset only if the budget allows.
