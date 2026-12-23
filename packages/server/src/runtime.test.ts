@@ -93,6 +93,13 @@ describe('wrong-entity ids (D-43)', () => {
     expect(validatePlan(plan, reg).errors.map((e) => e.code)).toEqual(['WRONG_ID']);
   });
 
+  it('the validator rejects a step that leaves out a required argument (D-47)', () => {
+    const plan = { intent: 'book', steps: [{ id: 's1', action: 'M21.A01', args: {}, label: 'Book' }] } as Plan;
+    const errs = validatePlan(plan, reg).errors;
+    expect(errs.map((e) => e.code)).toEqual(['MISSING_ARG']);
+    expect(errs[0]!.message).toContain('"contactId"');
+  });
+
   it('a fast-path plan that passes a contact id to an appointment action is caught in the preview and re-planned', async () => {
     const lookup = { id: 's1', action: 'M01.A03', args: { query: 'Cordell Murphy', limit: 5 }, expect: 'one', label: 'Find Cordell Murphy' };
     const wrong = { intent: 'move call', steps: [lookup, { id: 's2', action: 'M21.A04', args: { id: '$s1.items[0].id', startAt: '@tomorrow 15:00' }, label: 'Reschedule' }] };

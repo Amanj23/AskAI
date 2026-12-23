@@ -120,7 +120,12 @@ export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
       const def = registry.action(step.action);
       if (!def) err(id, 'UNKNOWN_ACTION', `Action ${step.action} does not exist. Use only action ids from the provided catalog.`);
       else {
-        const props = z.toJSONSchema(def.input, { io: 'input', unrepresentable: 'any' }).properties;
+        const schema = z.toJSONSchema(def.input, { io: 'input', unrepresentable: 'any' }) as { properties?: Record<string, unknown>; required?: string[] };
+        const props = schema.properties;
+        // every required argument must be given, as a literal or a reference (D-47); optional ones and defaults may be left out
+        const given = (step as ActionStep).args ?? {};
+        const missing = (schema.required ?? []).filter((k) => !(k in given));
+        if (missing.length) err(id, 'MISSING_ARG', `Action ${step.action} needs ${missing.map((k) => `"${k}"`).join(', ')}, which the step doesn't give. Look the value up in an earlier step, or ask the user if it can't be found.`);
         if (props) {
           for (const key of Object.keys((step as ActionStep).args)) {
             if (!(key in props)) err(id, 'UNKNOWN_ARG', `Action ${step.action} has no argument "${key}". Valid arguments: ${Object.keys(props).join(', ')}.`);
