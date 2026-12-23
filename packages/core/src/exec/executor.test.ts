@@ -211,6 +211,26 @@ describe('execute: failures', () => {
     expect(r.results.s2).toMatchObject({ status: 'failed', error: { code: 'CONFLICT' } });
   });
 
+  it('a transition to the state the record is already in is unchanged, and later steps still run', async () => {
+    const { opts, w } = setup({ 'M03.A05': { kind: 'transition', risk: 'write', handler: () => { throw new ActionError('INVALID_TRANSITION', 'already accepted', { from: 'accepted', to: 'accepted' }); } } });
+    const r = await execute({ intent: 'x', steps: [
+      { id: 's1', action: 'M03.A05', args: { id: 'qte_1' }, label: 'accept' },
+      { id: 's2', action: 'M06.A01', args: { title: 'Invoice {{s1.id}}' }, label: 'task' },
+    ] }, opts());
+    expect(r.results.s1).toMatchObject({ status: 'done', unchanged: true });
+    expect(r.status).toBe('done');
+    expect(r.ledger.map((l) => l.stepId)).toEqual(['s2']);
+    expect(w.tasks.map((t) => t.title)).toEqual(['Invoice qte_1']);
+  });
+
+  it('any other forbidden transition still fails', async () => {
+    for (const details of [{ from: 'draft', to: 'accepted' }, { from: 'draft' }, undefined]) {
+      const { opts } = setup({ 'M03.A05': { kind: 'transition', risk: 'write', handler: () => { throw new ActionError('INVALID_TRANSITION', 'no', details); } } });
+      const r = await execute({ intent: 'x', steps: [{ id: 's1', action: 'M03.A05', args: { id: 'qte_1' }, label: 'accept' }] }, opts());
+      expect(r.results.s1).toMatchObject({ status: 'failed', error: { code: 'INVALID_TRANSITION' } });
+    }
+  });
+
   it('a handler crash (non-ActionError) is reported as INTERNAL, never thrown out of execute', async () => {
     const { opts } = setup({ 'M49.A09': { handler: () => { throw new TypeError('x is undefined'); } } });
     const r = await execute({ intent: 'x', steps: [{ id: 's1', action: 'M49.A09', args: { teamId: 't' }, label: 'w' }] }, opts());

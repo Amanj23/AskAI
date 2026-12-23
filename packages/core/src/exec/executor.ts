@@ -49,6 +49,13 @@ function toShape(e: unknown): ActionErrorShape {
   return { code: 'INTERNAL', message: e instanceof Error ? e.message : String(e), retryable: false };
 }
 
+/** D-15: the error says the record is already as asked (a conflict, or a transition from a state to itself). */
+function alreadySo(e: ActionErrorShape): boolean {
+  if (e.code === 'CONFLICT') return true;
+  const { from, to } = e.details ?? {};
+  return e.code === 'INVALID_TRANSITION' && typeof from === 'string' && from === to;
+}
+
 /** Run `fn` over `xs` with at most `limit` in flight; results keep input order. */
 async function mapLimit<T, R>(xs: T[], limit: number, fn: (x: T, i: number) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(xs.length);
@@ -152,7 +159,11 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
         return { ok: true, value, attempts, changes };
       } catch (e) {
         const error = toShape(e);
-        if (error.code === 'CONFLICT' && UNCHANGED_KINDS.has(def.kind)) return { ok: true, unchanged: true, attempts, changes: NO_CHANGES() };
+        if (alreadySo(error) && UNCHANGED_KINDS.has(def.kind)) {
+          // later steps may refer to the record ("$s1.id"), so keep its id as the result
+          const id = (input as { id?: unknown } | null)?.id;
+          return { ok: true, unchanged: true, attempts, changes: NO_CHANGES(), ...(typeof id === 'string' ? { value: { id } } : {}) };
+        }
         if (error.retryable && def.idempotent && attempts <= retry.max) {
           await new Promise((res) => setTimeout(res, retry.backoffMs));
           continue;
