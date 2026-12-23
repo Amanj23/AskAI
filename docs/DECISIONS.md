@@ -329,3 +329,11 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Clarify about the name.** For "email Sarah the invoice", the plan looked up "Sarah" without `expect: "one"`, so the question that came back was about three invoices instead of three Sarahs. Rule: `expect: "one"` goes on the first lookup of the named record.
 - **After execution, change rather than redo.** "Only Facebook leads, due tomorrow" after the tasks were created produced a fresh plan that cancelled and re-created tasks and reassigned leads again. Rule: start from `$last.<step>.created/updated`; cancel what no longer fits, update fields in place, never create again, and repeat no other write unasked.
 - **Why prompt rules:** these are about how to plan in general, not about any module (catalog) or any phrasing. They're worded without the scenarios' words. Judged by the dev rerun; no unit test can check model behaviour.
+
+### D-40 Previews keep one level of nesting; read answers are summarised, write answers templated
+- **Found:** "Run the Leads by Source report" returned a correct breakdown (Facebook 10, organic 5, …), but the preview kept only top-level primitives, so the summary model saw `count: 33` alone and reported no breakdown. Template answers ("Run report: done.") also hid the content of reads.
+- **Decision:**
+  1. A preview row keeps one level of nesting. A nested object keeps its primitive fields; a nested array keeps its first 3 items the same way, plus `<key>Total` when it's longer. Deeper values are dropped, so CLAUDE.md rule 4 (≤3 rows, no raw records) holds at every level.
+  2. Template answers are used only when the final action is a write. A read gets the fast-model summary, grounded as in D-32.
+- **Cost:** direct reads take 2 calls instead of 1 (about $0.001 and 1 s more). Time to first useful response is unchanged, because the plan card comes first.
+- **Alternatives:** a report-specific renderer. Rejected, because the core never names a module (rule 3), and other aggregate results (workload, funnel metrics, rating summaries) have the same shape.

@@ -192,7 +192,9 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     // One action, or lookups then one action (the fast-path shape, D-35): the answer is a template about that action.
     const lookupsOk = isDirectShape(plan) && plan.steps.slice(0, -1).every((st) => results[st.id]?.status === 'done');
     const only = plan.steps.length === 1 || lookupsOk ? plan.steps[plan.steps.length - 1]! : undefined;
-    const res = only && 'action' in only ? results[only.id] : undefined;
+    // the template suits a write ("Task created: tsk_…"); for a read the user wants the content, so it gets a summary (D-40)
+    const isWrite = only !== undefined && 'action' in only && (registry.action(only.action)?.risk ?? 'read') !== 'read';
+    const res = only && isWrite && 'action' in only ? results[only.id] : undefined;
     if (only && res?.status === 'done' && !res.unchanged && !res.items?.some((i) => i.status === 'failed')) {
       const h = res.handle;
       const row = h?.preview[0];

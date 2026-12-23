@@ -21,12 +21,35 @@ const TEMPLATE_RE = /\{\{\s*((?:s\d+|item|last)[^}]*?)\s*\}\}/g;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-function trimRow(row: unknown): Record<string, unknown> {
+const PREVIEW_ROWS = 3;
+
+/** Primitive fields only (strings cut to 120 chars). */
+function flat(row: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
-  if (!isObj(row)) return out;
   for (const [k, v] of Object.entries(row)) {
     if (typeof v === 'string') out[k] = v.slice(0, 120);
     else if (typeof v === 'number' || typeof v === 'boolean') out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * A preview row: primitive fields, plus one level of nesting (D-40) so aggregates such as a report's per-group counts
+ * are visible. A nested object keeps its primitive fields; a nested array keeps its first PREVIEW_ROWS items the same
+ * way, with its length as "<key>Total" when longer. Deeper values are dropped.
+ */
+function trimRow(row: unknown): Record<string, unknown> {
+  if (!isObj(row)) return {};
+  const out = flat(row);
+  for (const [k, v] of Object.entries(row)) {
+    if (Array.isArray(v)) {
+      const items = v.slice(0, PREVIEW_ROWS).map((x) => (isObj(x) ? flat(x) : typeof x === 'object' ? null : x)).filter((x) => x !== null);
+      if (items.length) out[k] = items;
+      if (v.length > PREVIEW_ROWS) out[`${k}Total`] = v.length;
+    } else if (isObj(v)) {
+      const f = flat(v);
+      if (Object.keys(f).length) out[k] = f;
+    }
   }
   return out;
 }
@@ -37,7 +60,7 @@ const idOf = (row: unknown): RecordId[] => (isObj(row) && typeof row.id === 'str
 export function toHandle(stepId: string, data: unknown): ResultHandle {
   const rows = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.items) ? data.items : undefined;
   if (rows) {
-    return { stepId, kind: 'list', count: rows.length, ids: rows.flatMap(idOf), preview: rows.slice(0, 3).map(trimRow), data };
+    return { stepId, kind: 'list', count: rows.length, ids: rows.flatMap(idOf), preview: rows.slice(0, PREVIEW_ROWS).map(trimRow), data };
   }
   if (data === undefined || data === null) return { stepId, kind: 'none', count: 0, ids: [], preview: [], data };
   if (isObj(data)) {

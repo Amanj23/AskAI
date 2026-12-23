@@ -278,3 +278,17 @@ describe('validatePlan', () => {
     expect(validatePlan(p, registry).errors).toEqual([]);
   });
 });
+
+
+describe('preview rows keep one level of nesting (D-40)', () => {
+  it('shows aggregates such as per-group counts, at most 3 items plus a total, and nothing deeper', () => {
+    const groups = ['fb', 'organic', 'google', 'event', 'partner'].map((key, i) => ({ key, count: 10 - i, deep: { x: 1 } }));
+    const h = toHandle('s1', { count: 33, groups, owner: { id: 'u1', name: 'Ana', team: { id: 't' } }, matrix: [[1, 2]] });
+    expect(h.preview[0]).toEqual({
+      count: 33,
+      groups: [{ key: 'fb', count: 10 }, { key: 'organic', count: 9 }, { key: 'google', count: 8 }],
+      groupsTotal: 5,
+      owner: { id: 'u1', name: 'Ana' },
+    });
+  });
+});

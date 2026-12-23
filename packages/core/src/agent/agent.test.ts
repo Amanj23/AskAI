@@ -169,6 +169,14 @@ describe('agent turn', () => {
     expect(b.purposes()).toEqual(['triage', 'planner']);
   });
 
+  it('1d. a direct read gets a written answer (summary), a direct write a template (D-40)', async () => {
+    const plan = { intent: 'list contacts', steps: [{ id: 's1', action: 'M01.A01', args: { query: 'Ana' }, label: 'Find contacts named Ana' }] };
+    const a = await setup([triage({ route: 'direct', plan }), summary('There are 2 contacts named Ana: Ana Stone and Ana Ray.')]);
+    const es = await a.say('which Anas do we have');
+    expect(a.purposes()).toEqual(['triage', 'summary']);
+    expect(finalOf(es)[0]!.message).toContain('Ana Stone and Ana Ray');
+  });
+
   it('2b. a summary with a number not in the results is replaced by a plain report from the ledger', async () => {
     const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }), summary('Created 7 tasks for 3 people.')], { bulkThreshold: 10 });
     const es = await a.say('follow up with everyone');
