@@ -60,7 +60,8 @@ const idOf = (row: unknown): RecordId[] => (isObj(row) && typeof row.id === 'str
 export function toHandle(stepId: string, data: unknown): ResultHandle {
   const rows = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.items) ? data.items : undefined;
   if (rows) {
-    return { stepId, kind: 'list', count: rows.length, ids: rows.flatMap(idOf), preview: rows.slice(0, PREVIEW_ROWS).map(trimRow), data };
+    const total = isObj(data) && typeof data.total === 'number' && data.total > rows.length ? data.total : undefined;
+    return { stepId, kind: 'list', count: rows.length, ...(total === undefined ? {} : { total }), ids: rows.flatMap(idOf), preview: rows.slice(0, PREVIEW_ROWS).map(trimRow), data };
   }
   if (data === undefined || data === null) return { stepId, kind: 'none', count: 0, ids: [], preview: [], data };
   if (isObj(data)) {
@@ -106,7 +107,7 @@ export function resolveRef(ref: string, env: RefEnv): unknown {
   }
   const handle = env.steps[head];
   if (!handle) throw new Error(`"${ref}" refers to step ${head}, which has no result (unknown step, or it has not run)`);
-  if (path === 'count') return handle.count;
+  if (path === 'count') return handle.total ?? handle.count;
   if (path === 'ids') return handle.ids;
   // a list step is {items,...} or a bare array; "items" is implied for "$s1[*]" and "$s1[0]"
   const data = handle.kind === 'list' && Array.isArray(handle.data) ? { items: handle.data } : handle.data;

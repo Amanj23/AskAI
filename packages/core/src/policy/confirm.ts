@@ -40,7 +40,10 @@ export function confirmationFor(input: PolicyInput): ConfirmationRequest | null 
 
     const src = forEachSource(step);
     const examples = (src && input.previewHandles?.[src]?.preview) || [];
-    preview.push({ stepId: step.id, label: step.label, count, examples: examples.slice(0, 5) });
+    // say on the card when the step will not reach every match
+    const short = [...JSON.stringify([step.args, step.forEach ?? '']).matchAll(/\$(s\d+)/g)].some((m) => input.previewHandles?.[m[1]!]?.truncated);
+    const label = short ? `${step.label} (incomplete: not every matching record is included)` : step.label;
+    preview.push({ stepId: step.id, label, count, examples: examples.slice(0, 5) });
   }
   return reasons.length ? { planId: input.planId, reasons, preview } : null;
 }

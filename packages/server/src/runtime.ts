@@ -60,6 +60,23 @@ export function changesFrom(entries: readonly AuditEntry[]): Changes {
   return c;
 }
 
+/**
+ * A recorder that is safe for every caller of one store: calls queue up, so the audit entries appended while `fn` runs
+ * belong to `fn` alone, even when several sessions write at once.
+ */
+export function createChangeRecorder(store: Pick<Store, 'audit'>): ChangeRecorder {
+  let queue: Promise<unknown> = Promise.resolve();
+  return <T>(fn: () => Promise<T>) => {
+    const run = queue.then(async () => {
+      const from = store.audit.length;
+      const value: T = await fn();
+      return { value, changes: changesFrom(store.audit.slice(from)) };
+    });
+    queue = run.catch(() => undefined);
+    return run;
+  };
+}
+
 export const defaultModels = (): AgentDeps['models'] =>
   ({ fast: process.env.FAST_MODEL ?? 'claude-haiku-5-5', strong: process.env.PLANNER_MODEL ?? 'claude-sonnet-5-5' });
 
@@ -83,12 +100,7 @@ export async function createRuntime(opts: RuntimeOptions = {}): Promise<Runtime>
   if (!admin) throw new Error(`seed has no admin user (expected "${ADMIN}")`);
   const actor = { userId: admin.id, name: admin.name, role: admin.role };
 
-  // Writes are serialized by the executor, so the audit entries appended during fn belong to fn alone.
-  const recordChanges: ChangeRecorder = async (fn) => {
-    const from = store.audit.length;
-    const value = await fn();
-    return { value, changes: changesFrom(store.audit.slice(from)) };
-  };
+  const recordChanges = createChangeRecorder(store);
   const makeContext = (idempotencyKey?: string): HandlerContext =>
     ({ store, clock: store.clock, actor, ...(idempotencyKey ? { idempotencyKey } : {}) }) as HandlerContext;
 

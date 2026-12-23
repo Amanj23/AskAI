@@ -378,3 +378,16 @@ describe('carryOver: which results survive a replan', () => {
     expect(w.tasks.map((t) => t.title)).toEqual(['Call', 'Email']);
   });
 });
+
+describe('execute: idempotency keys', () => {
+  it('keeps the same scoped key on a retry', async () => {
+    const keys: (string | undefined)[] = [];
+    const { opts } = setup({ 'M06.A01': { handler: (_i, ctx) => {
+      keys.push(ctx.idempotencyKey);
+      if (keys.length === 1) throw new ActionError('TIMEOUT', 'slow');
+      return { id: 'tsk_1' };
+    } } });
+    await execute({ intent: 'x', steps: [{ id: 's1', action: 'M06.A01', args: { title: 'a' }, label: 'create' }] }, opts({ keyScope: 'sess' }));
+    expect(keys).toEqual(['sess:t1:s1', 'sess:t1:s1']);
+  });
+});

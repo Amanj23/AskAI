@@ -2,11 +2,12 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
   ActionError, type ActionDef, type ActionErrorShape, type ActionStep, type Clock, type HandlerContext,
-  type LedgerEntry, type Plan, type PlanStep, type Registry, type StepResult,
+  type LedgerEntry, type Plan, type PlanStep, type Registry, type ResultHandle, type StepResult,
 } from '../types.ts';
 import { resolveArgs, resolveRef, runOp, toHandle, validatePlan, type PlanError, type RefEnv } from '../plan/index.ts';
 import { idPrefix, wrongIdMessage } from '../plan/ids.ts';
 import { getPath } from '../filter.ts';
+import { followPages, needsAllRows } from './paging.ts';
 
 export type Changes = Pick<LedgerEntry, 'created' | 'updated' | 'deleted' | 'external'>;
 export type ChangeRecorder = <T>(fn: () => Promise<T>) => Promise<{ value: T; changes: Changes }>;
@@ -16,6 +17,8 @@ export interface ExecuteOptions {
   clock: Clock;
   turnId: string;
   planId: string;
+  /** Set apart this caller's idempotency keys from others on the same store: turn ids repeat across sessions. */
+  keyScope?: string;
   makeContext(idempotencyKey?: string): HandlerContext;
   recordChanges: ChangeRecorder;
   onStep?(r: StepResult): void;
@@ -28,6 +31,8 @@ export interface ExecuteOptions {
   keyRevision?: Record<string, number>;
   last?: RefEnv['last'];
   maxConcurrency?: number;
+  /** Overrides MAX_PAGED_ROWS (tests). */
+  maxPagedRows?: number;
 }
 
 export interface ExecuteResult {
@@ -67,7 +72,7 @@ async function mapLimit<T, R>(xs: T[], limit: number, fn: (x: T, i: number) => P
   return out;
 }
 
-interface Outcome { ok: boolean; value?: unknown; error?: ActionErrorShape; attempts: number; unchanged?: boolean; changes: Changes }
+interface Outcome { ok: boolean; value?: unknown; error?: ActionErrorShape; attempts: number; unchanged?: boolean; truncated?: boolean; changes: Changes }
 
 /** What a step does: everything but its wording (label, a replan's reason) and explicit ordering. */
 function definition(step: PlanStep): Record<string, unknown> {
@@ -155,8 +160,19 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
     }
     for (let attempts = 1; ; attempts++) {
       try {
-        const { value, changes } = await (def.risk === 'read' ? opts.recordChanges : record)(async () => def.handler(input, opts.makeContext(key)));
-        return { ok: true, value, attempts, changes };
+        const call = async (args: unknown = input): Promise<unknown> => def.handler(args as never, opts.makeContext(key));
+        if (def.risk !== 'read') {
+          const { value, changes } = await record(() => call());
+          return { ok: true, value, attempts, changes };
+        }
+        // reads change nothing, so they skip the recorder and stay parallel
+        let value = await call();
+        let truncated = false;
+        if (needsAllRows(plan, step.id)) {
+          // a page that fails fails the whole read (and is retried with it): a partial list must not pass as complete
+          ({ value, truncated } = await followPages(def, input, step.args.limit !== undefined, value, call, opts.maxPagedRows));
+        }
+        return { ok: true, value, attempts, truncated, changes: NO_CHANGES() };
       } catch (e) {
         const error = toShape(e);
         if (alreadySo(error) && UNCHANGED_KINDS.has(def.kind)) {
@@ -175,14 +191,15 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
 
   async function runAction(step: ActionStep, def: ActionDef): Promise<StepResult> {
     const revision = opts.keyRevision?.[step.id];
-    const base = `${turnId}:${step.id}${revision ? `:r${revision}` : ''}`;
+    const scope = opts.keyScope ? `${opts.keyScope}:` : '';
+    const base = `${scope}${turnId}:${step.id}${revision ? `:r${revision}` : ''}`;
     const t0 = performance.now();
     const done = (r: Omit<StepResult, 'stepId' | 'ms'>): StepResult => ({ stepId: step.id, ms: performance.now() - t0, ...r });
     if (step.forEach === undefined) {
       const o = await callAction(def, step, undefined, base);
       if (!o.ok) return done({ status: 'failed', error: o.error!, attempts: o.attempts });
       if (def.risk !== 'read' && !o.unchanged) ledger.push({ turnId, stepId: step.id, actionId: def.id, idempotencyKey: base, ...o.changes });
-      return done({ status: 'done', handle: toHandle(step.id, o.value), attempts: o.attempts, ...(o.unchanged ? { unchanged: true } : {}) });
+      return done({ status: 'done', handle: markTruncated(step, toHandle(step.id, o.value), o.truncated), attempts: o.attempts, ...(o.unchanged ? { unchanged: true } : {}) });
     }
     let list: unknown[];
     try {
@@ -208,7 +225,14 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
       for (const { o } of okOuts) for (const f of Object.keys(merged) as (keyof Changes)[]) (merged[f] as unknown[]).push(...o.changes[f]);
       ledger.push({ turnId, stepId: step.id, actionId: def.id, idempotencyKey: base, ...merged });
     }
-    return done({ status: 'done', handle: toHandle(step.id, okOuts.map(({ o }) => o.value).filter((v) => v !== undefined)), items, attempts });
+    const handle = toHandle(step.id, okOuts.map(({ o }) => o.value).filter((v) => v !== undefined));
+    return done({ status: 'done', handle: markTruncated(step, handle, outs.some(({ o }) => o.truncated)), items, attempts });
+  }
+
+  /** A list built from an incomplete list is incomplete too. */
+  function markTruncated(step: PlanStep, handle: ResultHandle, own = false): ResultHandle {
+    const inherited = (validation.deps[step.id] ?? []).some((d) => env.steps[d]?.truncated);
+    return own || inherited ? { ...handle, truncated: true } : handle;
   }
 
   /** The branch an `if` did not take is skipped, also when the `if` itself is reused from a preview. */
@@ -220,7 +244,7 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
   function runOperator(step: Extract<PlanStep, { op: string }>): StepResult {
     const t0 = performance.now();
     try {
-      const handle = runOp(step, env, clock);
+      const handle = markTruncated(step, runOp(step, env, clock));
       if (step.op === 'replan') replan = { after: step.after, reason: step.reason };
       if (step.op === 'if') skipUntaken(step, handle);
       return { stepId: step.id, status: 'done', handle, attempts: 1, ms: performance.now() - t0 };
@@ -231,7 +255,9 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
 
   async function runStep(step: PlanStep): Promise<void> {
     const prior = opts.resume?.[step.id];
-    if (prior?.status === 'done' && prior.handle) {
+    // an earlier plan may have read only the first page of a list that this one needs whole
+    const short = prior?.handle?.total !== undefined && !prior.handle.truncated && needsAllRows(plan, step.id);
+    if (prior?.status === 'done' && prior.handle && !short) {
       env.steps[step.id] = prior.handle;
       results[step.id] = prior;
       if ('op' in step && step.op === 'if') skipUntaken(step, prior.handle);
@@ -270,7 +296,7 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
     finish(result);
     const h = result.handle;
     if ('action' in step && step.expect === 'one' && result.status === 'done' && h && h.count !== 1) {
-      clarify ??= { stepId: step.id, label: step.label, count: h.count, options: h.preview };
+      clarify ??= { stepId: step.id, label: step.label, count: h.total ?? h.count, options: h.preview };
     }
   }
 

@@ -132,7 +132,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   }
 
   /* ---------------- preview + policy; see Gated ---------------- */
-  const execOpts = (t: Turn) => ({ registry, clock, turnId: t.id, planId: t.planId, makeContext: deps.makeContext, recordChanges: deps.recordChanges, retry: { max: 2, backoffMs: 100 }, last: lastEnv(t.s) });
+  const execOpts = (t: Turn) => ({ registry, clock, turnId: t.id, planId: t.planId, keyScope: t.s.sessionId, makeContext: deps.makeContext, recordChanges: deps.recordChanges, retry: { max: 2, backoffMs: 100 }, last: lastEnv(t.s) });
 
   async function gate(t: Turn, plan: Plan, resume?: Record<string, StepResult>): Promise<Gated> {
     const pv = await t.tr.span('preview', 'agent', () => execute(plan, { ...execOpts(t), readsOnly: true, ...(resume ? { resume } : {}) }));
@@ -210,7 +210,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     // the template suits a write ("Task created: tsk_…"); for a read the user wants the content, so it gets a summary (D-40)
     const isWrite = only !== undefined && 'action' in only && (registry.action(only.action)?.risk ?? 'read') !== 'read';
     const res = only && isWrite && 'action' in only ? results[only.id] : undefined;
-    if (only && res?.status === 'done' && !res.unchanged && !res.items?.some((i) => i.status === 'failed')) {
+    if (only && res?.status === 'done' && !res.unchanged && !res.handle?.truncated && !res.items?.some((i) => i.status === 'failed')) {
       const h = res.handle;
       const row = h?.preview[0];
       const detail = !h ? '' : h.kind === 'record' ? ` ${[h.ids[0], typeof (row?.name ?? row?.title) === 'string' ? `(${String(row?.name ?? row?.title)})` : ''].filter(Boolean).join(' ')}` : h.kind === 'list' ? ` ${h.count} result${h.count === 1 ? '' : 's'}.` : '';
@@ -255,7 +255,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const failed = r?.items?.filter((i) => i.status === 'failed').length ?? 0;
       const detail = r?.status === 'failed' ? `: ${r.error?.message ?? 'failed'}`
         : r?.status === 'skipped' ? (r.skippedBecause ? ` (${r.skippedBecause})` : '')
-        : r?.handle && r.handle.kind === 'list' ? ` (${r.handle.count})` : '';
+        : r?.handle && r.handle.kind === 'list' ? ` (${r.handle.count}${r.handle.total === undefined ? '' : ` of ${r.handle.total}`}${r.handle.truncated ? ', incomplete' : ''})` : '';
       return `${st.label}: ${r?.unchanged ? 'already done' : (r?.status ?? 'pending')}${detail}${failed ? `, ${failed} failed` : ''}`;
     }).join('\n');
   }

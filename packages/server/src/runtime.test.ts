@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { ActionError, createScriptedClient, validatePlan, type Plan, type Registry, type AgentEvent, type LlmResponse, type ScriptEntry } from '@askai/core';
 import { createRegistry, withFaults } from '@askai/catalog';
-import type { AuditEntry } from '@askai/store';
-import { changesFrom, createCatalogRetriever, createRuntime } from './runtime.ts';
+import { createSeededStore, type AuditEntry } from '@askai/store';
+import { changesFrom, createCatalogRetriever, createChangeRecorder, createRuntime } from './runtime.ts';
 
 const usage = { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const resp = (json: unknown): LlmResponse => ({ text: JSON.stringify(json), json, usage, model: 'claude-haiku-5-5', durationMs: 1 });
@@ -164,5 +164,76 @@ describe('withFaults', () => {
     expect((b as ActionError).retryable).toBe(false);
     // unfaulted actions are the same object
     expect(reg.action('M01.A01')).toBe(createRegistry().action('M01.A01') ?? reg.action('M01.A01'));
+  });
+});
+
+describe('idempotency keys across sessions', () => {
+  it('two sessions creating in turn 1, step s1, on one store get two distinct records', async () => {
+    const make = (title: string): ScriptEntry[] => [
+      resp({ route: 'complex', searchQuery: 'create a task' }),
+      resp({ type: 'plan', plan: { intent: title, steps: [{ id: 's1', action: 'M06.A01', args: { title }, label: 'Create the task' }] } }),
+    ];
+    const rt = await createRuntime({ llm: createScriptedClient([...make('First session task'), ...make('Second session task')]), retriever: await retriever });
+    const before = rt.store.c('tasks').all().length;
+    const created: string[] = [];
+    for (const [id, title] of [['session-a', 'First session task'], ['session-b', 'Second session task']] as const) {
+      const session = rt.newSession(id);
+      await rt.turn(session, { text: `add a task: ${title}` }, () => undefined);
+      created.push(...session.ledger.flatMap((e) => e.created.map((c) => c.id)));
+    }
+    expect(rt.store.c('tasks').all()).toHaveLength(before + 2);
+    expect(new Set(created).size).toBe(2);
+    expect(rt.store.c('tasks').all().slice(-2).map((t) => t.title)).toEqual(['First session task', 'Second session task']);
+  });
+});
+
+describe('createChangeRecorder', () => {
+  it('gives each of two concurrent writes only its own changes, also after a failed one', async () => {
+    const store = createSeededStore();
+    const record = createChangeRecorder(store);
+    const tick = () => new Promise((res) => setTimeout(res, 5));
+    const add = (name: string) => async (): Promise<string[]> => {
+      const first = store.c('tags').insert({ name: `${name}-1`, color: 'red' });
+      await tick();
+      const second = store.c('tags').insert({ name: `${name}-2`, color: 'red' });
+      return [first.id, second.id];
+    };
+    const failed = record(async () => { await tick(); throw new Error('boom'); });
+    const [a, b] = await Promise.all([record(add('a')), record(add('b')), expect(failed).rejects.toThrow('boom')]);
+    expect(a.changes.created.map((c) => c.id)).toEqual(a.value);
+    expect(b.changes.created.map((c) => c.id)).toEqual(b.value);
+    expect(a.value).not.toEqual(b.value);
+  });
+});
+
+describe('lists longer than one page', () => {
+  const MATCHES = 1200;
+
+  it('counts every match, confirms the full number and writes to all of them', async () => {
+    const plan = { intent: 'reassign the contacts of one city', steps: [
+      { id: 's1', action: 'M01.A03', args: { cities: ['Bulkville'] }, label: 'Find the contacts' },
+      { id: 's2', action: 'M01.A07', forEach: '$s1', args: { id: '$item.id', ownerId: 'usr_0005' }, label: 'Assign each contact' },
+    ] };
+    const { rt, session, send } = await runtime([
+      resp({ route: 'complex', searchQuery: 'search contacts assign contact owner' }),
+      resp({ type: 'plan', plan }),
+      { text: 'Assigned the contacts.', usage, model: 'claude-haiku-5-5', durationMs: 1 },
+    ]);
+    const contacts = rt.store.c('contacts');
+    const template = contacts.all()[0]!;
+    for (let i = 0; i < MATCHES; i++) {
+      contacts.insert({ ...template, id: `con_bulk_${i}`, firstName: `Bulk${i}`, email: `bulk${i}@example.com`, city: 'Bulkville', ownerId: null, archived: false, mergedIntoId: null });
+    }
+
+    const first = await send({ text: 'give every Bulkville contact to the first rep' });
+    const card = first.find((e) => e.kind === 'plan');
+    expect(card?.kind === 'plan' && card.confirmation?.preview[0]).toMatchObject({ count: MATCHES, label: 'Assign each contact' });
+    const pending = session.pending as { planId: string; readResults: Record<string, { count: number; total?: number }> };
+    expect(pending.readResults.s1).toMatchObject({ count: MATCHES });
+
+    await send({ confirm: { planId: pending.planId, decision: 'yes' } });
+    const mine = contacts.all().filter((c) => c.city === 'Bulkville');
+    expect(mine).toHaveLength(MATCHES);
+    expect(mine.filter((c) => c.ownerId === 'usr_0005')).toHaveLength(MATCHES);
   });
 });

@@ -128,3 +128,15 @@ describe('B0 ReAct baseline', () => {
     await expect(createToolReplay(dir).create({ ...req, cache: true })).rejects.toThrow(/no recording/);
   });
 });
+
+describe('B0 idempotency keys', () => {
+  it('two systems on one store with the same turn and tool-call ids create two records', async () => {
+    const rt = await createRuntime({ retriever, llm: createScriptedClient([]) });
+    const before = rt.store.c('tasks').all().length;
+    for (const title of ['one', 'two']) {
+      const model = createScriptedToolModel([reply(use('u1', 'M06_A01', { title })), reply(text('Created.'))]);
+      await createReactSystem(rt, { model, modelId: 'claude-sonnet-5-5', variant: 'b0' }).turn({ text: 'add a task' }, () => undefined);
+    }
+    expect(rt.store.c('tasks').all()).toHaveLength(before + 2);
+  });
+});
