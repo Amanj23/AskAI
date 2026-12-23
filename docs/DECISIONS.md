@@ -287,3 +287,15 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Replan ran too early.** A `replan` step names the steps it waits for as plain ids (`after: ["s2"]`), but dependencies were only taken from `$refs`. So a replan meant to follow writes ran in the first wave: during the read-only preview (re-planning before the user had confirmed anything) and, in a real run, before the writes it was meant to inspect. **Fix:** the validator treats `after` like `dependsOn` (dependency, ordering and `FORWARD_REF` check).
 - **An approval could be used twice.** If a confirmed run stopped early (a replan the planner couldn't complete, an invalid revised plan, an exception), the confirmation stayed pending. A second "yes" re-ran the plan with a new turn id, so new idempotency keys, and wrote everything again (the test reproduced 5 → 10 tasks). **Fix:** the pending confirmation is cleared when it is used, before execution starts. A replan that needs its own confirmation sets a new one.
 - Both have regression tests (validator waves; agent "approval is used once").
+
+## After the first live dev run (23 Dec, 18/30)
+
+### D-35 The fast path covers "look up, then act" (up to 3 steps)
+- **Found:** triage sent 26 of 33 requests to the planner. Direct requests averaged 2.9 model calls and a 3.8 s first response instead of 1 call. Most real direct requests name a record that must be found first ("move Cordell's call", "cancel Loren's tasks"), and the old rule counted any lookup as complex. The recordings also showed triage already writing correct lookup-then-act plans, which the planner then wrote again.
+- **Decision:** the fast path runs a triage plan of up to 3 action steps when every step before the last is a read that finds exactly one record (`expect: "one"`), the last step has no `forEach`, there are no operators, and the plan validates. Anything else, or an invalid plan, goes to the planner as before. Such a plan's answer is the template for its final action (no summary call).
+- **Why this shape:** a single-record lookup can only resolve to one record or stop with a clarify question, so the plan can't silently act on the wrong set. Lists, filters, exclusions and bulk writes stay with the stronger planner.
+- **Alternatives:**
+  - (a) Keep one-step only. This is safe, but costs 2 extra calls and about 2 s on most direct requests.
+  - (b) Trust any valid triage plan. Haiku would then own exclusions and conditions, which is the planner's job.
+  - (c) Always skip triage and plan directly. That loses the cheap routes (unsupported, smalltalk, confirm replies).
+- **Measured by:** the next dev run, plus the existing `fastpath-off` and `strong-triage` ablations.

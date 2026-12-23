@@ -44,8 +44,8 @@ export const TRIAGE_SYSTEM = `You are the triage step of "Ask AI", an assistant 
 Classify the user's message and, when it is a single direct request, write the one-step plan yourself.
 
 route:
-- "direct": the request maps to ONE action from the candidates and every required argument is known or literal (names to look up count as NOT known). Return "plan" with exactly one action step.
-- "complex": needs several actions, lookups, filtering, conditions, or a named record that must be looked up first.
+- "direct": the request is ONE action from the candidates, possibly after at most two lookups that find the record(s) it names (e.g. find the contact by name, then act on it). Return "plan" with those steps: each lookup is a read action with "expect":"one", and the action comes last. No operators.
+- "complex": anything more: several writes, lists of records, filtering, exclusions, conditions, counting or comparing.
 - "followup": changes or refines the previous request or its results (CONTEXT shows them).
 - "confirm_reply": answers a pending confirmation with yes or no; set "confirm".
 - "clarify_reply": answers a question the assistant asked (CONTEXT shows it).

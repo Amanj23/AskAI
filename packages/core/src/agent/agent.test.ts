@@ -147,6 +147,28 @@ describe('agent turn', () => {
     expect(a.w.tasks).toHaveLength(5);
   });
 
+  it('1b. direct with a lookup first (find the named record, then act): still one model call (D-35)', async () => {
+    const plan = { intent: 'task for Bo', steps: [
+      { id: 's1', action: 'M01.A01', args: { query: 'Bo Lee' }, expect: 'one', label: 'Find Bo Lee' },
+      { id: 's2', action: 'M02.A01', args: { title: 'Call Bo', contactId: '$s1.items[0].id' }, label: 'Create task' },
+    ] };
+    const a = await setup([triage({ route: 'direct', plan })]);
+    await a.say('make a task to call Bo Lee');
+    expect(a.purposes()).toEqual(['triage']);
+    expect(a.w.tasks).toEqual([expect.objectContaining({ title: 'Call Bo', contactId: 'con_3' })]);
+  });
+
+  it('1c. a "direct" triage plan of the wrong shape goes to the planner: a write before the last step, or an operator', async () => {
+    const twoWrites = { intent: 'x', steps: [taskStep('s1', 'A'), taskStep('s2', 'B')] };
+    const a = await setup([triage({ route: 'direct', plan: twoWrites }), planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'A')] } })]);
+    await a.say('two tasks');
+    expect(a.purposes()).toEqual(['triage', 'planner']);
+    const withOp = { intent: 'x', steps: [{ id: 's1', action: 'M01.A01', args: {}, label: 'all' }, { id: 's2', op: 'limit', from: '$s1', n: 1, label: 'first' }] };
+    const b = await setup([triage({ route: 'direct', plan: withOp }), planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'A')] } })]);
+    await b.say('first contact');
+    expect(b.purposes()).toEqual(['triage', 'planner']);
+  });
+
   it('2b. a summary with a number not in the results is replaced by a plain report from the ledger', async () => {
     const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }), summary('Created 7 tasks for 3 people.')], { bulkThreshold: 10 });
     const es = await a.say('follow up with everyone');

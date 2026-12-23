@@ -9,6 +9,9 @@ import { confirmationFor } from '../policy/confirm.ts';
 import type { Retriever } from '../retrieval/index.ts';
 import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/index.ts';
 import { ungroundedNumbers } from './ground.ts';
+
+/** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
+export const MAX_DIRECT_STEPS = 3;
 import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
 import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, summaryLine } from './session.ts';
 
@@ -186,7 +189,9 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   }
 
   async function answer(t: Turn, plan: Plan, results: Record<string, StepResult>): Promise<string> {
-    const only = plan.steps.length === 1 ? plan.steps[0]! : undefined;
+    // One action, or lookups then one action (the fast-path shape, D-35): the answer is a template about that action.
+    const lookupsOk = isDirectShape(plan) && plan.steps.slice(0, -1).every((st) => results[st.id]?.status === 'done');
+    const only = plan.steps.length === 1 || lookupsOk ? plan.steps[plan.steps.length - 1]! : undefined;
     const res = only && 'action' in only ? results[only.id] : undefined;
     if (only && res?.status === 'done' && !res.unchanged && !res.items?.some((i) => i.status === 'failed')) {
       const h = res.handle;
@@ -201,6 +206,19 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       if (typeof out === 'string' && out.trim() && ungroundedNumbers(out, [t.text, facts]).length === 0) return out.trim();
     } catch { /* fall through to the plain report */ }
     return plainReport(plan, results);
+  }
+
+  /**
+   * The fast path takes a triage plan only in the shape a direct request has (D-35): at most MAX_DIRECT_STEPS action
+   * steps, every step before the last a read that finds exactly one record (expect "one"), a last step without forEach,
+   * and no operators. Anything else goes to the planner.
+   */
+  function isDirectShape(plan: Plan): boolean {
+    const steps = plan.steps;
+    if (steps.length === 0 || steps.length > MAX_DIRECT_STEPS || steps.some((st) => !('action' in st))) return false;
+    const last = steps[steps.length - 1]!;
+    if ('forEach' in last && last.forEach !== undefined) return false; // one record acted on, not a list
+    return steps.slice(0, -1).every((st) => 'action' in st && st.expect === 'one' && registry.action(st.action)?.risk === 'read');
   }
 
   /** Deterministic answer straight from the step results, used when no model summary can be trusted. */
@@ -251,9 +269,9 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     }
     if (tri.route === 'confirm_reply' && s.pending?.kind === 'confirm' && tri.confirm) return confirm(t, tri.confirm);
 
-    const only = tri.plan?.steps.length === 1 ? tri.plan : undefined;
-    if (tri.route === 'direct' && only && 'action' in only.steps[0]! && s.pending?.kind !== 'clarify') {
-      const plan = only as unknown as Plan;
+    const direct = tri.route === 'direct' && tri.plan && s.pending?.kind !== 'clarify' && isDirectShape(tri.plan as unknown as Plan) ? tri.plan : undefined;
+    if (direct) {
+      const plan = direct as unknown as Plan;
       const v = validatePlan(plan, registry);
       if (v.ok) {
         const resume = await gate(t, plan);
