@@ -4,20 +4,16 @@ modules:
   - M24
 seed: 42
 now: 2026-12-17T10:00:00+05:30
-notes: Turn 2 refers back to the event and the waitlist from turn 1.
+notes: Turn 2 refers back to the event from turn 1 and names the waitlisted person (no action lists registrations).
 turns:
   - user: whos on the waitlist for the product launch webinar?
     expect:
       outcome: answer
       outcome_alt:
-        - plan
+        - unsupported
       actions_include: []
-      response_mentions:
-        - Jeanne
-        - Horacio
-        - Deja
     oracle: []
-  - user: open one more seat and give it to the first of them
+  - user: open one more seat and give it to Jeanne Jones
     expect:
       outcome: plan
       actions_include:

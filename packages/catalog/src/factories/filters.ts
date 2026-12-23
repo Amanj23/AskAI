@@ -65,7 +65,6 @@ export function lte<S extends z.ZodType>(field: string, schema: S): Filter<S> {
   return { schema, match: (r, v) => { const c = compare(r[field], v); return c !== null && c <= 0; } };
 }
 
-/** Case-insensitive substring match on a string field. */
 /**
  * Free-text match used by every search (D-37): each word of the query appears somewhere in the text, in any order,
  * ignoring case. "contract review" finds "Review contract for Katelyn Mraz"; a phrase that matched before still does.
@@ -75,6 +74,56 @@ export function matchesText(text: string, query: string): boolean {
   return query.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
 
+/** Lowercase words without diacritics or possessive "'s"; hyphens, apostrophes and punctuation split words. */
+export function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/['’]s(?![\p{L}\p{N}])/gu, '')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+/** Whole-word equality; a query word of 4+ letters ending in "s" also equals the word without it. */
+function hasToken(tokens: ReadonlySet<string>, q: string): boolean {
+  return tokens.has(q) || (q.length >= 4 && q.endsWith('s') && tokens.has(q.slice(0, -1)));
+}
+
+/**
+ * Tiered free-text search: the records of the FIRST tier that matches any, in their original order.
+ * 0: every query word is a whole word of the name. 1: every query word is a whole word of the text.
+ * 2: matchesText (substrings). 3: all words but one, only for queries typed as three or more words: a two-word
+ * person name that doesn't exist ("Jane Doe") must not land on a namesake ("Jane Smith"), and one e-mail address or
+ * code such as "INV-1042" must not match nearly everything through shared parts.
+ */
+export function tieredSearch<T>(
+  records: readonly T[],
+  query: string,
+  fields: { name: (rec: T) => string; text: (rec: T) => string },
+): T[] {
+  const words = tokenize(query);
+  // A query of punctuation only has no words to compare.
+  if (words.length === 0) return records.filter((r) => matchesText(fields.text(r), query));
+  const rows = records.map((rec) => {
+    const text = fields.text(rec);
+    return { rec, text, name: new Set(tokenize(fields.name(rec))), all: new Set(tokenize(text)) };
+  });
+  const misses = (tokens: ReadonlySet<string>): number => words.filter((w) => !hasToken(tokens, w)).length;
+  const tiers: ((row: (typeof rows)[number]) => boolean)[] = [
+    (row) => misses(row.name) === 0,
+    (row) => misses(row.all) === 0,
+    (row) => matchesText(row.text, query),
+  ];
+  if (words.length >= 3 && query.trim().split(/\s+/).length >= 3) tiers.push((row) => misses(row.all) === 1);
+  for (const tier of tiers) {
+    const hits = rows.filter(tier);
+    if (hits.length > 0) return hits.map((row) => row.rec);
+  }
+  return [];
+}
+
+/** Case-insensitive substring match on a string field. */
 export function contains<S extends z.ZodType>(field: string, schema: S): Filter<S> {
   return {
     schema,

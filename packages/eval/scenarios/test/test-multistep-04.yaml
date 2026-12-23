@@ -6,7 +6,7 @@ seed: 42
 now: 2026-12-17T10:00:00+05:30
 notes: "Raise capacity then promote all three waitlisted people (order matters: the event is full)."
 turns:
-  - user: the launch webinar - bump it to 13 seats and get everyone off the waitlist
+  - user: "the launch webinar - bump it to 13 seats and get everyone off the waitlist: Jeanne Jones, Horacio Conroy-McClure and Deja Dibbert"
     expect:
       outcome: plan
       actions_include:

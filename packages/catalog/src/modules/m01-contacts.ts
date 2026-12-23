@@ -90,6 +90,7 @@ export default defineModule({
       useWhen: 'Looking for people. For businesses use Search companies; for unqualified enquiries use Search leads.',
       entity: 'contacts',
       textFields: ['firstName', 'lastName', 'email', 'phone'],
+      nameFields: ['firstName', 'lastName'],
       filters: {
         ownerId: eq('ownerId', z.string()),
         companyId: eq('companyId', z.string()),

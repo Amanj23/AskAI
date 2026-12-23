@@ -7,9 +7,9 @@ import { ActionError } from '@askai/core';
 import type { ActionDef, ActionId, ActionKind, HandlerContext, ModuleDef, ModuleId, RiskLevel } from '@askai/core';
 import { ENTITIES } from '@askai/store';
 import type { EntityKey, EntityTypes, InsertInput, OutboxItem, Store } from '@askai/store';
-import { matchesText, type Filter } from './filters.ts';
+import { tieredSearch, type Filter } from './filters.ts';
 
-export { eq, inList, gte, lte, contains, derived, matchesText } from './filters.ts';
+export { eq, inList, gte, lte, contains, derived, matchesText, tokenize, tieredSearch } from './filters.ts';
 export type { Filter } from './filters.ts';
 
 type Ctx = HandlerContext<Store>;
@@ -128,6 +128,8 @@ export interface SearchSpec<K extends EntityKey, F extends FilterMap> extends Ac
   entity: K;
   /** Record fields the free-text `query` is matched against. */
   textFields: (keyof Rec<K> & string)[];
+  /** Fields that together hold the record's name; an exact name match wins. Default: the first of `textFields`. */
+  nameFields?: (keyof Rec<K> & string)[];
   filters: F;
   defaultSort?: (a: Rec<K>, b: Rec<K>) => number;
 }
@@ -156,12 +158,14 @@ export function searchAction<K extends EntityKey, F extends FilterMap>(
       const active = Object.entries(spec.filters).filter(([name]) => (inp as Record<string, unknown>)[name] !== undefined);
       let items = ctx.store.c(spec.entity).all().filter((rec) => {
         if (!inp.includeArchived && isArchived(rec)) return false;
-        if (q) {
-          if (!matchesText(spec.textFields.map((f) => String(rec[f] ?? '')).join(' '), q)) return false;
-        }
         const r = rec as Record<string, unknown>;
         return active.every(([name, f]) => f.match(r, (inp as Record<string, unknown>)[name], ctx));
       });
+      // Tiers are picked among the records that pass the filters, so a filtered-out exact match hides nothing.
+      if (q) {
+        const join = (fields: (keyof Rec<K> & string)[]) => (rec: Rec<K>) => fields.map((f) => String(rec[f] ?? '')).join(' ');
+        items = tieredSearch(items, q, { name: join(spec.nameFields ?? spec.textFields.slice(0, 1)), text: join(spec.textFields) });
+      }
       if (spec.defaultSort) items = [...items].sort(spec.defaultSort);
       return { items: items.slice(inp.offset, inp.offset + inp.limit), total: items.length };
     },

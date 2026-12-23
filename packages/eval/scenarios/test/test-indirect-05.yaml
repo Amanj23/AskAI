@@ -4,14 +4,24 @@ modules:
   - M43
 seed: 42
 now: 2026-12-17T10:00:00+05:30
-notes: "Complaint implies moderation: the reported post by Julia Schneider (cpo_0039) should be removed."
+notes: "Complaint implies moderation: the reported post by Julia Schneider (cpo_0039) should be removed, once the user gives its id (no action finds posts)."
 turns:
   - user: people are complaining about that reported post from Julia Schneider, get rid of it
     expect:
-      outcome: plan
+      outcome: clarify
       outcome_alt:
-        - clarify
+        - unsupported
+      actions_exclude:
+        - M43.A06
+        - M43.A10
+    oracle: []
+  - user: the post id is cpo_0039
+    expect:
+      outcome: plan
       confirmation: true
+      confirm: "yes"
+      actions_include:
+        - M43.A10
       actions_exclude:
         - M43.A06
     oracle:

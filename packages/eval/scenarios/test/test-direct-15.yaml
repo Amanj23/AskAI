@@ -5,9 +5,9 @@ modules:
   - M25
 seed: 42
 now: 2026-12-17T10:00:00+05:30
-notes: Change the amount of the one-time price of a product (prc_0003, 146.00 -> 155.00 USD).
+notes: Change the amount of the Standard one-time price of a product (prc_0003, 146.00 -> 155.00 USD); the Bulk price (prc_0039) stays.
 turns:
-  - user: put the price of the Gorgeous Concrete Fish up to $155
+  - user: put the standard price of the Gorgeous Concrete Fish up to $155
     expect:
       outcome: plan
       actions_include:
@@ -26,6 +26,11 @@ assertions:
     id: prc_0003
     matches:
       amountMinor: 15500
+      currency: USD
+  - collection: prices
+    id: prc_0039
+    matches:
+      amountMinor: 3100
       currency: USD
   - collection: prices
     where:

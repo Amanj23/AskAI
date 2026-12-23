@@ -84,6 +84,7 @@ export default defineModule({
       useWhen: 'Looking up staff users (e.g. to find an owner id). For customers use Search contacts.',
       entity: 'users',
       textFields: ['name', 'email'],
+      nameFields: ['name'],
       filters: {
         role: eq('role', role),
         status: eq('status', status),

@@ -172,9 +172,9 @@ export default defineModule({
     getAction({
       id: 'M50.A02', name: 'Get report definition',
       description: 'Fetch a saved report definition by id: entity, filters, date range, grouping and schedule.',
-      synonyms: ['show report', 'report settings', 'what does this report measure'],
+      synonyms: ['report definition', 'report settings', 'what does this report measure'],
       overlapGroup: 'get',
-      useWhen: 'You want the definition of a saved report, not its numbers (use Run report for those).',
+      useWhen: "Only for a report's settings or definition. To see a report's numbers, use Run report.",
       entity: 'savedReports',
     }),
 
@@ -235,7 +235,7 @@ export default defineModule({
     customAction({
       id: 'M50.A07', name: 'Run report',
       description: 'Evaluate a saved report now against current data: total count (and sum for sum-metrics) plus per-group counts/sums. Filters use matchAll with symbolic dates resolved at run time. Optional overrides for date window, extra filters and grouping do not change the saved report.',
-      synonyms: ['get report numbers', 'execute report', 'show report results', 'generate report'],
+      synonyms: ['get report numbers', 'execute report', 'show report results', 'generate report', 'show me the report', 'show report', 'see the report numbers'],
       needs: ['M50.A03'],
       entity: 'savedReports', risk: 'read',
       input: runInput,
