@@ -169,7 +169,7 @@ export default defineModule({
       synonyms: ['reassign lead', 'route lead to rep', 'give this lead to', 'change lead owner'],
       overlapGroup: 'assign_owner',
       useWhen: 'The record is a lead. For contacts, opportunities, tasks or tickets use that module\'s assign action.',
-      needs: ['M03.A03', 'M48.A03'],
+      needs: ['M03.A03', 'M48.A03', 'M49.A09'],
       input: z.object({ leadId: z.string(), ownerId: z.string() }),
       output: ENTITIES.leads.schema,
       handler: (input, ctx) => {

@@ -145,7 +145,7 @@ export default defineModule({
       synonyms: ['change the host', 'reassign the meeting', 'who takes this call', 'hand over appointment'],
       overlapGroup: 'assign_owner',
       useWhen: 'The record is an appointment. For leads, tasks, tickets or conversations use that module\'s assign action.',
-      needs: ['M48.A03'],
+      needs: ['M48.A03', 'M49.A09'],
       kind: 'link',
       entity: 'appointments',
       input: z.object({ id: z.string(), hostId: z.string().describe('users id') }),

@@ -199,7 +199,7 @@ export default defineModule({
       synonyms: ['reassign contact', 'make rep the owner of contact', 'change contact owner', 'give this contact to'],
       overlapGroup: 'assign_owner',
       useWhen: 'The record is a contact. For leads, opportunities, tasks, conversations or tickets use that module\'s assign action.',
-      needs: ['M48.A03'],
+      needs: ['M48.A03', 'M49.A09'],
       kind: 'link',
       entity: 'contacts',
       input: z.object({ id: z.string().describe('contacts id'), ownerId: z.string().describe('users id') }),

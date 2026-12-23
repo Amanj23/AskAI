@@ -10,9 +10,7 @@ turns:
   expect:
     outcome: plan
     confirmation: true
-    actions_include: [M06.A05]
-    actions_include_any:
-    - [M49.A09, M48.A03]
+    actions_include: [M06.A05, M49.A09]   # available = under capacity (A-09)
     actions_exclude: [M06.A10, M48.A07, M06.A01]
     response_mentions: ['4']
   oracle:

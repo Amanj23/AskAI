@@ -71,7 +71,7 @@ export default defineModule({
     searchAction({
       id: 'M06.A03', name: 'Search tasks',
       description: 'Find tasks by text, owner, status, priority, due window, linked contact or record, or overdue.',
-      synonyms: ['list tasks', 'my to-dos', 'what is due', 'overdue tasks'],
+      synonyms: ['list tasks', 'my to-dos', 'what is due', 'overdue tasks', 'open tasks', "someone's tasks", 'tasks assigned to a person'],
       overlapGroup: 'search',
       useWhen: 'Looking for to-do items. For support issues use Search tickets; for calendar meetings use Search appointments.',
       entity: 'tasks',
@@ -112,7 +112,7 @@ export default defineModule({
       synonyms: ['reassign task', 'give this task to', 'delegate task'],
       overlapGroup: 'assign_owner',
       useWhen: 'The record is a task. For leads, contacts, opportunities, conversations or tickets use that module\'s assign action.',
-      needs: ['M48.A03'],
+      needs: ['M48.A03', 'M49.A09', 'M06.A03'],
       kind: 'link',
       entity: 'tasks',
       input: z.object({ id: z.string(), ownerId: z.string() }),

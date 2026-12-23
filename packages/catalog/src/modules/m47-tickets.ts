@@ -130,7 +130,7 @@ export default defineModule({
       synonyms: ['reassign ticket', 'give ticket to agent', 'assign case'],
       overlapGroup: 'assign_owner',
       useWhen: 'The record is a support ticket.',
-      needs: ['M48.A03'],
+      needs: ['M48.A03', 'M49.A09'],
       kind: 'link',
       entity: 'tickets',
       input: z.object({ id: z.string(), ownerId: z.string() }),

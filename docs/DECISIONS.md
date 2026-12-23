@@ -358,3 +358,12 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - On the fast path, either failure sends the request to the planner instead of failing the turn.
 - **Why ids, not labels:** 3 actions return rows of another entity than their label (contact timeline, smart-list preview, quote → invoice), so a check based on labels would reject valid plans. The real ids can't be wrong.
 - **Tests:** real-catalog tests replay both run-2 failures (literal invoice number; contact id → reschedule, re-planned, correct appointment moved).
+
+### D-44 Assigning work brings the team-workload action into retrieval
+- **Found:** complex-01, multistep-02 and conditional-02 failed in all four live runs. The planner never saw Get team workload (M49.A09) as a candidate for "available reps" or "least loaded", so it used List users and gave work to an overloaded rep. For the handover it also lacked Search tasks. D-36's description fix couldn't help an action that wasn't retrieved. Recall didn't flag it, because those scenarios accepted any one of [workload, list users], and list users counted as a hit.
+- **Decision:**
+  - The 8 actions that give work to a person (contact, account, lead, deal, task, conversation and ticket owner; appointment host) now list M49.A09 in `needs`, so needs expansion brings it whenever one of them is retrieved. Assign task owner also needs Search tasks.
+  - Search tasks gains three general synonyms for asking after someone's tasks.
+  - complex-01 and multistep-02 now require M49.A09 (A-09 defines "available" by capacity), so recall measures it.
+- **Not done:** no paraphrases added after reading the dev prompts. The paraphrases' value as evidence is that their author never saw an eval prompt.
+- **Check:** the three requests now retrieve the workload action (ranks 27–34 of 30–36 candidates) and Search tasks (rank 14). Dev recall stays at 95.7% at k=20 under the stricter expectations.

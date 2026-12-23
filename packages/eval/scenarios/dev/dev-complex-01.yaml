@@ -11,9 +11,7 @@ turns:
   expect:
     outcome: plan
     confirmation: true
-    actions_include: [M03.A03, M21.A03, M03.A05, M06.A01]
-    actions_include_any:
-    - [M49.A09, M48.A03, M49.A03]
+    actions_include: [M03.A03, M21.A03, M03.A05, M06.A01, M49.A09]   # available = under capacity, which only team workload knows (A-09)
     actions_exclude: [M13.A03, M12.A03, M03.A09, M01.A05]
     params:
       M03.A03: {createdFrom: '2026-12-07T00:00:00.000+05:30', createdTo: '2026-12-13T23:59:59.999+05:30', replied: false}

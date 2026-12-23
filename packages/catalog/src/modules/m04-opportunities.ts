@@ -138,7 +138,7 @@ export default defineModule({
       synonyms: ['reassign deal', 'change deal owner', 'give this deal to', 'hand over opportunity'],
       overlapGroup: 'assign_owner',
       useWhen: 'The record is an opportunity/deal. For leads, contacts, tasks or tickets use that module\'s assign action.',
-      needs: ['M48.A03'],
+      needs: ['M48.A03', 'M49.A09'],
       kind: 'link',
       entity: 'opportunities',
       input: z.object({ id: z.string(), ownerId: z.string() }),

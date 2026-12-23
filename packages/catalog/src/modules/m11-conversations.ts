@@ -60,7 +60,7 @@ export default defineModule({
       synonyms: ['assign thread to', 'give this chat to', 'reassign conversation', 'hand over conversation'],
       overlapGroup: 'assign_owner',
       useWhen: 'The record is a conversation thread. For tasks, leads, contacts, opportunities or tickets use that module\'s assign action.',
-      needs: ['M48.A03'],
+      needs: ['M48.A03', 'M49.A09'],
       kind: 'link',
       entity: 'conversations',
       input: z.object({ id: z.string(), ownerId: z.string() }),

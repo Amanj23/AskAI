@@ -191,7 +191,7 @@ export default defineModule({
       synonyms: ['set account owner', 'reassign account manager', 'who manages this account', 'give company to rep'],
       overlapGroup: 'assign_owner',
       useWhen: 'The record is a company. For contacts use Assign contact owner.',
-      needs: ['M48.A03'],
+      needs: ['M48.A03', 'M49.A09'],
       kind: 'link',
       entity: 'companies',
       input: z.object({ id: z.string().describe('companies id'), accountManagerId: z.string().describe('users id') }),
