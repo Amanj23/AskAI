@@ -16,6 +16,8 @@ export interface ExecuteOptions {
   clock: Clock;
   turnId: string;
   planId: string;
+  /** Set apart this caller's idempotency keys from others on the same store: turn ids repeat across sessions. */
+  keyScope?: string;
   makeContext(idempotencyKey?: string): HandlerContext;
   recordChanges: ChangeRecorder;
   onStep?(r: StepResult): void;
@@ -175,7 +177,8 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
 
   async function runAction(step: ActionStep, def: ActionDef): Promise<StepResult> {
     const revision = opts.keyRevision?.[step.id];
-    const base = `${turnId}:${step.id}${revision ? `:r${revision}` : ''}`;
+    const scope = opts.keyScope ? `${opts.keyScope}:` : '';
+    const base = `${scope}${turnId}:${step.id}${revision ? `:r${revision}` : ''}`;
     const t0 = performance.now();
     const done = (r: Omit<StepResult, 'stepId' | 'ms'>): StepResult => ({ stepId: step.id, ms: performance.now() - t0, ...r });
     if (step.forEach === undefined) {

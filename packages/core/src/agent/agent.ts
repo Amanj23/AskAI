@@ -132,7 +132,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   }
 
   /* ---------------- preview + policy; see Gated ---------------- */
-  const execOpts = (t: Turn) => ({ registry, clock, turnId: t.id, planId: t.planId, makeContext: deps.makeContext, recordChanges: deps.recordChanges, retry: { max: 2, backoffMs: 100 }, last: lastEnv(t.s) });
+  const execOpts = (t: Turn) => ({ registry, clock, turnId: t.id, planId: t.planId, keyScope: t.s.sessionId, makeContext: deps.makeContext, recordChanges: deps.recordChanges, retry: { max: 2, backoffMs: 100 }, last: lastEnv(t.s) });
 
   async function gate(t: Turn, plan: Plan, resume?: Record<string, StepResult>): Promise<Gated> {
     const pv = await t.tr.span('preview', 'agent', () => execute(plan, { ...execOpts(t), readsOnly: true, ...(resume ? { resume } : {}) }));

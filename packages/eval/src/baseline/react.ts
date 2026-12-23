@@ -89,10 +89,14 @@ interface Request {
   failed: number;
 }
 
+/** Turn and tool-call ids repeat across system instances; this keeps their idempotency keys apart on a shared store. */
+let instances = 0;
+
 export function createReactSystem(rt: Runtime, opts: { model: ToolModel; modelId: string; variant: Variant }): System {
   const v = VARIANTS[opts.variant];
   const registry = rt.registry as unknown as Registry;
   const system = systemPrompt(rt);
+  const instance = ++instances;
   const messages: Anthropic.MessageParam[] = [];
   const used = new Set<ActionId>();
   let pending: { planId: string; calls: ToolUse[]; actions: ActionId[] } | undefined;
@@ -121,7 +125,7 @@ export function createReactSystem(rt: Runtime, opts: { model: ToolModel; modelId
       used.add(def.id);
       const parsed = def.input.safeParse(call.input);
       if (!parsed.success) throw new ActionError('VALIDATION', parsed.error.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; '));
-      const out = await def.handler(parsed.data, rt.makeContext(def.risk === 'read' ? undefined : `${r.id}:${call.id}`));
+      const out = await def.handler(parsed.data, rt.makeContext(def.risk === 'read' ? undefined : `react${instance}:${r.id}:${call.id}`));
       content = trimResult(out, v.maxRows, v.maxChars);
       r.done++;
       if (def.risk !== 'read') r.wrote = true;

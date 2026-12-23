@@ -166,3 +166,23 @@ describe('withFaults', () => {
     expect(reg.action('M01.A01')).toBe(createRegistry().action('M01.A01') ?? reg.action('M01.A01'));
   });
 });
+
+describe('idempotency keys across sessions', () => {
+  it('two sessions creating in turn 1, step s1, on one store get two distinct records', async () => {
+    const make = (title: string): ScriptEntry[] => [
+      resp({ route: 'complex', searchQuery: 'create a task' }),
+      resp({ type: 'plan', plan: { intent: title, steps: [{ id: 's1', action: 'M06.A01', args: { title }, label: 'Create the task' }] } }),
+    ];
+    const rt = await createRuntime({ llm: createScriptedClient([...make('First session task'), ...make('Second session task')]), retriever: await retriever });
+    const before = rt.store.c('tasks').all().length;
+    const created: string[] = [];
+    for (const [id, title] of [['session-a', 'First session task'], ['session-b', 'Second session task']] as const) {
+      const session = rt.newSession(id);
+      await rt.turn(session, { text: `add a task: ${title}` }, () => undefined);
+      created.push(...session.ledger.flatMap((e) => e.created.map((c) => c.id)));
+    }
+    expect(rt.store.c('tasks').all()).toHaveLength(before + 2);
+    expect(new Set(created).size).toBe(2);
+    expect(rt.store.c('tasks').all().slice(-2).map((t) => t.title)).toEqual(['First session task', 'Second session task']);
+  });
+});
