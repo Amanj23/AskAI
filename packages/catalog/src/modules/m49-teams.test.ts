@@ -107,6 +107,20 @@ describe('M49 Teams', () => {
     await expect(run('M49.A09', { teamId: 'tem_9999' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
+  it('workload: without a team it covers every user, role narrows it, least loaded first', async () => {
+    const all = await run('M49.A09', {});
+    expect(all.total).toBe(store.c('users').all().length);
+    const loads = all.items.map((x: { openTasks: number }) => x.openTasks);
+    expect(loads).toEqual([...loads].sort((a, b) => a - b));
+    const reps = await run('M49.A09', { role: 'sales_rep' });
+    expect(reps.total).toBe(store.c('users').count((u) => u.role === 'sales_rep'));
+    expect(reps.items.every((x: { role: string }) => x.role === 'sales_rep')).toBe(true);
+    const team = store.c('teams').all()[0]!;
+    const inTeam = await run('M49.A09', { teamId: team.id, role: 'sales_rep' });
+    expect(inTeam.items.every((x: { userId: string; role: string }) => team.memberIds.includes(x.userId) && x.role === 'sales_rep')).toBe(true);
+    await expect(run('M49.A09', { role: 'pilot' })).rejects.toThrow();
+  });
+
   it('archive: destructive, once, frozen afterwards', async () => {
     const t = store.c('teams').all()[0]!;
     expect(await run('M49.A10', { id: t.id })).toMatchObject({ archived: true });

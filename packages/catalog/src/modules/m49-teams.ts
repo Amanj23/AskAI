@@ -1,6 +1,6 @@
 /**
  * M49 Teams. Catalog: "Organize users and shared work allocation."
- * Workload (A09): openTasks = tasks with status open owned by the member; available = status active and openTasks < CATALOG_CONFIG.teamCapacityOpenTasks.
+ * Workload (A09): one team, or every user when teamId is left out; optional role filter; least loaded first. openTasks = tasks with status open owned by the member; available = status active and openTasks < CATALOG_CONFIG.teamCapacityOpenTasks.
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
@@ -11,6 +11,7 @@ import {
 import { CATALOG_CONFIG } from '../config.ts';
 import type { Store } from '@askai/store';
 
+const userRole = z.enum(['admin', 'manager', 'sales_rep', 'support_agent', 'marketer', 'instructor']);
 const strategy = z.enum(['round_robin', 'least_busy', 'manual']);
 
 function assertNameFree(store: Store, name: string, exceptId?: string): void {
@@ -151,11 +152,14 @@ export default defineModule({
 
     customAction({
       id: 'M49.A09', name: 'Get team workload',
-      description: `Who on a team is available and how loaded each member is: use it to choose people before assigning or spreading work. Items {userId, name, role, status, openTasks, capacity, available}. openTasks counts open tasks owned by the member; available = user is active and openTasks < capacity (${CATALOG_CONFIG.teamCapacityOpenTasks}). Sort by openTasks for the least loaded.`,
+      description: `Who is available and how loaded each person is: use it to choose people before assigning or spreading work. Give teamId for one team, or leave it out for every user; role narrows either (e.g. sales_rep, support_agent). Items {userId, name, role, status, openTasks, capacity, available}, least loaded first. openTasks counts open tasks owned by the person; available = user is active and openTasks < capacity (${CATALOG_CONFIG.teamCapacityOpenTasks}). Keep only available ones before assigning.`,
       synonyms: ['who has capacity', 'team load', 'who is free to take work', 'how busy is the team', 'available members', 'least loaded', 'lowest workload'],
       needs: ['M49.A03'],
       entity: 'teams', risk: 'read',
-      input: z.object({ teamId: z.string() }),
+      input: z.object({
+        teamId: z.string().optional().describe('teams id; leave out for all users'),
+        role: userRole.optional(),
+      }),
       output: z.object({
         items: z.array(z.object({
           userId: z.string(), name: z.string(), role: z.string(), status: z.string(),
@@ -164,13 +168,17 @@ export default defineModule({
         total: z.number(),
       }),
       handler: (i, ctx) => {
-        const team = assertRef(ctx.store, 'teams', i.teamId);
+        const ids = i.teamId === undefined
+          ? ctx.store.c('users').all().map((u) => u.id)
+          : assertRef(ctx.store, 'teams', i.teamId).memberIds;
         const capacity = CATALOG_CONFIG.teamCapacityOpenTasks;
-        const items = team.memberIds.map((id) => {
-          const u = assertRef(ctx.store, 'users', id);
-          const openTasks = ctx.store.c('tasks').count((t) => t.ownerId === id && t.status === 'open');
+        const users = ids.map((id) => assertRef(ctx.store, 'users', id)).filter((u) => i.role === undefined || u.role === i.role);
+        const items = users.map((u) => {
+          const openTasks = ctx.store.c('tasks').count((t) => t.ownerId === u.id && t.status === 'open');
           return { userId: u.id, name: u.name, role: u.role, status: u.status, openTasks, capacity, available: u.status === 'active' && openTasks < capacity };
         });
+        // Least loaded first; ties keep the team's (or the user list's) order.
+        items.sort((a, b) => a.openTasks - b.openTasks);
         return { items, total: items.length };
       },
     }),
