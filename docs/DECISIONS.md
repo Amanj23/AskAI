@@ -457,3 +457,18 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - `lean-plan`: output did not shrink (595 → 616 tokens per request), and code-built labels broke dev-direct-02 in both runs that used it (the reply showed `inv_0035` instead of INV-1035).
   - `read-templates`: it almost never applied (14 summary calls against 12 with it off), so it saved nothing.
   - Both stay in the code behind their switches, off.
+
+### D-55 Fixes from the v2 diagnosis
+Every change is general (no wording-specific logic). It is reported as v3, next to v2, never in its place.
+- **Found:** I diagnosed all 28 v2 test scenarios that failed at least once, from recordings, traces and error messages.
+  - Multi-step lost to B0+ (68% vs 79%) mainly because the needed action was not among the planner's candidates.
+  - Searching each part of the request on its own puts that action in the top 4, but clause search only ran at k ≥ 20, so `small-prompt`'s k = 15 had switched it off.
+  - Going back to k = 20 would have recovered only 2 of 10 such misses.
+  - On the 91 scenarios shared with v1, v2 scored 86% against 70% (multi-step 81% against 75%).
+- **F1:** 33 of 42 repair rounds were the planner writing `$sN.created[0]` (borrowed from `$last`) on a write step in the same plan. These refs are now rewritten before validation: `created` / `created[N]` → the record's id (ids on a forEach step), a field after it → that field. A prompt line states the rule.
+- **F2:** up to 2 `need_actions` rounds, 15 candidates each. When actions are still missing, the reply is an honest "I can't find an action for …" or a question, never "couldn't build a valid plan".
+- **F3:** `clauseMinK` 20 → 12, so the planner (k = 15) gets clause retrieval and triage (k = 8) does not. Test recall@15: 88.2% → 89.3%; dev unchanged.
+- **F4:** search retries without the words that name the entity itself (taken from the action and entity names), and a 3+ letter word may match the start of a word ("Dec" → "December"), below the whole-word tiers.
+- **F5:** the eval compares date-times as instants. This fixes a false failure: `…10:00:00.000+05:30` against `…10:00:00+05:30`.
+- **F6:** the diagnosis was wrong. The catalog already rejected an email without "@"; triage had silently inserted the "@". New prompt rule: user values go into arguments exactly as written, and the agent asks instead of correcting them.
+- **Scenarios:** test-direct-22 was impossible, since no action finds a community by name; it now asks for the id first. `eval:verify`'s discoverability check now requires a search or list action that works without the record's id; get-by-id no longer counts.
