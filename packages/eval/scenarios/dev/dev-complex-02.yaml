@@ -1,0 +1,74 @@
+id: dev-complex-02
+category: multi_step
+modules: [M03, M04, M05, M01, M25, M27, M20, M21, M08, M07, M49, M06]
+seed: 42
+notes: 'Twelve-module sales handoff after a discovery call (D-59; tried live, not in the test set). Robert Taylor (con_0118,
+  lead led_0003, Adams LLC): convert into a deal in the Sales Pipeline (pip_0001) at Proposal (stg_sales_4), $2,150, closing
+  31 Dec; quote 5 x Unbranded Plastic Soap (prd_0005, one price prc_0007, $430) with 10% off = $1,935, expiring in two weeks
+  (31 Dec), sent (external, so confirmation); Product Demo calendar (cal_0002, host usr_0005, free) Tue 22 Dec 11:00;
+  tag Hot Lead (tag_0003); a note on the new deal; a follow-up task on Wed 23 Dec for the least-loaded AVAILABLE sales rep:
+  usr_0006 (10 open tasks). usr_0008 has fewer (4) but is deactivated, usr_0004 is over capacity.'
+turns:
+- user: "Robert Taylor from Adams LLC just had a great discovery call: budget is approved and they'll decide by the end of the month. Convert his lead into a $2,150 deal in the Sales Pipeline at the Proposal stage, expected to close on 31 Dec. Send him a quote for 5 Unbranded Plastic Soap at 10% off, valid for two weeks. Book a product demo with him next Tuesday at 11am, tag him Hot Lead, add a note on the deal with what he told us, and give whichever sales rep has the lightest load a task to follow up the day after the demo."
+  expect:
+    outcome: plan
+    confirmation: true
+    actions_include: [M03.A10, M27.A08, M21.A01, M08.A06, M07.A01, M06.A01, M49.A09]
+  oracle:
+  - action: M03.A10
+    args: {leadId: led_0003, pipelineId: pip_0001, stageId: stg_sales_4, valueMinor: 215000, expectedCloseDate: '2026-12-31T18:00:00+05:30'}
+  - action: M27.A01
+    args: {contactId: con_0118, lineItems: [{productId: prd_0005, quantity: 5}], discountMinor: 21500, expiresAt: '2026-12-31T18:00:00+05:30'}
+  - action: M27.A08
+    args: {id: quo_0031}
+  - action: M21.A01
+    args: {calendarId: cal_0002, contactId: con_0118, startAt: '2026-12-22T11:00:00+05:30'}
+  - action: M08.A06
+    args: {tagId: tag_0003, entity: contacts, recordId: con_0118}
+  - action: M07.A01
+    args: {body: "Discovery call: budget approved, they'll decide by the end of the month.", attachedTo: {entity: opportunities, id: opp_0081}}
+  - action: M06.A01
+    args: {title: Follow up with Robert Taylor after the product demo, ownerId: usr_0006, contactId: con_0118, dueAt: '2026-12-23T10:00:00+05:30'}
+assertions:
+- {collection: leads, id: led_0003, matches: {status: converted}}
+- collection: opportunities
+  where:
+  - {field: contactId, op: eq, value: con_0118}
+  - {field: createdAt, op: eq, value: '@now'}
+  - {field: pipelineId, op: eq, value: pip_0001}
+  - {field: stageId, op: eq, value: stg_sales_4}
+  - {field: valueMinor, op: eq, value: 215000}
+  - {field: expectedCloseDate, op: gte, value: '2026-12-31T00:00:00+05:30'}
+  - {field: expectedCloseDate, op: lt, value: '2027-01-01T00:00:00+05:30'}
+  count: {eq: 1}
+- collection: quotes
+  where:
+  - {field: contactId, op: eq, value: con_0118}
+  - {field: createdAt, op: eq, value: '@now'}
+  - {field: status, op: eq, value: sent}
+  - {field: total, op: eq, value: 193500}
+  - {field: expiresAt, op: gte, value: '2026-12-30T00:00:00+05:30'}
+  - {field: expiresAt, op: lt, value: '2027-01-01T00:00:00+05:30'}
+  count: {eq: 1}
+- {collection: outbox, where: [{field: createdAt, op: eq, value: '@now'}, {field: channel, op: eq, value: email}, {field: payload.to, op: eq, value: robert.taylor@taylor-co.com}], count: {eq: 1}}
+- {outbox: {delta: {eq: 1}}}
+- collection: appointments
+  where:
+  - {field: contactId, op: eq, value: con_0118}
+  - {field: calendarId, op: eq, value: cal_0002}
+  - {field: startAt, op: eq, value: '2026-12-22T11:00:00+05:30'}
+  - {field: status, op: eq, value: booked}
+  count: {eq: 1}
+- {collection: tagAssignments, where: [{field: tagId, op: eq, value: tag_0003}, {field: recordId, op: eq, value: con_0118}], count: {eq: 1}}
+- {collection: notes, where: [{field: createdAt, op: eq, value: '@now'}, {field: attachedTo.entity, op: eq, value: opportunities}, {field: attachedTo.id, op: eq, value: opp_0081}], count: {eq: 1}}
+- collection: tasks
+  where:
+  - {field: createdAt, op: eq, value: '@now'}
+  count: {eq: 1}
+- collection: tasks
+  where:
+  - {field: createdAt, op: eq, value: '@now'}
+  - {field: ownerId, op: eq, value: usr_0006}
+  - {field: dueAt, op: gte, value: '2026-12-23T00:00:00+05:30'}
+  - {field: dueAt, op: lt, value: '2026-12-24T00:00:00+05:30'}
+  count: {eq: 1}
