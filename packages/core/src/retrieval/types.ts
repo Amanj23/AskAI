@@ -37,6 +37,8 @@ export interface RetrieverConfig {
   needsCap2: number;
   /** Embedding cache directory; null disables disk caching. Default: <repo>/.cache/embeddings. */
   cacheDir: string | null;
+  /** Query embedding calls kept in memory; 0 turns the cache off. */
+  queryCacheSize: number;
 }
 
 export type CardField = 'name' | 'synonyms' | 'paraphrases' | 'description' | 'module' | 'useWhen' | 'inputs';
