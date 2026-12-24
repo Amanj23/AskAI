@@ -92,6 +92,29 @@ describe('entity cards', () => {
     expect(leads.fields.find((f) => f.name === 'contactId')).toMatchObject({ type: 'id' });
     expect(leads.sample.id).toBe('led_0001');
   });
+
+  it('every entity names 1-4 display fields that it has', async () => {
+    const { ENTITY_KEYS } = await import('@askai/store');
+    const bad = ENTITY_KEYS.flatMap((e) => {
+      const card = buildEntityCard(e)!;
+      const names = new Set(card.fields.map((f) => f.name));
+      const display = card.display ?? [];
+      return display.length >= 1 && display.length <= 4 && display.every((f) => names.has(f)) ? [] : [`${e}: ${display.join(', ')}`];
+    });
+    expect(bad).toEqual([]);
+  });
+
+  it('options built from seeded records are distinct, readable and free of bare ids', async () => {
+    const { clarifyOptions } = await import('../../core/src/agent/options.ts');
+    const { createSeededStore, ENTITY_KEYS } = await import('@askai/store');
+    const store = createSeededStore();
+    const ctx = { timeZone: store.clock.timeZone, refLabel: (field: string, id: string) => reg.refLabel!(field, id, { store } as never) };
+    for (const e of ENTITY_KEYS) {
+      const out = clarifyOptions(store.c(e).all().slice(0, 8) as unknown as Record<string, unknown>[], buildEntityCard(e), ctx);
+      expect(new Set(out).size, e).toBe(out.length);
+      for (const o of out) expect(o, e).not.toMatch(/^[a-z]+_\d+$/);
+    }
+  }, 60_000);
 });
 
 describe('an action\'s entity is the kind of record its `id` names (D-43)', () => {

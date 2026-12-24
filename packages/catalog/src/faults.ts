@@ -39,5 +39,6 @@ export function withFaults<S>(registry: Registry<S>, faults: readonly Fault[]): 
     action: (id) => { const d = registry.action(id); return d && wrap(d); },
     actions: () => registry.actions().map(wrap),
     entityCard: (e) => registry.entityCard(e),
+    refLabel: (field, id, ctx) => registry.refLabel?.(field, id, ctx),
   };
 }

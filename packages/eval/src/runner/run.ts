@@ -118,6 +118,7 @@ function recording(registry: Registry<Store>, calls: Call[]): Registry<Store> {
     action: (id) => { const d = registry.action(id); return d && wrap(d); },
     actions: () => registry.actions().map(wrap),
     entityCard: (e) => registry.entityCard(e),
+    refLabel: (field, id, ctx) => registry.refLabel?.(field, id, ctx),
   };
 }
 

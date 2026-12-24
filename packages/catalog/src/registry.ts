@@ -6,6 +6,7 @@
 import type { ActionDef, ActionId, EntityCard, EntityFieldCard, ModuleDef, Registry } from '@askai/core';
 import { ENTITIES, createSeededStore, type Store, type EntityKey } from '@askai/store';
 import type { z } from 'zod';
+import { DISPLAY, refName } from './display.ts';
 import m01 from './modules/m01-contacts.ts';
 import m02 from './modules/m02-companies.ts';
 import m03 from './modules/m03-leads.ts';
@@ -116,7 +117,9 @@ export function buildEntityCard(entity: string): EntityCard | undefined {
     else if (v && typeof v === 'object') sample[k] = JSON.stringify(v).length > 120 ? '{…}' : v;
     else sample[k] = typeof v === 'string' && v.length > 80 ? v.slice(0, 77) + '…' : v;
   }
-  const card: EntityCard = { entity, fields, sample };
+  // amounts in minor units, so they are never shown as if they were whole currency units
+  const moneyFields = fields.filter((f) => f.type === 'number' && /Minor$|^(subtotal|total|amountPaid)$/.test(f.name)).map((f) => f.name);
+  const card: EntityCard = { entity, fields, sample, display: DISPLAY[entity as EntityKey], moneyFields };
   cardCache.set(entity, card);
   return card;
 }
@@ -135,5 +138,6 @@ export function createRegistry(modules: ModuleDef<Store>[] = MODULES): Registry<
     action: (id) => byId.get(id),
     actions: () => [...byId.values()],
     entityCard: (entity) => buildEntityCard(entity),
+    refLabel: (field, id, ctx) => refName(ctx.store, field, id),
   };
 }
