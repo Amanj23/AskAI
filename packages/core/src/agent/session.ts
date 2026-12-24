@@ -1,6 +1,7 @@
 /** Session state and the compact, record-free context text shown to the models (D-20, CLAUDE.md rule 4). */
 import type { ActionId, LedgerEntry, Plan, Registry, ResultHandle, SessionContext, StepOutcome, StepResult } from '../types.ts';
 import { resolveRef, type RefEnv } from '../plan/index.ts';
+import { planJson } from './lean.ts';
 
 export function newSession(sessionId: string): SessionContext {
   return { sessionId, focus: {}, turnSummaries: [], ledger: [] };
@@ -111,7 +112,7 @@ export function ledgerSummary(s: SessionContext): string {
 const labels = (plan: Plan): string => plan.steps.map((st) => st.label).join('; ');
 
 /** Compact context for triage; `detail` adds the plan JSON and ledger for the planner on follow-ups. */
-export function contextBlock(s: SessionContext, detail: boolean): string {
+export function contextBlock(s: SessionContext, detail: boolean, lean = false): string {
   const lines: string[] = [];
   const turns = s.turnSummaries.slice(-4);
   if (turns.length) lines.push(`Recent turns:\n${turns.map((t) => `- ${t}`).join('\n')}`);
@@ -122,12 +123,12 @@ export function contextBlock(s: SessionContext, detail: boolean): string {
   const no = s.declined;
   if (no && !detail) lines.push(`DECLINED plan (not executed): "${no.plan.intent}" (steps: ${labels(no.plan)})`);
   if (detail) {
-    if (p && 'plan' in p && p.plan) lines.push(`PENDING plan (not executed):\n${JSON.stringify(p.plan)}`);
+    if (p && 'plan' in p && p.plan) lines.push(`PENDING plan (not executed):\n${planJson(p.plan, lean)}`);
     else if (s.lastPlan?.executed) {
-      lines.push(`EXECUTED plan:\n${JSON.stringify(s.lastPlan.plan)}\nLedger:\n${ledgerSummary(s) || '(no records changed)'}`);
+      lines.push(`EXECUTED plan:\n${planJson(s.lastPlan.plan, lean)}\nLedger:\n${ledgerSummary(s) || '(no records changed)'}`);
       if (s.lastOutcomes?.length) lines.push(`Step results:\n${s.lastOutcomes.map(outcomeLine).join('\n')}`);
     }
-    if (no) lines.push(`DECLINED plan (not executed):\n${JSON.stringify(no.plan)}\nIts reads found:\n${no.reads.map(outcomeLine).join('\n') || '(nothing)'}`);
+    if (no) lines.push(`DECLINED plan (not executed):\n${planJson(no.plan, lean)}\nIts reads found:\n${no.reads.map(outcomeLine).join('\n') || '(nothing)'}`);
     const focus = Object.entries(s.focus).map(([e, v]) => `${e}: ${v.slice(0, 10).join(', ')}`);
     if (focus.length) lines.push(`Recently referenced ids:\n${focus.join('\n')}`);
   }
