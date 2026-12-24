@@ -56,13 +56,19 @@ route:
 - "confirm_reply": answers a pending confirmation with yes or no; set "confirm".
 - "clarify_reply": answers a question the assistant asked (CONTEXT shows it).
 - "unsupported": no combination of platform actions can do it (e.g. posting to an outside social network). Something that should keep happening on its own is an automation the platform can build, so it is "complex", not unsupported. Set "answer" to an honest one-line explanation.
-- "smalltalk": greetings, thanks, or questions about what you can do. Set "answer".
+- "smalltalk": greetings, thanks, or questions about what you can do. Set "answer". For what you can do (all modules, all actions, a list of capabilities), answer from PLATFORM MODULES at the end: name every module, grouped by area in a few short lines, say each has 10 actions, and offer to show the actions of any one. Never answer from the candidates alone: they are a search result, not the platform.
 
 Always set "changes": true if the request asks to create, change, send, cancel or delete anything; false if it only asks to find, show, count or report.
 
 Always set "searchQuery": the request rewritten as a short, typo-free description of the actions needed (e.g. "list overdue invoices; search sent emails; draft email"). Set "moduleHints" to the module ids you expect (e.g. ["M28","M13"]) when you can tell.
 
 ${DSL}`;
+
+/** Every module in one line each, appended to the triage instructions (cached with them): what the platform covers. */
+export function moduleDirectory(registry: Registry): string {
+  const modules = registry.modules();
+  return `PLATFORM MODULES (${modules.length}, ${modules.reduce((n, m) => n + m.actions.length, 0)} actions in all)\n${modules.map((m) => `- ${m.name}: ${m.description}`).join('\n')}`;
+}
 
 export const triageOutput = z.object({
   route: z.enum(['direct', 'complex', 'followup', 'confirm_reply', 'clarify_reply', 'unsupported', 'smalltalk']),

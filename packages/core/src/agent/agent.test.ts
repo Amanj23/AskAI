@@ -595,6 +595,16 @@ describe('a reply to the planner\'s question (D-59)', () => {
   });
 });
 
+describe('what the assistant can do', () => {
+  it('triage sees every module, so a capability question is not answered from a handful of candidates', async () => {
+    const a = await setup([triage({ route: 'smalltalk', answer: 'I cover contacts, tasks and email.' })]);
+    await a.say('what can you do?');
+    const system = a.llm.calls[0]!.system;
+    expect(system).toMatch(/PLATFORM MODULES \(3, \d+ actions in all\)/);
+    for (const m of ['Contacts', 'Tasks', 'Email']) expect(system).toContain(`- ${m}: `);
+  });
+});
+
 describe('default config prompts', () => {
   // Snapshot taken before the experimental switches existed: with every switch off, requests stay byte-identical.
   it('renders the same triage, planner, repair and summary requests', async () => {
@@ -610,11 +620,11 @@ describe('default config prompts', () => {
     expect(a.llm.calls.map(({ purpose, model, system, messages, maxTokens, outputSchema }) =>
       `${purpose} ${createHash('sha256').update(JSON.stringify({ model, system, messages, maxTokens, outputSchema })).digest('hex').slice(0, 16)}`)).toMatchInlineSnapshot(`
         [
-          "triage d4bd0b94cea7068b",
+          "triage 4faee3aad519c5bf",
           "planner 7ca1645f6ea8d4b8",
           "repair c61a002c5c90982d",
           "summary d362951927016e29",
-          "triage 3bc5031b1d60cb33",
+          "triage f9d5a041af010245",
           "planner 5623017be36c03bf",
           "summary 1901263db7bd8836",
         ]
@@ -704,7 +714,7 @@ describe('leanPlan', () => {
     const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan })], { leanPlan: true });
     const es = await a.say('add a task');
     expect(a.llm.calls[1]!.system).not.toContain('"label":');
-    expect(a.llm.calls[0]!.system).toBe(TRIAGE_SYSTEM);
+    expect(a.llm.calls[0]!.system.startsWith(TRIAGE_SYSTEM)).toBe(true); // lean plans leave triage's instructions alone; the module directory follows them
     const step = es.find((e) => e.kind === 'step');
     expect(step?.kind === 'step' && step.label).toBe('Create task · Call Ana');
     expect(finalOf(es)[0]!.message).toBe('Create task · Call Ana: done. tsk_1 (Call Ana)');

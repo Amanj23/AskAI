@@ -26,7 +26,7 @@ export const MULTI_PART_CLAUSES = 4;
 export const MAX_ACTION_REQUESTS = 2;
 /** Candidates retrieved for each such request. */
 export const REQUESTED_ACTIONS_K = 15;
-import { ANSWER_KIND_NOTE, PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, answerPlannerOutput, answerPlannerSchema, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
+import { ANSWER_KIND_NOTE, PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, answerPlannerOutput, moduleDirectory, answerPlannerSchema, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
 import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, stepOutcomes, summaryLine } from './session.ts';
 
 export type TurnInput = { text: string } | { confirm: { planId: string; decision: 'yes' | 'no' } };
@@ -74,6 +74,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   const plannerSchema = readTemplates ? (z.toJSONSchema(answerPlannerSchema) as Record<string, unknown>) : PLANNER_SCHEMA;
   const plannerParser = readTemplates ? answerPlannerOutput : plannerOutput;
   // candidates past the top SMALL_PLANNER_K are mostly lookups and look-alikes: their cards are brief (D-59)
+  const triageSystem = `${TRIAGE_SYSTEM}\n\n${moduleDirectory(registry)}`;
   const plannerActions = smallPrompt ? (r: Registry, ids: string[]) => renderActionsCompact(r, ids, smallPlannerK) : renderActions;
   const pricing = deps.pricing ?? loadPricing();
   // the weekday lets the model count to a named day ("before Friday") without working it out from the date
@@ -106,7 +107,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   async function triage(t: Turn): Promise<TriageOutput> {
     const t0 = performance.now();
     const user = `CONTEXT\n${contextBlock(t.s, false)}\n\nAVAILABLE ACTIONS\n${renderActions(registry, t.ids)}\n\nNOW: ${now()}\n\nUSER: ${t.text}`;
-    const parsed = triageOutput.safeParse(await ask(t, 'triage', models.fast, TRIAGE_SYSTEM, [{ role: 'user', content: user }], TRIAGE_SCHEMA, 800));
+    const parsed = triageOutput.safeParse(await ask(t, 'triage', models.fast, triageSystem, [{ role: 'user', content: user }], TRIAGE_SCHEMA, 800));
     const out: TriageOutput = parsed.success ? parsed.data : { route: 'complex', searchQuery: t.text };
     t.say({ kind: 'triage', turnId: t.id, route: out.route, ms: performance.now() - t0 });
     return out;
