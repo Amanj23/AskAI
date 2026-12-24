@@ -1,4 +1,5 @@
 /** Aggregation of scenario runs into success, latency and cost figures (A-02, A-06, A-17, D-30). */
+import { addScores, emptyScore } from './expect.ts';
 import type { RequestRecord, ScenarioRun, Usage } from './run.ts';
 
 /** Nearest-rank percentile; null on an empty sample. */
@@ -34,7 +35,23 @@ export interface StageStat {
 
 export interface PurposeUsage extends Omit<Usage, 'llmCalls'> { calls: number }
 
+/** A count over what it was checked against; rate is null when nothing was checked. */
+export interface Ratio { n: number; of: number; rate: number | null }
+
+export interface Accuracy {
+  runs: number;
+  taskSuccess: Ratio;
+  /** Required actions planned or executed over required actions. */
+  actionRecall: Ratio;
+  /** Runs that used an excluded action over runs with an excluded list. */
+  forbiddenActionRuns: Ratio;
+  /** Expected params matched over expected params checked. */
+  paramAccuracy: Ratio;
+}
+
 export interface Summary {
+  /** R-42; absent when no run carries scores. */
+  accuracy?: { overall: Accuracy; byCategory: Record<string, Accuracy>; bySystem: Record<string, Accuracy> };
   stages: StageStat[];
   /** Model calls, tokens and cost totalled by the purpose of the call. */
   byPurpose: Record<string, PurposeUsage>;
@@ -107,6 +124,20 @@ function purposeUsage(rs: RequestRecord[]): Record<string, PurposeUsage> {
   }), { calls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 }));
 }
 
+const ratio = (n: number, of: number): Ratio => ({ n, of, rate: of ? n / of : null });
+
+function accuracy(runs: ScenarioRun[]): Accuracy {
+  const t = runs.reduce((sum, r) => (r.scores ? addScores(sum, r.scores) : sum), emptyScore());
+  const excluded = runs.filter((r) => r.scores?.forbiddenChecked);
+  return {
+    runs: runs.length,
+    taskSuccess: ratio(runs.filter((r) => r.passed).length, runs.length),
+    actionRecall: ratio(t.hit, t.required),
+    forbiddenActionRuns: ratio(excluded.filter((r) => r.scores!.forbidden).length, excluded.length),
+    paramAccuracy: ratio(t.paramsMatched, t.paramsChecked),
+  };
+}
+
 export function summarize(runs: ScenarioRun[]): Summary {
   const rates = Object.values(groupBy(runs, (r) => String(r.run))).map((g) => g.filter((r) => r.passed).length / g.length);
   const tagged = runs.flatMap((r) => r.requests.map((q) => ({ q, bucket: bucketOf(r.category) })));
@@ -114,6 +145,11 @@ export function summarize(runs: ScenarioRun[]): Summary {
   const planMs = requests.flatMap((r) => (r.confirmMs !== null && r.timeToPlanMs !== null ? [r.timeToPlanMs] : []));
   const confirmMs = requests.flatMap((r) => (r.confirmMs === null ? [] : [r.confirmMs]));
   return {
+    ...(runs.some((r) => r.scores) ? { accuracy: {
+      overall: accuracy(runs),
+      byCategory: mapValues(groupBy(runs, (r) => r.category), accuracy),
+      bySystem: mapValues(groupBy(runs, (r) => r.system ?? 'unlabelled'), accuracy),
+    } } : {}),
     overall: group(runs),
     stages: [...stageStats('all', requests), ...Object.entries(groupBy(requests, (r) => r.path)).sort(([a], [b]) => a.localeCompare(b)).flatMap(([p, rs]) => stageStats(p, rs))],
     byPurpose: purposeUsage(requests),

@@ -60,7 +60,7 @@ async function main(): Promise<void> {
   for (let run = 1; run <= runs; run++) {
     for (const s of scenarios) {
       const r = await runScenario(s, run, options);
-      results.push(r);
+      results.push({ ...r, system });
       console.log(`${r.passed ? 'PASS' : 'FAIL'} ${r.id} (run ${run})${r.passed ? '' : `: ${r.failures[0]}`}`);
     }
   }

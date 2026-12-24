@@ -8,7 +8,7 @@ import { createRuntime, type Runtime } from '@askai/server/runtime';
 import type { Store } from '@askai/store';
 import { checkAssertions } from '../scenarios/assertions.ts';
 import type { Scenario } from '../scenarios/schema.ts';
-import { checkTurn, type Call, type FailureType, type Stamped } from './expect.ts';
+import { addScores, checkTurn, emptyScore, scoreTurn, type Call, type FailureType, type Score, type Stamped } from './expect.ts';
 
 export interface System {
   turn(input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>;
@@ -96,6 +96,10 @@ export interface ScenarioRun {
   request?: string[];
   /** What the scenario checks: its notes' first sentence. */
   checks?: string;
+  /** Action-selection and parameter counts summed over the turns (R-42). */
+  scores?: Score;
+  /** Which system ran it (b1, b0, b0plus); set by the CLI. */
+  system?: string;
   requests: RequestRecord[];
 }
 
@@ -162,6 +166,9 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
   const failures: string[] = [];
   const requests: RequestRecord[] = [];
   const outcomes: string[] = [];
+  let scores = emptyScore();
+  let scored = 0;
+  let turnFrom = 0;
   let failureType: FailureType | undefined;
   try {
     const rt = await createRuntime({
@@ -183,6 +190,7 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
     for (const [i, turn] of s.turns.entries()) {
       const tag = `turn ${i + 1}`;
       const from = calls.length;
+      turnFrom = from;
       const first = await exchange({ text: turn.user });
       const all = [first];
       let current = [first];
@@ -211,7 +219,10 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
       }
       requests.push(requestRecord(i + 1, kind, current));
 
-      const checked = checkTurn({ expect: turn.expect, first: first.events, events: all.flatMap((x) => x.events), calls: calls.slice(from), registry: rt.registry });
+      const seen = { expect: turn.expect, first: first.events, events: all.flatMap((x) => x.events), calls: calls.slice(from), registry: rt.registry };
+      const checked = checkTurn(seen);
+      scores = addScores(scores, scoreTurn(seen, checked.outcome));
+      scored = i + 1;
       outcomes.push(checked.outcome);
       failureType ??= checked.failureType;
       failures.push(...checked.failures.map((f) => `${tag}: ${f}`));
@@ -222,8 +233,12 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
   } catch (e) {
     failureType ??= 'crash';
     failures.push(`run crashed: ${e instanceof Error ? e.message : String(e)}`);
+    // turns the crash kept from being checked count as misses, not as absent
+    s.turns.slice(scored).forEach((turn, i) => {
+      scores = addScores(scores, scoreTurn({ expect: turn.expect, events: [], calls: i === 0 ? calls.slice(turnFrom) : [] }, 'none'));
+    });
   }
   const request = s.turns.flatMap((t) => ('user' in t && typeof t.user === 'string' ? [t.user] : []));
   const checks = (s.notes.split(/(?<=\.)\s/)[0] ?? s.notes).slice(0, 240);
-  return { id: s.id, category: s.category, ...(s.tags ? { tags: s.tags } : {}), run, passed: failures.length === 0, failures, ...(failureType ? { failureType } : {}), requests, request, checks };
+  return { id: s.id, category: s.category, ...(s.tags ? { tags: s.tags } : {}), run, passed: failures.length === 0, failures, ...(failureType ? { failureType } : {}), requests, request, checks, scores };
 }

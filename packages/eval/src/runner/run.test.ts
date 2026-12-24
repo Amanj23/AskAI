@@ -127,3 +127,13 @@ describe('confirmation replies (A-04)', () => {
     expect((await play(undefined, false)).r.failures).toEqual(['turn 1: confirmation was requested but not expected']);
   });
 });
+
+describe('action and parameter scores (R-42)', () => {
+  it('scores a real run, and counts the turns a crash skipped as misses', async () => {
+    const good = await run(scenario('dev-direct-01'), direct({ firstName: 'Sarah', email: 'sarah@northwind-supplies.example' }));
+    expect(good.scores!.paramsChecked).toBeGreaterThan(0);
+    expect(good.scores).toMatchObject({ hit: good.scores!.required, paramsMatched: good.scores!.paramsChecked });
+    const crashed = await runScenario(scenario('dev-direct-01'), 1, { retriever, llm: () => { throw new Error('no client'); } });
+    expect(crashed.scores).toMatchObject({ paramsChecked: good.scores!.paramsChecked, paramsMatched: 0, hit: 0 });
+  });
+});
