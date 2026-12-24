@@ -18,6 +18,10 @@ import { LEAN_PLANNER_SYSTEM, planJson, withLabels } from './lean.ts';
 export const MAX_DIRECT_STEPS = 3;
 /** Planner candidates with `smallPrompt`: the smallest k that keeps the dev set's recall at k=20. */
 export const SMALL_PLANNER_K = 15;
+/** How often the planner may ask for more actions (`need_actions`) before the request is reported as unsupported. */
+export const MAX_ACTION_REQUESTS = 2;
+/** Candidates retrieved for each such request. */
+export const REQUESTED_ACTIONS_K = 15;
 import { ANSWER_KIND_NOTE, PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, answerPlannerOutput, answerPlannerSchema, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
 import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, stepOutcomes, summaryLine } from './session.ts';
 
@@ -104,6 +108,24 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   }
 
   /* ---------------- planner (also used for replans) ---------------- */
+  function askUser(t: Turn, question: string, missing: string[], options?: string[]): void {
+    const prev = t.s.pending && 'plan' in t.s.pending ? t.s.pending.plan : undefined;
+    t.s.pending = { kind: 'clarify', planId: t.planId, ...(prev ? { plan: prev } : {}), question, ...(options ? { options } : {}), missing };
+    t.say({ kind: 'clarify', turnId: t.id, question, ...(options ? { options } : {}) });
+  }
+
+  /**
+   * The planner asked for actions and never produced a usable reply: pass on a question it asked (a `question` field,
+   * or text ending in "?"), else say honestly what could not be found.
+   */
+  function notFound(t: Turn, raw: unknown, query: string, found: ActionId[]): void {
+    const asked = typeof raw === 'object' && raw !== null ? (raw as { question?: unknown }).question : raw;
+    const question = [asked, query].find((x): x is string => typeof x === 'string' && x.trim().endsWith('?'));
+    if (question) return askUser(t, question.trim(), []);
+    const nearest = found.slice(0, 3).flatMap((id) => registry.action(id) ?? []).map((a) => ({ id: a.id, name: a.name }));
+    t.say({ kind: 'unsupported', turnId: t.id, message: `I can't find an action for this in the platform: ${query.trim().replace(/[.\s]+$/, '')}.`, nearest });
+  }
+
   async function planner(t: Turn, o: { detail: boolean; purpose: 'planner' | 'replan'; extra?: string }, check: (plan: Plan) => Promise<Gated>): Promise<Accepted | undefined> {
     const { s } = t;
     const build = (): Msg[] => {
@@ -117,17 +139,21 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     let msgs = build();
     let raw = await call(o.purpose, msgs);
     let out = plannerParser.safeParse(raw).data;
-    if (out?.type === 'need_actions') {
-      t.ids = uniq([...t.ids, ...(await candidates(t, out.query, 10))]);
-      msgs = build();
-      raw = await call(o.purpose, msgs);
-      out = plannerParser.safeParse(raw).data;
-    }
-    for (let repairs = 0; ; repairs++) {
+    // the latest request for more actions, and what retrieval found for it
+    let wanted: { query: string; found: ActionId[] } | undefined;
+    for (let repairs = 0, requests = 0; ;) {
+      if (out?.type === 'need_actions') {
+        if (requests >= MAX_ACTION_REQUESTS) return void notFound(t, raw, out.query, wanted?.found ?? []);
+        requests++;
+        wanted = { query: out.query, found: await candidates(t, out.query, REQUESTED_ACTIONS_K) };
+        t.ids = uniq([...t.ids, ...wanted.found]);
+        msgs = build();
+        raw = await call(o.purpose, msgs);
+        out = plannerParser.safeParse(raw).data;
+        continue;
+      }
       if (out?.type === 'clarify') {
-        const prev = s.pending && 'plan' in s.pending ? s.pending.plan : undefined;
-        s.pending = { kind: 'clarify', planId: t.planId, ...(prev ? { plan: prev } : {}), question: out.question, ...(out.options ? { options: out.options } : {}), missing: out.missing };
-        t.say({ kind: 'clarify', turnId: t.id, question: out.question, ...(out.options ? { options: out.options } : {}) });
+        askUser(t, out.question, out.missing, out.options);
         return undefined;
       }
       if (out?.type === 'unsupported') {
@@ -148,7 +174,12 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
           errors = g.invalid;
         } else errors = v.errors.map((e) => `${e.stepId ? `${e.stepId}: ` : ''}${e.message}`);
       }
-      if (repairs >= maxRepairs) { fail(t, `I couldn't build a valid plan: ${errors.join('; ')}`); return undefined; }
+      if (repairs >= maxRepairs) {
+        if (wanted && !out) return void notFound(t, raw, wanted.query, wanted.found);
+        fail(t, `I couldn't build a valid plan: ${errors.join('; ')}`);
+        return undefined;
+      }
+      repairs++;
       msgs = [...msgs, { role: 'assistant', content: JSON.stringify(raw) }, { role: 'user', content: `Your plan failed validation:\n${errors.map((e) => `- ${e}`).join('\n')}\nReturn the corrected JSON.` }];
       raw = await call('repair', msgs);
       out = plannerParser.safeParse(raw).data;

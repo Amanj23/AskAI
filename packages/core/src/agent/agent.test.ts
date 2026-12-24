@@ -539,6 +539,44 @@ describe('same-plan "created" refs', () => {
   });
 });
 
+describe('need_actions', () => {
+  const need = (query: string): ScriptEntry => planner({ type: 'need_actions', query });
+  const start = [triage({ route: 'complex' })];
+  const junk: ScriptEntry = { text: 'I still lack a tool for that', usage, model: STRONG, durationMs: 1 };
+
+  it('allows two rounds, then runs the plan', async () => {
+    const a = await setup([...start, need('create tasks'), need('cancel a task'), planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'A')] } })]);
+    await a.say('do the thing');
+    expect(a.purposes()).toEqual(['triage', 'planner', 'planner', 'planner']);
+    expect(a.w.tasks).toHaveLength(1);
+  });
+
+  it('a third request ends as an honest unsupported reply built from the query', async () => {
+    const a = await setup([...start, need('create tasks'), need('tag a record'), need('register a contact to an event.')]);
+    const es = await a.say('do the thing');
+    const u = es.find((e): e is Extract<AgentEvent, { kind: 'unsupported' }> => e.kind === 'unsupported')!;
+    expect(u.message).toBe("I can't find an action for this in the platform: register a contact to an event.");
+    expect(finalOf(es)).toHaveLength(0);
+    expect(a.llm.calls).toHaveLength(4);
+  });
+
+  it('an unreadable reply after a request gets one repair, then the same honest reply', async () => {
+    const a = await setup([...start, need('tag a record'), junk, junk]);
+    const es = await a.say('do the thing');
+    expect(a.purposes()).toEqual(['triage', 'planner', 'planner', 'repair']);
+    expect(kinds(es)).toEqual(['unsupported']);
+    expect(JSON.stringify(es)).not.toContain("couldn't build a valid plan");
+  });
+
+  it('a question the planner asked is put to the user', async () => {
+    const question: ScriptEntry = { text: 'Which event should the contact be registered to?', usage, model: STRONG, durationMs: 1 };
+    const a = await setup([...start, need('register a contact'), question, question]);
+    const es = await a.say('do the thing');
+    expect(kinds(es)).toEqual(['clarify']);
+    expect(a.session.pending).toMatchObject({ kind: 'clarify', question: 'Which event should the contact be registered to?' });
+  });
+});
+
 describe('default config prompts', () => {
   // Snapshot taken before the experimental switches existed: with every switch off, requests stay byte-identical.
   it('renders the same triage, planner, repair and summary requests', async () => {
