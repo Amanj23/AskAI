@@ -34,6 +34,12 @@ describe('M01 Contacts', () => {
     expect(c).toMatchObject({ firstName: 'Zed', lastName: '', archived: false, timezone: store.clock.timeZone, source: 'manual' });
   });
 
+  it('create and update refuse an email without "@"', () => {
+    const email = 'owen.castellanos.northwind.com';
+    expect(act('M01.A01').input.safeParse({ firstName: 'Owen', email }).success).toBe(false);
+    expect(act('M01.A04').input.safeParse({ id: 'con_0001', email }).success).toBe(false);
+  });
+
   it('search: query, ownerId, companyId, cities and tagIds filters', async () => {
     const c = store.c('contacts').all()[0]!;
     const byName = await run('M01.A03', { query: `${c.firstName} ${c.lastName}` });
