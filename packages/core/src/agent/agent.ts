@@ -4,7 +4,7 @@ import type {
   ActionId, AgentEvent, Clock, HandlerContext, LedgerEntry, LlmClient, LlmRequest, Plan, Registry, SessionContext, StepOutcome, StepResult, TraceSpan,
 } from '../types.ts';
 import { carryOver, execute, type ChangeRecorder, type ExecuteResult } from '../exec/executor.ts';
-import { validatePlan } from '../plan/index.ts';
+import { normalizeRecordRefs, validatePlan } from '../plan/index.ts';
 import { confirmationFor } from '../policy/confirm.ts';
 import type { Retriever } from '../retrieval/index.ts';
 import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/index.ts';
@@ -86,6 +86,13 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
 
   const fail = (t: Turn, message: string): void => t.say({ kind: 'final', turnId: t.id, message, summary: { ...ZERO, failed: 1 } });
 
+  /** Every model-written plan passes through here before it is validated. */
+  async function normalized(t: Turn, written: Plan): Promise<Plan> {
+    const { plan, rewritten } = normalizeRecordRefs(written, registry);
+    if (rewritten.length) await t.tr.span('plan.normalized', 'agent', async () => undefined, { refs: rewritten });
+    return plan;
+  }
+
   /* ---------------- triage ---------------- */
   async function triage(t: Turn): Promise<TriageOutput> {
     const t0 = performance.now();
@@ -131,7 +138,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       let errors = ['The response was not a valid plan, clarify or unsupported JSON object.'];
       if (out?.type === 'plan') {
         const written = out.plan as unknown as Plan;
-        const plan = leanPlan ? withLabels(written, registry) : written;
+        const plan = await normalized(t, leanPlan ? withLabels(written, registry) : written);
         const v = validatePlan(plan, registry);
         if (v.ok) {
           // a plan the preview rejects (ids are only known once the reads ran) gets the same repair round
@@ -340,7 +347,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     const direct = tri.route === 'direct' && tri.plan && s.pending?.kind !== 'clarify' && isDirectShape(tri.plan as unknown as Plan)
       && matchesChanges(tri.plan as unknown as Plan, tri.changes) ? tri.plan : undefined;
     if (direct) {
-      const plan = direct as unknown as Plan;
+      const plan = await normalized(t, direct as unknown as Plan);
       const v = validatePlan(plan, registry);
       if (v.ok) {
         const g = await gate(t, plan);

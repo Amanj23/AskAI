@@ -525,6 +525,20 @@ describe('replan (added in review)', () => {
   });
 });
 
+describe('same-plan "created" refs', () => {
+  it('are rewritten before validation, with no repair call, and traced', async () => {
+    const plan = { intent: 'task then cancel', steps: [taskStep('s1', 'A'), { id: 's2', action: 'M02.A02', args: { taskId: '$s1.created.id' }, label: 'Cancel it' }] };
+    const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan }), summary('Done.')], {}, (r) => {
+      const create = r.action('M02.A01')!;
+      return { ...r, action: (id) => (id === create.id ? { ...create, output: z.object({ id: z.string() }) } : r.action(id)) };
+    });
+    const es = await a.say('make a task and cancel it');
+    expect(a.purposes()).not.toContain('repair');
+    expect(a.w.tasks).toEqual([expect.objectContaining({ status: 'cancelled' })]);
+    expect(es.flatMap((e) => (e.kind === 'trace' && e.span.name === 'plan.normalized' ? [e.span.attrs?.['refs']] : []))).toEqual([['$s1.created.id → $s1.id']]);
+  });
+});
+
 describe('default config prompts', () => {
   // Snapshot taken before the experimental switches existed: with every switch off, requests stay byte-identical.
   it('renders the same triage, planner, repair and summary requests', async () => {
