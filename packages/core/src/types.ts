@@ -130,6 +130,10 @@ export interface EntityCard {
   entity: EntityName;
   fields: EntityFieldCard[];
   sample: Record<string, unknown>;
+  /** The fields a person recognises a record by, shown when asking "which one?" (never sent to a model as such). */
+  display?: string[];
+  /** Number fields holding minor currency units, formatted with the record's `currency` for people. */
+  moneyFields?: string[];
 }
 
 export interface ModuleDef<TStore = unknown> {
@@ -153,6 +157,8 @@ export interface Registry<TStore = unknown> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   actions(): ActionDef<any, any, TStore>[];
   entityCard(entity: EntityName): EntityCard | undefined;
+  /** A readable name for the record an id field points at, used in clarification options. */
+  refLabel?(field: string, id: string, ctx: HandlerContext<TStore>): string | undefined;
 }
 
 /* ------------------------------------------------------------------ */
@@ -309,7 +315,9 @@ export interface ConfirmationRequest {
 
 export type PendingState =
   | { kind: 'confirm'; planId: string; plan: Plan; request: ConfirmationRequest; readResults: Record<string, ResultHandle> }
-  | { kind: 'clarify'; planId: string; plan?: Plan; question: string; options?: string[]; missing: string[] };
+  | { kind: 'clarify'; planId: string; plan?: Plan; question: string; options?: string[]; missing: string[];
+      /** Set when `options` come from records: the few of them a later prompt may carry. */
+      promptOptions?: string[] };
 
 export interface SessionContext {
   sessionId: string;

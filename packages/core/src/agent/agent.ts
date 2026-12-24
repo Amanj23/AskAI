@@ -11,6 +11,7 @@ import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/i
 import { ungroundedNumbers } from './ground.ts';
 import { COMPACT_NOTE, renderActionsCompact } from './compact.ts';
 import { readTemplate } from './templates.ts';
+import { clarifyOptions, clarifyQuestion, MAX_OPTIONS, PROMPT_OPTIONS } from './options.ts';
 import { LEAN_PLANNER_SYSTEM, planJson, withLabels } from './lean.ts';
 
 /** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
@@ -54,14 +55,6 @@ const PLANNER_SCHEMA = z.toJSONSchema(plannerOutput) as Record<string, unknown>;
 const uniq = <T>(xs: T[]): T[] => [...new Set(xs)];
 const resumeFrom = (handles: Record<string, StepResult['handle']>): Record<string, StepResult> =>
   Object.fromEntries(Object.entries(handles).map(([stepId, handle]) => [stepId, { stepId, status: 'done' as const, handle, attempts: 0, ms: 0 }]));
-
-/** One readable line per match: text fields first (name, email, title…), ids only as a last resort. */
-function optionLine(row: Record<string, unknown>): string {
-  const text = Object.entries(row)
-    .filter(([k, v]) => typeof v === 'string' && v !== '' && v.length <= 60 && k !== 'id' && !/Id$|At$|Date$/.test(k))
-    .map(([, v]) => v as string);
-  return (text.length ? text.slice(0, 3) : [String(row.id ?? '')]).join(' · ');
-}
 
 export function createAgent(deps: AgentDeps): { turn(session: SessionContext, input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>; newSession(id: string): SessionContext } {
   const { registry, retriever, clock, models } = deps;
@@ -162,9 +155,18 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     if (pv.status === 'invalid') return { invalid: (pv.validationErrors ?? []).map((e) => e.message) };
     if (pv.clarify) {
       const c = pv.clarify;
-      const options = c.options.map(optionLine);
-      const question = c.count === 0 ? `I couldn't find anything for "${c.label}". Which one did you mean?` : `"${c.label}" matched ${c.count} records. Which one did you mean?`;
-      t.s.pending = { kind: 'clarify', planId: t.planId, plan, question, ...(options.length ? { options } : {}), missing: [c.stepId] };
+      const step = actionSteps(plan).find((st) => st.id === c.stepId);
+      const entity = step && registry.action(step.action)?.entity;
+      const card = entity ? registry.entityCard(entity) : undefined;
+      const ctx = deps.makeContext();
+      const options = clarifyOptions(c.options.slice(0, MAX_OPTIONS), card, {
+        timeZone: clock.timeZone, refLabel: (field, id) => registry.refLabel?.(field, id, ctx),
+      });
+      const question = clarifyQuestion(c.label, c.count, options.length, card);
+      t.s.pending = {
+        kind: 'clarify', planId: t.planId, plan, question, ...(options.length ? { options } : {}), missing: [c.stepId],
+        ...(options.length > PROMPT_OPTIONS ? { promptOptions: options.slice(0, PROMPT_OPTIONS) } : {}),
+      };
       t.say({ kind: 'clarify', turnId: t.id, question, ...(options.length ? { options } : {}) });
       return { ended: true };
     }

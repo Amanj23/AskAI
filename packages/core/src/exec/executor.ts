@@ -296,7 +296,10 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
     finish(result);
     const h = result.handle;
     if ('action' in step && step.expect === 'one' && result.status === 'done' && h && h.count !== 1) {
-      clarify ??= { stepId: step.id, label: step.label, count: h.total ?? h.count, options: h.preview };
+      // every candidate row in memory, for the options shown to the user; a prompt never gets these
+      const data = h.data as { items?: unknown } | unknown[] | undefined;
+      const rows = Array.isArray(data) ? data : data?.items;
+      clarify ??= { stepId: step.id, label: step.label, count: h.total ?? h.count, options: Array.isArray(rows) ? (rows as Record<string, unknown>[]) : h.preview };
     }
   }
 
