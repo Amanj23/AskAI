@@ -18,6 +18,7 @@ function registry(seen: unknown[]): Registry {
     act('M01.A02', 'write', record, (i) => { seen.push(i.v); return { id: 'thg_x', name: 'x' }; }),
     act('M01.A03', 'read', record, () => ({ id: 'thg_r', name: 'r' })),
     act('M01.A04', 'write', z.object({ id: z.string(), created: z.string() }), () => ({ id: 'thg_c', created: 'yesterday' })),
+    act('M01.A05', 'read', z.object({ items: z.array(record), total: z.number() }), () => ({ items: [{ id: 'thg_one', name: 'Ana' }], total: 1 })),
   ];
   return { action: (id: string) => defs.find((d) => d.id === id), actions: () => defs, modules: () => [], entityCard: () => undefined } as unknown as Registry;
 }
@@ -76,5 +77,22 @@ describe('created/updated on a write step of the same plan', () => {
     const last = planOf(make(), use('$last.s1.created[0]'));
     expect(normalizeRecordRefs(last, r).rewritten).toEqual([]);
     expect(resolveRef('$last.s1.created[0]', { steps: {}, last: { created: { s1: ['z'] }, updated: {} } })).toBe('z');
+  });
+});
+
+describe('a field of an expect-one lookup (D-59)', () => {
+  const find = (extra: Record<string, unknown> = { expect: 'one' }): PlanStep => ({ id: 's1', action: 'M01.A05', args: { v: 'Ana' }, label: 'find', ...extra }) as PlanStep;
+
+  it('reads as the field of its one record', async () => {
+    expect(await run(planOf(find(), use('$s1.id')))).toEqual(['thg_one']);
+    expect(await run(planOf(find(), use('Hello {{s1.name}}')))).toEqual(['Hello Ana']);
+  });
+
+  it('reports the rewrite, and leaves the list\'s own fields, other lookups and unknown fields alone', () => {
+    const r = registry([]);
+    expect(normalizeRecordRefs(planOf(find(), use('$s1.id')), r).rewritten).toEqual(['$s1.id → $s1.items[0].id']);
+    for (const [step, ref] of [[find(), '$s1.total'], [find(), '$s1.items[0].id'], [find({}), '$s1.id'], [find(), '$s1.colour']] as const) {
+      expect(normalizeRecordRefs(planOf(step, use(ref)), r).rewritten).toEqual([]);
+    }
   });
 });

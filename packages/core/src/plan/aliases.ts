@@ -2,6 +2,10 @@
  * Planners borrow "created"/"updated" from the follow-up syntax `$last.<step>.created` and use it on a write step of the
  * same plan, whose result already is the record written. Such refs are rewritten once, before validation, to the plain
  * form. A step's own declared `created`/`updated` field, a read step and an unknown output shape are all left alone.
+ *
+ * A lookup with `expect: "one"` returns a list that holds exactly one record (more or none ends in a question), and
+ * writers often refer to that record directly: `$s1.id` for `$s1.items[0].id` (D-59). Such a field ref is rewritten
+ * the same way, when the field is the listed records' own and not the list's (items, total).
  */
 import type { Plan, Registry } from '../types.ts';
 import { outputShape } from './shapes.ts';
@@ -13,13 +17,31 @@ export interface Normalized {
 }
 
 const ALIAS = /^\$(s\d+)\.(created|updated)((?:[.[]\S*)?)$/;
-const TEMPLATE = /\{\{\s*(s\d+\.(?:created|updated)[^}]*?)\s*\}\}/g;
+const ONE = /^\$(s\d+)\.([A-Za-z_]\w*)((?:[.[]\S*)?)$/;
+const TEMPLATE = /\{\{\s*(s\d+\.[A-Za-z_][^}]*?)\s*\}\}/g;
 
 export function normalizeRecordRefs(plan: Plan, registry: Registry): Normalized {
   const steps = new Map(plan.steps.map((s) => [s.id, s]));
   const rewritten: string[] = [];
 
+  /** `$sN.<field>` on an expect-one lookup → the field of its one record. */
+  const one = (ref: string): string | undefined => {
+    const m = ONE.exec(ref);
+    const step = m ? steps.get(m[1]!) : undefined;
+    if (!m || !step || !('action' in step) || step.expect !== 'one' || step.forEach !== undefined) return undefined;
+    const def = registry.action(step.action);
+    if (!def || def.risk !== 'read') return undefined;
+    const shape = outputShape(def.output);
+    const [, id = '', name = '', rest = ''] = m;
+    if (!shape.list || shape.top?.has(name) || (shape.fields && !shape.fields.has(name))) return undefined;
+    const out = `$${id}.items[0].${name}${rest}`;
+    rewritten.push(`${ref} → ${out}`);
+    return out;
+  };
+
   const rewrite = (ref: string): string => {
+    const viaOne = one(ref);
+    if (viaOne) return viaOne;
     const m = ALIAS.exec(ref);
     if (!m) return ref;
     const [, id = '', name = '', rest = ''] = m;
