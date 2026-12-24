@@ -10,12 +10,18 @@ function cmp(n: number, c: { eq?: number | undefined; gte?: number | undefined; 
   return (c.eq === undefined || n === c.eq) && (c.gte === undefined || n >= c.gte) && (c.lte === undefined || n <= c.lte);
 }
 
+const ISO_DATE_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)$/;
+
+/** JSON text with every date-time written as its instant, so two spellings of one moment are equal. */
+const byInstant = (v: unknown): string | undefined => JSON.stringify(v, (_k, x: unknown) =>
+  (typeof x === 'string' && ISO_DATE_TIME.test(x) && !Number.isNaN(Date.parse(x)) ? new Date(Date.parse(x)).toISOString() : x));
+
 export function deepMatch(actual: unknown, expected: unknown): boolean {
   if (expected && typeof expected === 'object' && !Array.isArray(expected)) {
     if (!actual || typeof actual !== 'object') return false;
     return Object.entries(expected).every(([k, v]) => deepMatch((actual as Record<string, unknown>)[k], v));
   }
-  return JSON.stringify(actual) === JSON.stringify(expected);
+  return byInstant(actual) === byInstant(expected);
 }
 
 const OP: Record<string, string> = { eq: '=', ne: '≠', neq: '≠', gt: '>', gte: '≥', lt: '<', lte: '≤', in: 'in', nin: 'not in', contains: 'contains', exists: 'exists' };
