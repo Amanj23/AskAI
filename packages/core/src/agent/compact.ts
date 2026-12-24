@@ -43,11 +43,11 @@ function typeOf(n: Node): string {
   return n.type ?? 'any';
 }
 
-function fields(n: Node): string {
+function fields(n: Node, notes = true): string {
   const required = new Set(n.required ?? []);
   return Object.entries(n.properties ?? {}).map(([name, p]) => {
     const fallback = p.default === undefined ? '' : ` =${JSON.stringify(p.default)}`;
-    const note = p.description ? ` "${p.description}"` : '';
+    const note = notes && p.description ? ` "${p.description}"` : '';
     return `${name}${required.has(name) ? '' : '?'}: ${typeOf(p)}${fallback}${note}`;
   }).join(', ');
 }
@@ -57,6 +57,19 @@ export function renderActionCompact(a: ActionDef): string {
   return `- ${a.id} ${a.name} [${a.risk}]: ${a.description}${a.useWhen ? ` (Use when: ${a.useWhen})` : ''}\n  args: ${fields(schema) || '(none)'}`;
 }
 
-export function renderActionsCompact(registry: Registry, ids: string[]): string {
-  return ids.flatMap((id) => { const a = registry.action(id as ActionDef['id']); return a ? [renderActionCompact(a)] : []; }).join('\n');
+/**
+ * A shorter card for candidates ranked past the top ones, mostly lookups and look-alikes (D-59): no description and no
+ * argument notes. "Use when" stays, since it tells look-alikes apart, and so do every argument, type and allowed value.
+ */
+export function renderActionBrief(a: ActionDef): string {
+  const schema = z.toJSONSchema(a.input, { io: 'input', unrepresentable: 'any' }) as Node;
+  return `- ${a.id} ${a.name} [${a.risk}]${a.useWhen ? ` (Use when: ${a.useWhen})` : ''}\n  args: ${fields(schema, false) || '(none)'}`;
+}
+
+/** Compact cards, and brief ones from position `fullCards` on. */
+export function renderActionsCompact(registry: Registry, ids: string[], fullCards = Infinity): string {
+  return ids.flatMap((id, i) => {
+    const a = registry.action(id as ActionDef['id']);
+    return a ? [i < fullCards ? renderActionCompact(a) : renderActionBrief(a)] : [];
+  }).join('\n');
 }

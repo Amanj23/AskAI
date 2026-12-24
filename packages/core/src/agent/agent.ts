@@ -73,7 +73,8 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   const plannerSystem = readTemplates ? `${sizedPlanner}\n\n${ANSWER_KIND_NOTE}` : sizedPlanner;
   const plannerSchema = readTemplates ? (z.toJSONSchema(answerPlannerSchema) as Record<string, unknown>) : PLANNER_SCHEMA;
   const plannerParser = readTemplates ? answerPlannerOutput : plannerOutput;
-  const plannerActions = smallPrompt ? renderActionsCompact : renderActions;
+  // candidates past the top SMALL_PLANNER_K are mostly lookups and look-alikes: their cards are brief (D-59)
+  const plannerActions = smallPrompt ? (r: Registry, ids: string[]) => renderActionsCompact(r, ids, smallPlannerK) : renderActions;
   const pricing = deps.pricing ?? loadPricing();
   // the weekday lets the model count to a named day ("before Friday") without working it out from the date
   const now = (): string => `${clock.now().toLocaleDateString('en-US', { weekday: 'long', timeZone: clock.timeZone })} ${clock.now().toLocaleString('sv-SE', { timeZone: clock.timeZone })} (${clock.timeZone})`;
