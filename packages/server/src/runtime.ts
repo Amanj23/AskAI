@@ -23,11 +23,17 @@ export interface RuntimeOptions {
   retriever?: Retriever;
   /** Model ids; defaults come from FAST_MODEL / PLANNER_MODEL. Used by the eval ablations. */
   models?: AgentDeps['models'];
-  /** Agent tuning switches (retrieval k, repair and replan caps, bulk threshold). */
+  /** Agent tuning switches (retrieval k, repair and replan caps, bulk threshold), over DEFAULT_AGENT_CONFIG. */
   config?: AgentDeps['config'];
   /** Wrap the registry, e.g. to observe handler calls. Applied after fault injection. */
   decorateRegistry?: (r: Registry<Store>) => Registry<Store>;
 }
+
+/**
+ * What the runtime turns on unless told otherwise (D-54): the compact planner prompt, chosen on the dev set
+ * (cost per request -29% at the same pass count). lean-plan and read-templates stay off.
+ */
+export const DEFAULT_AGENT_CONFIG: NonNullable<AgentDeps['config']> = { smallPrompt: true };
 
 export interface Runtime {
   store: Store;
@@ -118,7 +124,7 @@ export async function createRuntime(opts: RuntimeOptions = {}): Promise<Runtime>
   const agent = createAgent({
     registry: registry as unknown as Registry, retriever, llm, clock: store.clock,
     models,
-    makeContext, recordChanges, ...(opts.traceSink ? { traceSink: opts.traceSink } : {}), ...(opts.config ? { config: opts.config } : {}),
+    makeContext, recordChanges, ...(opts.traceSink ? { traceSink: opts.traceSink } : {}), config: { ...DEFAULT_AGENT_CONFIG, ...opts.config },
   });
   return { store, registry, retriever, llm, models, makeContext, newSession: agent.newSession, turn: agent.turn };
 }

@@ -31,6 +31,8 @@ export const ABLATIONS: Record<string, Ablation> = {
   'replan-1': { config: { maxReplans: 1 } },
   'replan-2': { config: { maxReplans: 2 } },
   'small-prompt': { config: { smallPrompt: true } },
+  /** The planner prompt as it was before D-54 (full schemas, 20 candidates), for comparison. */
+  'full-prompt': { config: { smallPrompt: false } },
   'read-templates': { config: { readTemplates: true } },
   'lean-plan': { config: { leanPlan: true } },
   'latency-all': { config: { smallPrompt: true, readTemplates: true, leanPlan: true } },

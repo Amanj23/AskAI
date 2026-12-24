@@ -446,3 +446,14 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Clarification options:** built from all candidates (up to 8 in the UI, 3 in prompts), from each entity's display fields, adding other fields only where two options would read the same; clearer questions for 0 and >8 matches.
 - **Requirement gaps closed:** R-42 action recall, forbidden-action rate and parameter accuracy in the report; R-55 `--traces` writes one JSONL per scenario-run (ids, counts, codes, no record data); R-12 a test registers module 51 and runs it on the unchanged agent. Friction it showed: `createRuntime` takes no module list, a new entity needs a store change, and `defineModule` requires exactly 10 actions.
 - **Test suite rebuilt to 105** (Aman reviewed): 8 repetitive direct scenarios retired, 5 replaced (quote to cash, onboarding across 7 modules, churn save, a two-module condition, a 4-turn conversation), 6 failure and 3 indirect added; `unseen` tags on the 14 new ones, `safety` tags on 24. The agent has been fixed against the old 104, so the 14 unseen scenarios are reported on their own.
+
+### D-54 The compact planner prompt becomes the default
+- **Evidence (dev set, 30 scenarios × 1 run each, 24 Dec):**
+  - all switches off: 25/30, $0.0200 per request;
+  - `small-prompt`: 25/30, $0.0143 per request (−29%); input 13,341 → 10,413 tokens per request; direct first response 2.6 → 1.9 s p50 and 8.0 → 4.2 s p95;
+  - complex end-to-end p95 9.2 → 10.5 s — one request (conditional-02, failing in both), since a run has only 8 complex requests and p95 is its slowest; p50 6.8 → 6.5 s.
+- **Decision:** `createRuntime` applies `DEFAULT_AGENT_CONFIG = { smallPrompt: true }` under any explicit config. The `full-prompt` ablation restores the old prompt for comparison.
+- **Not adopted:**
+  - `lean-plan`: output did not shrink (595 → 616 tokens per request), and code-built labels broke dev-direct-02 in both runs that used it (the reply showed `inv_0035` instead of INV-1035).
+  - `read-templates`: it almost never applied (14 summary calls against 12 with it off), so it saved nothing.
+  - Both stay in the code behind their switches, off.

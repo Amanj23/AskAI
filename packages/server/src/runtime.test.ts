@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ActionError, createScriptedClient, validatePlan, type Plan, type Registry, type AgentEvent, type LlmResponse, type ScriptEntry } from '@askai/core';
 import { createRegistry, withFaults } from '@askai/catalog';
 import { createSeededStore, type AuditEntry } from '@askai/store';
-import { changesFrom, createCatalogRetriever, createChangeRecorder, createRuntime } from './runtime.ts';
+import { DEFAULT_AGENT_CONFIG, changesFrom, createCatalogRetriever, createChangeRecorder, createRuntime } from './runtime.ts';
 
 const usage = { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
 const resp = (json: unknown): LlmResponse => ({ text: JSON.stringify(json), json, usage, model: 'claude-haiku-5-5', durationMs: 1 });
@@ -235,5 +235,11 @@ describe('lists longer than one page', () => {
     const mine = contacts.all().filter((c) => c.city === 'Bulkville');
     expect(mine).toHaveLength(MATCHES);
     expect(mine.filter((c) => c.ownerId === 'usr_0005')).toHaveLength(MATCHES);
+  });
+});
+
+describe('DEFAULT_AGENT_CONFIG (D-54)', () => {
+  it('turns on the compact planner prompt and nothing else', () => {
+    expect(DEFAULT_AGENT_CONFIG).toEqual({ smallPrompt: true });
   });
 });
