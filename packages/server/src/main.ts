@@ -13,5 +13,6 @@ const app = await createServer({
   ...(LOG_LEVEL ? { logLevel: LOG_LEVEL } : {}),
   ...(TRACE_FILE ? { traceSink: jsonlSink(TRACE_FILE) } : {}),
 });
+console.log(`Retrieval warmed up in ${Math.round(await app.warmUp())} ms`);
 const address = await app.listen({ host: '127.0.0.1', port: Number(PORT || 8787) });
 console.log(`Ask AI server listening on ${address}`);

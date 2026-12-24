@@ -44,6 +44,29 @@ export interface RunnerOptions {
 
 export interface Usage { llmCalls: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; costUsd: number }
 
+/** One occurrence of a stage inside a request: a model call (by purpose), retrieval, preview or execution. */
+export interface StageSample {
+  stage: string;
+  ms: number;
+  /** Set for priced model calls only. */
+  usage?: Omit<Usage, 'llmCalls'>;
+}
+
+const SPAN_STAGES: Record<string, string> = { retrieve: 'retrieval', preview: 'preview', execute: 'execution' };
+
+export function stageSamples(spans: TraceSpan[]): StageSample[] {
+  return spans.flatMap((s) => {
+    const stage = s.kind === 'llm' ? s.name.replace(/^llm\./, '') : SPAN_STAGES[s.name];
+    if (!stage) return [];
+    const recorded = s.attrs?.recordedMs;
+    const usage = s.costUsd === undefined ? undefined : {
+      inputTokens: s.inputTokens ?? 0, outputTokens: s.outputTokens ?? 0,
+      cacheReadTokens: s.cacheReadTokens ?? 0, cacheWriteTokens: s.cacheWriteTokens ?? 0, costUsd: s.costUsd,
+    };
+    return [{ stage, ms: s.durationMs + (typeof recorded === 'number' ? recorded : 0), ...(usage ? { usage } : {}) }];
+  });
+}
+
 /** One typed user message, including the button clicks that complete it. */
 export interface RequestRecord extends Usage {
   turn: number;
@@ -57,6 +80,7 @@ export interface RequestRecord extends Usage {
   /** Triage route; absent for systems without triage. */
   route?: string;
   path: 'fast' | 'planner' | 'react' | 'none';
+  stages?: StageSample[];
 }
 
 export interface ScenarioRun {
@@ -128,6 +152,7 @@ function requestRecord(turn: number, kind: RequestRecord['kind'], xs: Exchange[]
     cacheReadTokens: sum((s) => s.cacheReadTokens),
     cacheWriteTokens: sum((s) => s.cacheWriteTokens),
     costUsd: sum((s) => s.costUsd),
+    stages: stageSamples(events.flatMap(({ e }) => (e.kind === 'trace' ? [e.span] : []))),
   };
 }
 

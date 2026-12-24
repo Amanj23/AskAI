@@ -89,6 +89,16 @@ export function createCatalogRetriever(embeddings: 'local' | 'none' = 'local'): 
   });
 }
 
+/**
+ * Runs one retrieval so a lazily loaded embedding model is in memory before the first real request. Returns the
+ * milliseconds it took.
+ */
+export async function warmUp(retriever: Retriever): Promise<number> {
+  const t0 = performance.now();
+  await retriever.retrieve('warm up');
+  return performance.now() - t0;
+}
+
 export async function createRuntime(opts: RuntimeOptions = {}): Promise<Runtime> {
   const store = createSeededStore({ ...(opts.seed !== undefined ? { seed: opts.seed } : {}), ...(opts.now ? { now: opts.now } : {}) });
   const faulted = withFaults(createRegistry(), opts.faults ?? []);

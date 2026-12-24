@@ -21,7 +21,23 @@ export interface Group {
   perSuccess: Usage | null;
 }
 
+/** One stage on one path ('all' = every request). */
+export interface StageStat {
+  path: string;
+  stage: string;
+  n: number;
+  p50: number | null;
+  p95: number | null;
+  /** Time in this stage over the total end-to-end time of the path's requests. */
+  share: number;
+}
+
+export interface PurposeUsage extends Omit<Usage, 'llmCalls'> { calls: number }
+
 export interface Summary {
+  stages: StageStat[];
+  /** Model calls, tokens and cost totalled by the purpose of the call. */
+  byPurpose: Record<string, PurposeUsage>;
   overall: Group;
   /** Success rate of each repeat, and their mean/min/max (A-17). */
   repeats: { rates: number[]; mean: number; min: number; max: number };
@@ -71,6 +87,26 @@ function groupBy<T>(xs: T[], key: (x: T) => string): Record<string, T[]> {
 const mapValues = <T, R>(o: Record<string, T>, f: (v: T) => R): Record<string, R> =>
   Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, f(v)]));
 
+function stageStats(path: string, rs: RequestRecord[]): StageStat[] {
+  const e2e = rs.reduce((n, r) => n + r.e2eMs, 0);
+  const samples = groupBy(rs.flatMap((r) => r.stages ?? []), (s) => s.stage);
+  return Object.entries(mapValues(samples, (g) => g.map((s) => s.ms))).map(([stage, ms]) => (
+    { path, stage, n: ms.length, p50: percentile(ms, 50), p95: percentile(ms, 95), share: e2e ? ms.reduce((a, b) => a + b, 0) / e2e : 0 }
+  ));
+}
+
+function purposeUsage(rs: RequestRecord[]): Record<string, PurposeUsage> {
+  const priced = rs.flatMap((r) => r.stages ?? []).flatMap((s) => (s.usage ? [{ stage: s.stage, usage: s.usage }] : []));
+  return mapValues(groupBy(priced, (s) => s.stage), (g) => g.reduce<PurposeUsage>((t, { usage }) => ({
+    calls: t.calls + 1,
+    inputTokens: t.inputTokens + usage.inputTokens,
+    outputTokens: t.outputTokens + usage.outputTokens,
+    cacheReadTokens: t.cacheReadTokens + usage.cacheReadTokens,
+    cacheWriteTokens: t.cacheWriteTokens + usage.cacheWriteTokens,
+    costUsd: t.costUsd + usage.costUsd,
+  }), { calls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 }));
+}
+
 export function summarize(runs: ScenarioRun[]): Summary {
   const rates = Object.values(groupBy(runs, (r) => String(r.run))).map((g) => g.filter((r) => r.passed).length / g.length);
   const tagged = runs.flatMap((r) => r.requests.map((q) => ({ q, bucket: bucketOf(r.category) })));
@@ -79,6 +115,8 @@ export function summarize(runs: ScenarioRun[]): Summary {
   const confirmMs = requests.flatMap((r) => (r.confirmMs === null ? [] : [r.confirmMs]));
   return {
     overall: group(runs),
+    stages: [...stageStats('all', requests), ...Object.entries(groupBy(requests, (r) => r.path)).sort(([a], [b]) => a.localeCompare(b)).flatMap(([p, rs]) => stageStats(p, rs))],
+    byPurpose: purposeUsage(requests),
     repeats: {
       rates,
       mean: rates.length ? rates.reduce((a, b) => a + b, 0) / rates.length : 0,

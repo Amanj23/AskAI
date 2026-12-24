@@ -2,6 +2,7 @@ import MiniSearch from 'minisearch';
 import type { ActionDef, ActionId } from '../types.ts';
 import { buildCards } from './cards.ts';
 import { createTransformersEmbedder } from './embedder.ts';
+import { cachedEmbed } from './query-cache.ts';
 import type { CreateRetrieverOptions, Embedder, Retrieved, RetrieveOptions, Retriever, RetrieverConfig, Timings } from './types.ts';
 import { buildVectorIndex, defaultCacheDir, maxSimilarity, vectorTexts, type VectorIndex } from './vectors.ts';
 
@@ -24,6 +25,7 @@ export const DEFAULT_CONFIG: RetrieverConfig = {
   /** Second-level needs (needs of needs). */
   needsCap2: 3,
   cacheDir: null, // resolved below
+  queryCacheSize: 512,
 };
 
 const byScoreThenId = (a: [ActionId, number], b: [ActionId, number]): number => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
@@ -69,6 +71,8 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
     index = (await buildVectorIndex(vectorTexts(actions, paraphrases), embedder, cfg.cacheDir)).index;
   }
 
+  const embedQueries = embedder && cachedEmbed(embedder, cfg.queryCacheSize);
+
   let last: Timings = { bm25: 0, embed: 0, fuse: 0 };
   const retriever: Retriever = {
     get lastTimings(): Timings { return last; },
@@ -109,9 +113,9 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
         return { fused, bmRank, embRank, ranked };
       };
       const embed = async (texts: string[]): Promise<Float32Array[]> => {
-        if (!embedder || !index || texts.length === 0) return [];
+        if (!embedder || !embedQueries || !index || texts.length === 0) return [];
         const t = performance.now();
-        const vectors = await embedder.embed(texts.map((x) => (embedder.queryPrefix ?? '') + x));
+        const vectors = await embedQueries(texts.map((x) => (embedder.queryPrefix ?? '') + x));
         timings.embed += performance.now() - t;
         return vectors;
       };

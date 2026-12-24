@@ -4,7 +4,7 @@ import type { ServerResponse } from 'node:http';
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { AgentEvent, SessionContext, TurnInput } from '@askai/core';
-import { createCatalogRetriever, createRuntime, type Runtime, type RuntimeOptions } from './runtime.ts';
+import { createCatalogRetriever, createRuntime, warmUp, type Runtime, type RuntimeOptions } from './runtime.ts';
 
 export interface ServerOptions extends Pick<RuntimeOptions, 'llm' | 'embeddings' | 'retriever' | 'traceSink'> {
   llmMode?: string;
@@ -23,6 +23,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** The live runtime (replaced by reset); for tests and tooling, not exposed over HTTP. */
     runtime(): Runtime;
+    /** Loads the retrieval model ahead of the first request; returns the milliseconds taken. Call before listen. */
+    warmUp(): Promise<number>;
   }
 }
 
@@ -87,6 +89,7 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
   });
 
   app.decorate('runtime', () => runtime);
+  app.decorate('warmUp', () => warmUp(retriever));
 
   app.get('/api/health', async () => ({ ok: true, llmMode, models: runtime.models, sessions: sessions.size }));
 
