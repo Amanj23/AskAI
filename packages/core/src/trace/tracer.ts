@@ -65,7 +65,8 @@ export function createTracer(opts: { traceId: string; sink?: (s: TraceSpan) => v
             cacheReadTokens: r.usage.cacheReadTokens,
             cacheWriteTokens: r.usage.cacheWriteTokens,
             costUsd: costUsd(r.model, r.usage, opts.pricing),
-            attrs: { firstTokenMs: r.firstTokenMs, replayed: r.replayed ?? false },
+            // a replayed call takes no time here, so keep what it took when recorded
+            attrs: { firstTokenMs: r.firstTokenMs, replayed: r.replayed ?? false, ...(r.replayed ? { recordedMs: r.durationMs } : {}) },
           });
           return r;
         } catch (e) {

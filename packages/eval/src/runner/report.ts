@@ -62,6 +62,20 @@ const groupTable = (label: string, groups: Record<string, Group>): string => tab
     ms(g.latency.e2eP50), ms(g.latency.e2eP95), num(g.perRequest.llmCalls), usd(g.perRequest.costUsd), usd(g.perSuccess?.costUsd)]),
 );
 
+/** Where the time and money go. Left out when no request recorded stages. */
+function stageSections(s: Summary): string[] {
+  if (!s.stages.length) return [];
+  const purposes = Object.entries(s.byPurpose);
+  return [
+    '## Latency by stage',
+    'Stages are LLM calls by purpose, retrieval, preview and execution. Share = time in the stage over the total end-to-end time of the same path; the rest is untraced.',
+    table(['path', 'stage', 'count', 'p50 ms', 'p95 ms', 'share of e2e'],
+      s.stages.map((x) => [x.path, x.stage, String(x.n), ms(x.p50), ms(x.p95), pc(x.share)])),
+    ...(purposes.length ? ['### Model tokens and cost by purpose (totals)', table(['purpose', 'calls', 'input tok', 'cached input tok', 'cache write tok', 'output tok', 'cost'],
+      purposes.map(([k, u]) => [k, String(u.calls), String(u.inputTokens), String(u.cacheReadTokens), String(u.cacheWriteTokens), String(u.outputTokens), usd(u.costUsd)]))] : []),
+  ];
+}
+
 const cell = (t: string): string => t.replace(/\s+/g, ' ').replace(/\|/g, '\\|');
 
 /** One row per scenario: what was asked, how each run went, and the path it took (D-49). */
@@ -104,6 +118,7 @@ export function markdown(meta: ReportMeta, s: Summary, runs: ScenarioRun[]): str
     'By the path the system took:',
     latencyTable('path', s.latencyByPath),
     `Confirmed requests: time to plan p50 ${ms(s.confirm.timeToPlanP50)}, confirm to done p50 ${ms(s.confirm.confirmToDoneP50)} / p95 ${ms(s.confirm.confirmToDoneP95)} (A-20).`,
+    ...stageSections(s),
     '## Usage and cost',
     'Per successful task = total over all runs, failed ones included, divided by passing runs (A-06).',
     table(['per', 'model calls', 'input tok', 'output tok', 'cache read', 'cache write', 'cost'],
