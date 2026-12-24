@@ -7,9 +7,9 @@ import { ActionError } from '@askai/core';
 import type { ActionDef, ActionId, ActionKind, HandlerContext, ModuleDef, ModuleId, RiskLevel } from '@askai/core';
 import { ENTITIES } from '@askai/store';
 import type { EntityKey, EntityTypes, InsertInput, OutboxItem, Store } from '@askai/store';
-import { tieredSearch, type Filter } from './filters.ts';
+import { entityWords, tieredSearch, type Filter } from './filters.ts';
 
-export { eq, inList, gte, lte, contains, derived, matchesText, tokenize, tieredSearch } from './filters.ts';
+export { eq, inList, gte, lte, contains, derived, matchesText, tokenize, tieredSearch, entityWords } from './filters.ts';
 export type { Filter } from './filters.ts';
 
 type Ctx = HandlerContext<Store>;
@@ -148,6 +148,9 @@ export function searchAction<K extends EntityKey, F extends FilterMap>(
   });
   const output = z.object({ items: z.array(recordSchema(spec.entity)), total: z.number() });
 
+  // The action's name without its verb ("Search business listings") and the entity key name what is searched.
+  const ownWords = entityWords(spec.name.replace(/^\S+\s+/, ''), spec.entity);
+
   return {
     ...base(spec, spec.entity, 'search', 'read'),
     // zod's inferred object type is widened by the dynamic filter shape; SearchInput is the precise type.
@@ -164,7 +167,7 @@ export function searchAction<K extends EntityKey, F extends FilterMap>(
       // Tiers are picked among the records that pass the filters, so a filtered-out exact match hides nothing.
       if (q) {
         const join = (fields: (keyof Rec<K> & string)[]) => (rec: Rec<K>) => fields.map((f) => String(rec[f] ?? '')).join(' ');
-        items = tieredSearch(items, q, { name: join(spec.nameFields ?? spec.textFields.slice(0, 1)), text: join(spec.textFields) });
+        items = tieredSearch(items, q, { name: join(spec.nameFields ?? spec.textFields.slice(0, 1)), text: join(spec.textFields) }, ownWords);
       }
       if (spec.defaultSort) items = [...items].sort(spec.defaultSort);
       return { items: items.slice(inp.offset, inp.offset + inp.limit), total: items.length };

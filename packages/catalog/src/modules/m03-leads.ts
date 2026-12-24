@@ -6,7 +6,7 @@ import { ActionError } from '@askai/core';
 import { ENTITIES } from '@askai/store';
 import type { EntityTypes, Store } from '@askai/store';
 import {
-  tieredSearch,
+  tieredSearch, entityWords,
   defineModule, getAction, createAction, patchAction, transitionAction, customAction,
 } from '../factories/index.ts';
 import { assertActiveUser, iso } from './_shared-a.ts';
@@ -137,7 +137,7 @@ export default defineModule({
           rows.push({ ...lead, contactName, contactEmail, lastInboundAt });
         }
         const found = q
-          ? tieredSearch(rows, q, { name: (r) => r.contactName, text: (r) => `${r.contactName} ${r.contactEmail ?? ''}` })
+          ? tieredSearch(rows, q, { name: (r) => r.contactName, text: (r) => `${r.contactName} ${r.contactEmail ?? ''}` }, entityWords('leads'))
           : rows;
         found.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id));
         return { items: found.slice(input.offset, input.offset + input.limit), total: found.length };

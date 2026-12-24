@@ -3,7 +3,7 @@ import type { ActionDef, HandlerContext } from '@askai/core';
 import { createSeededStore, type Store } from '@askai/store';
 import contactsModule from '../modules/m01-contacts.ts';
 import leadsModule from '../modules/m03-leads.ts';
-import { tieredSearch, tokenize } from './index.ts';
+import { entityWords, tieredSearch, tokenize } from './index.ts';
 
 interface Row { name: string; description: string }
 const rows: Row[] = [
@@ -54,6 +54,35 @@ describe('tieredSearch', () => {
   });
 });
 
+describe('entity words and abbreviations', () => {
+  const named = (names: string[], entity: string[], query: string): string[] =>
+    tieredSearch(names, query, { name: (n) => n, text: (n) => n }, entityWords(...entity));
+
+  it.each([
+    ['high score leads smart list', ['smart lists', 'smartLists'], 'High-Score Leads'],
+    ['course customer success playbook', ['courses'], 'Customer Success Playbook'],
+    ['Downtown Office listing', ['business listings', 'businessListings'], 'Downtown Office'],
+    ['Dec referral push', ['campaigns'], 'December Referral Push'],
+  ])('%s', (query, entity, expected) => {
+    expect(named([expected, 'Winback Offer'], entity, query)).toEqual([expected]);
+  });
+
+  it('knows singular and plural forms of the labels', () => {
+    const words = entityWords('business listings', 'businessListings', 'courses', 'taxRules', 'categories', 'lead');
+    for (const w of ['business', 'listing', 'listings', 'course', 'courses', 'tax', 'rule', 'category', 'lead', 'leads']) expect(words).toContain(w);
+  });
+
+  it('keeps the entity words of a query made only of them', () => {
+    expect(named(['Newsletter', 'Smart List Starter'], ['smartLists'], 'smart list')).toEqual(['Smart List Starter']);
+  });
+
+  it('prefers the name holding the entity word, and a whole word over the start of one', () => {
+    expect(named(['Sales Basics', 'Sales Course'], ['courses'], 'sales course')).toEqual(['Sales Course']);
+    expect(named(['December Push', 'Dec Push'], ['campaigns'], 'dec push')).toEqual(['Dec Push']);
+    expect(named(['Jane Smith'], ['contacts'], 'Jane Doe contact')).toEqual([]);
+  });
+});
+
 describe('search actions', () => {
   const store: Store = createSeededStore();
   const ctx: HandlerContext<Store> = { store, clock: store.clock, actor: { userId: 'usr_0001', name: 'Priya Admin', role: 'admin' } };
@@ -73,6 +102,16 @@ describe('search actions', () => {
     const out = (await def.handler(def.input.parse(raw), ctx)) as { items: { id: string }[] };
     return out.items.map((i) => i.id);
   };
+
+  it('drops the entity words of the search action and of the lead search', async () => {
+    const list = store.c('smartLists').insert({ name: 'Zorvane Score', entity: 'contacts', filters: [] }).id;
+    const smartLists = (await import('../modules/m09-smart-lists.ts')).default.actions;
+    expect(await run(smartLists, 'M09.A03', { query: 'zorvane score smart list' })).toEqual([list]);
+    const all = await run(leadsModule.actions, 'M03.A03', { limit: 200 });
+    const contact = store.c('contacts').require(store.c('leads').require(all[0]!).contactId);
+    const byName = await run(leadsModule.actions, 'M03.A03', { query: `${contact.firstName} ${contact.lastName}` });
+    expect(await run(leadsModule.actions, 'M03.A03', { query: `${contact.firstName} ${contact.lastName} lead` })).toEqual(byName);
+  });
 
   it('prefers the exact contact name, keeping filters', async () => {
     expect(await run(contactsModule.actions, 'M01.A03', { query: 'Liz Zorvane' })).toEqual([liz]);
