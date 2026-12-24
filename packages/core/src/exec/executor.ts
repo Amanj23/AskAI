@@ -271,7 +271,9 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
     };
     const bad = deps.find((d) => failedish.has(d));
     if (bad) return skip(`depends on ${bad} (failed)`, true);
-    const gone = deps.find((d) => branchSkipped.has(d));
+    // A replan's "after" only orders it: an untaken branch counts as settled, so the replan still fires.
+    const replanOnly = 'op' in step && step.op === 'replan';
+    const gone = replanOnly ? undefined : deps.find((d) => branchSkipped.has(d));
     if (branchSkipped.has(step.id) || gone) return skip(gone ? `depends on ${gone} (branch not taken)` : 'branch not taken', false);
     if (deps.some((d) => held.has(d)) || (opts.readsOnly && isWrite(step))) {
       held.add(step.id);

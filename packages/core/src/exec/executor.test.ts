@@ -275,6 +275,20 @@ describe('execute: control flow', () => {
     expect(w.tasks.map((t) => t.title)).toEqual(['Many leads']);
   });
 
+  it('replan: still fires when it waits on a branch that was not taken', async () => {
+    const { opts, w } = setup();
+    const r = await execute({ intent: 'x', steps: [
+      { id: 's1', action: 'M03.A03', args: {}, label: 'leads' },
+      { id: 's2', op: 'if', cond: { subject: '$s1.count', field: '', op: 'eq', value: 0 }, then: ['s3'], label: 'none?' },
+      { id: 's3', action: 'M06.A01', args: { title: 'No leads' }, dependsOn: ['s2'], label: 'then' },
+      { id: 's4', op: 'replan', after: ['s3'], reason: 'continue with whichever record exists', label: 'replan' },
+    ] }, opts());
+    expect(r.results.s3).toMatchObject({ status: 'skipped', skippedBecause: expect.stringMatching(/branch/i) });
+    expect(r.status).toBe('needs_replan');
+    expect(r.replan).toMatchObject({ after: ['s3'] });
+    expect(w.tasks).toHaveLength(0);
+  });
+
   it('replan: stops after the named steps and returns what it has', async () => {
     const { opts, w } = setup();
     const r = await execute({ intent: 'x', steps: [
