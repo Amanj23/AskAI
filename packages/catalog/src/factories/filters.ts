@@ -91,31 +91,61 @@ function hasToken(tokens: ReadonlySet<string>, q: string): boolean {
 }
 
 /**
+ * The words that name an entity, taken from the catalog's own labels for it ("smartLists", "business listings"),
+ * each in singular and plural. A search for that entity may drop them: "customer success course" means the course.
+ */
+export function entityWords(...labels: string[]): ReadonlySet<string> {
+  const out = new Set<string>();
+  for (const word of labels.flatMap((l) => tokenize(l.replace(/([a-z])([A-Z])/g, '$1 $2')))) {
+    out.add(word);
+    // Labels are singular or plural English; a form that is not a real word matches nothing, so extras are harmless.
+    if (word.endsWith('ies')) out.add(`${word.slice(0, -3)}y`);
+    if (/(?:s|x|z|ch|sh)es$/.test(word)) out.add(word.slice(0, -2));
+    if (/[^s]s$/.test(word)) out.add(word.slice(0, -1));
+    else out.add(/[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : /(?:s|x|z|ch|sh)$/.test(word) ? `${word}es` : `${word}s`);
+  }
+  return out;
+}
+
+/** hasToken, or (for 3+ letters) the start of a word, so an abbreviation such as "Dec" finds "December". */
+function hasPrefix(tokens: ReadonlySet<string>, q: string): boolean {
+  return hasToken(tokens, q) || (/^\p{L}{3,}$/u.test(q) && [...tokens].some((t) => t.startsWith(q)));
+}
+
+/**
  * Tiered free-text search: the records of the FIRST tier that matches any, in their original order.
  * 0: every query word is a whole word of the name. 1: every query word is a whole word of the text.
- * 2: matchesText (substrings). 3: all words but one, only for queries typed as three or more words: a two-word
- * person name that doesn't exist ("Jane Doe") must not land on a namesake ("Jane Smith"), and one e-mail address or
- * code such as "INV-1042" must not match nearly everything through shared parts.
+ * 2 and 3: the same, also accepting the start of a word (hasPrefix). 4: matchesText (substrings).
+ * 5: all words but one, only for queries typed as three or more words: a two-word person name that doesn't exist
+ * ("Jane Doe") must not land on a namesake ("Jane Smith"), and one e-mail address or code such as "INV-1042" must
+ * not match nearly everything through shared parts.
+ * Words naming the searched entity (`entity`, see entityWords) are optional: tiers 0 to 4 try the query as typed and
+ * then without them, and tier 5 ignores them. A query made only of such words keeps them.
  */
 export function tieredSearch<T>(
   records: readonly T[],
   query: string,
   fields: { name: (rec: T) => string; text: (rec: T) => string },
+  entity: ReadonlySet<string> = new Set(),
 ): T[] {
   const words = tokenize(query);
   // A query of punctuation only has no words to compare.
   if (words.length === 0) return records.filter((r) => matchesText(fields.text(r), query));
+  const rest = words.filter((w) => !entity.has(w));
+  const core = rest.length > 0 ? rest : words;
+  const variants = core.length < words.length ? [words, core] : [words];
   const rows = records.map((rec) => {
     const text = fields.text(rec);
     return { rec, text, name: new Set(tokenize(fields.name(rec))), all: new Set(tokenize(text)) };
   });
-  const misses = (tokens: ReadonlySet<string>): number => words.filter((w) => !hasToken(tokens, w)).length;
-  const tiers: ((row: (typeof rows)[number]) => boolean)[] = [
-    (row) => misses(row.name) === 0,
-    (row) => misses(row.all) === 0,
-    (row) => matchesText(row.text, query),
-  ];
-  if (words.length >= 3 && query.trim().split(/\s+/).length >= 3) tiers.push((row) => misses(row.all) === 1);
+  type Row = (typeof rows)[number];
+  const misses = (qs: readonly string[], tokens: ReadonlySet<string>, has = hasToken): number =>
+    qs.filter((w) => !has(tokens, w)).length;
+  const tiers: ((row: Row) => boolean)[] = [hasToken, hasPrefix].flatMap((has) =>
+    (['name', 'all'] as const).flatMap((part) => variants.map((qs) => (row: Row) => misses(qs, row[part], has) === 0)));
+  tiers.push((row) => matchesText(row.text, query));
+  if (core.length < words.length) tiers.push((row) => matchesText(row.text, core.join(' ')));
+  if (core.length >= 3 && query.trim().split(/\s+/).length >= 3) tiers.push((row) => misses(core, row.all) === 1);
   for (const tier of tiers) {
     const hits = rows.filter(tier);
     if (hits.length > 0) return hits.map((row) => row.rec);

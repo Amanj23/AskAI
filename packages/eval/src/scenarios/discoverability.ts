@@ -1,7 +1,9 @@
 /**
  * Every record id an oracle step passes must be something an agent could have found: typed by the user, created
- * by an earlier step, or listed by a read action (either by entity, or inside another read action's output).
+ * by an earlier step, or listed by a read action: a search of its entity that needs no id of that entity, or
+ * inside another read action's output. A get by id finds nothing.
  */
+import { z } from 'zod';
 import type { ActionDef, HandlerContext, Registry } from '@askai/core';
 import type { Store } from '@askai/store';
 import type { Scenario } from './schema.ts';
@@ -20,6 +22,13 @@ function strings(v: unknown): string[] {
 
 function entityOf(id: string, store: Store): string | undefined {
   return store.keys().find((k) => store.c(k).get(id) !== undefined);
+}
+
+/** Can this action find records of its entity without being given the id of one? Decided from its input schema. */
+function findsWithoutId(a: ActionDef<unknown, unknown, Store>): boolean {
+  const { required = [] } = z.toJSONSchema(a.input, { unrepresentable: 'any', io: 'input' }) as { required?: string[] };
+  const ownKeys = ['id', `${a.entity.replace(/ies$/, 'y').replace(/s$/, '')}Id`];
+  return a.risk === 'read' && a.kind === 'search' && !required.some((k) => ownKeys.includes(k));
 }
 
 /**
@@ -53,7 +62,7 @@ async function listedElsewhere(id: string, entity: string, reg: Registry<Store>,
 export async function discoverabilityProblems(
   s: Scenario, reg: Registry<Store>, ctx: HandlerContext<Store>, seeded: Store,
 ): Promise<string[]> {
-  const readable = new Set(reg.actions().filter((a) => a.risk === 'read').map((a) => a.entity));
+  const readable = new Set(reg.actions().filter(findsWithoutId).map((a) => a.entity));
   const problems = new Set<string>();
   let said = '';
   for (const turn of s.turns) {
