@@ -1,5 +1,5 @@
 /**
- * `pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation <name>] [--embeddings local|none] [--cassettes <dir>]`
+ * `pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation <name>] [--embeddings local|none] [--cassettes <dir>] [--traces <dir>]`
  * LLM_MODE = live (default) | record | replay. Ablations apply to b1 only; baselines use the strong model.
  */
 import { dirname, join, resolve } from 'node:path';
@@ -15,14 +15,14 @@ import { runScenario, type RunnerOptions, type ScenarioRun } from './run.ts';
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const ROOT = join(PKG, '../..');
-const USAGE = `usage: pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation ${Object.keys(ABLATIONS).join('|')}] [--embeddings local|none] [--cassettes <dir>]`;
+const USAGE = `usage: pnpm eval [dev|test] [--system b1|b0|b0plus] [--runs N] [--ids a,b] [--ablation ${Object.keys(ABLATIONS).join('|')}] [--embeddings local|none] [--cassettes <dir>] [--traces <dir>]`;
 
 async function main(): Promise<void> {
   const { values: v, positionals } = parseArgs({
     allowPositionals: true,
     options: {
       system: { type: 'string', default: 'b1' }, runs: { type: 'string', default: '1' }, ids: { type: 'string' },
-      ablation: { type: 'string' }, embeddings: { type: 'string', default: 'local' }, cassettes: { type: 'string' },
+      ablation: { type: 'string' }, embeddings: { type: 'string', default: 'local' }, cassettes: { type: 'string' }, traces: { type: 'string' },
     },
   });
   const set = positionals[0] ?? 'dev';
@@ -45,8 +45,11 @@ async function main(): Promise<void> {
   // --cassettes <dir>: recordings kept per scenario-run (D-50), so a replay reproduces each run exactly
   const perRun = v.cassettes === undefined ? undefined : resolve(v.cassettes);
   const dirFor = (kind: 'llm' | 'tools', s: Scenario, run: number): string => runCassetteDir(perRun!, set, system, v.ablation, kind, s.id, run);
+  // --traces <dir>: one JSONL per scenario-run, in a folder per set and system so comparisons don't overwrite each other
+  const traceDir = v.traces === undefined ? undefined : resolve(v.traces, [set, system, ...(v.ablation ? [v.ablation] : [])].join('-'));
   const options: RunnerOptions = {
     retriever, models, ...(ablation?.config ? { config: ablation.config } : {}),
+    ...(traceDir ? { traceDir } : {}),
     llm: perRun ? (s, run) => llmFor(ablation, dirFor('llm', s, run)) : () => llm,
   };
   if (system !== 'b1') {
@@ -60,7 +63,7 @@ async function main(): Promise<void> {
   for (let run = 1; run <= runs; run++) {
     for (const s of scenarios) {
       const r = await runScenario(s, run, options);
-      results.push(r);
+      results.push({ ...r, system });
       console.log(`${r.passed ? 'PASS' : 'FAIL'} ${r.id} (run ${run})${r.passed ? '' : `: ${r.failures[0]}`}`);
     }
   }
@@ -71,6 +74,7 @@ async function main(): Promise<void> {
   }, results);
   console.log(`\n${report.md.split('## Failures')[0]}`);
   console.log(`reports: ${report.files.join('\n         ')}`);
+  if (traceDir) console.log(`traces:  ${traceDir}`);
 }
 
 main().catch((e: unknown) => {

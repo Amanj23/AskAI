@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ScenarioRun } from './run.ts';
-import { summarize, type Group, type Latency, type Summary } from './metrics.ts';
+import { summarize, type Accuracy, type Group, type Latency, type Ratio, type Summary } from './metrics.ts';
 
 export interface ReportMeta {
   set: string;
@@ -62,6 +62,23 @@ const groupTable = (label: string, groups: Record<string, Group>): string => tab
     ms(g.latency.e2eP50), ms(g.latency.e2eP95), num(g.perRequest.llmCalls), usd(g.perRequest.costUsd), usd(g.perSuccess?.costUsd)]),
 );
 
+const share = (r: Ratio): string => (r.rate === null ? '-' : `${pc(r.rate)} (${r.n}/${r.of})`);
+
+/** Action selection and parameters next to task success (R-42). Left out when no run carries scores. */
+function accuracySection(s: Summary, system: string): string[] {
+  const a = s.accuracy;
+  if (!a) return [];
+  const row = (label: string, x: Accuracy): string[] =>
+    [label, String(x.runs), share(x.taskSuccess), share(x.actionRecall), share(x.forbiddenActionRuns), share(x.paramAccuracy)];
+  const systems = Object.entries(a.bySystem).map(([k, x]) => row(`system ${k === 'unlabelled' ? system : k}`, x));
+  return [
+    '## Action selection and parameters',
+    'Action recall = required actions planned or executed over required. Forbidden-action runs = runs that used an excluded action, over runs that exclude one. Parameter accuracy = expected parameters matched over checked. Turns that ended on an accepted clarification or refusal are not applicable.',
+    table(['group', 'runs', 'task success', 'action recall', 'forbidden-action runs', 'parameter accuracy'],
+      [row('all', a.overall), ...systems, ...Object.entries(a.byCategory).map(([k, x]) => row(k, x))]),
+  ];
+}
+
 /** Where the time and money go. Left out when no request recorded stages. */
 function stageSections(s: Summary): string[] {
   if (!s.stages.length) return [];
@@ -112,6 +129,7 @@ export function markdown(meta: ReportMeta, s: Summary, runs: ScenarioRun[]): str
     `${o.passed}/${o.runs} scenario runs passed (${pc(o.successRate)}); per repeat mean ${pc(s.repeats.mean)}, min ${pc(s.repeats.min)}, max ${pc(s.repeats.max)}.`,
     ...(Object.keys(s.failureTypes).length
       ? [`Failed runs by first failure type: ${Object.entries(s.failureTypes).map(([k, n]) => `${k} ${n}`).join(', ')}.`] : []),
+    ...accuracySection(s, meta.system),
     '## Latency (ms, nearest-rank percentiles)',
     'By scenario label (A-02; complex = multi_step + conditional):',
     latencyTable('bucket', s.latencyByBucket),

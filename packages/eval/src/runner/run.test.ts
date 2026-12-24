@@ -1,9 +1,12 @@
 /** The runner on real dev scenarios, the real catalog and seeded store, with a scripted model (no key, no network). */
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createScriptedClient, type AgentEvent, type LlmResponse, type Plan, type Retriever, type ScriptEntry, type TurnInput } from '@askai/core';
 import { createCatalogRetriever } from '@askai/server/runtime';
+import { createSeededStore } from '@askai/store';
 import { loadScenarios, type Scenario } from '../scenarios/schema.ts';
 import { runScenario, type System } from './run.ts';
 
@@ -125,5 +128,45 @@ describe('confirmation replies (A-04)', () => {
 
   it('fails when a card appears that was not expected', async () => {
     expect((await play(undefined, false)).r.failures).toEqual(['turn 1: confirmation was requested but not expected']);
+  });
+});
+
+describe('action and parameter scores (R-42)', () => {
+  it('scores a real run, and counts the turns a crash skipped as misses', async () => {
+    const good = await run(scenario('dev-direct-01'), direct({ firstName: 'Sarah', email: 'sarah@northwind-supplies.example' }));
+    expect(good.scores!.paramsChecked).toBeGreaterThan(0);
+    expect(good.scores).toMatchObject({ hit: good.scores!.required, paramsMatched: good.scores!.paramsChecked });
+    const crashed = await runScenario(scenario('dev-direct-01'), 1, { retriever, llm: () => { throw new Error('no client'); } });
+    expect(crashed.scores).toMatchObject({ paramsChecked: good.scores!.paramsChecked, paramsMatched: 0, hit: 0 });
+  });
+});
+
+describe('execution traces (R-55)', () => {
+  const script = (): ScriptEntry[] => [
+    resp({ route: 'complex', searchQuery: 'leads no reply appointments reps tasks' }),
+    resp({ type: 'plan', plan: quietLeads }),
+    say('Assigned 10 quiet leads and created 10 follow-up tasks.'),
+  ];
+
+  it('writes one JSONL file per scenario-run, in order, with ids, counts and codes but no record data', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'askai-traces-'));
+    try {
+      const r = await runScenario(scenario('dev-complex-01'), 2, { retriever, llm: () => createScriptedClient(script()), traceDir: dir });
+      expect(r.failures).toEqual([]);
+      expect(readdirSync(dir)).toEqual(['dev-complex-01.run2.jsonl']);
+      const text = readFileSync(join(dir, 'dev-complex-01.run2.jsonl'), 'utf8');
+      const lines = text.trim().split('\n').map((l) => JSON.parse(l) as Record<string, unknown>);
+      expect(lines.map((l) => l.seq)).toEqual(lines.map((_, i) => i + 1));
+      expect(lines[0]).toMatchObject({ type: 'input', turn: 1 });
+      expect(lines.at(-1)).toMatchObject({ type: 'result', passed: true });
+      expect(lines.filter((l) => l.type === 'trace' && l.kind === 'llm').map((l) => l.purpose)).toEqual(['triage', 'planner', 'summary']);
+      expect(lines.some((l) => l.name === 'retrieve')).toBe(true);
+      expect(lines.some((l) => l.name === 'preview')).toBe(true);
+      expect(lines).toContainEqual(expect.objectContaining({ type: 'step', source: 'M06.A01', status: 'done', count: 10 }));
+      expect(text).not.toMatch(/"(data|preview|handle|args)":/);
+      for (const c of createSeededStore().c('contacts').all()) if (c.email) expect(text).not.toContain(c.email);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

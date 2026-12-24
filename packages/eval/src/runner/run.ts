@@ -8,7 +8,8 @@ import { createRuntime, type Runtime } from '@askai/server/runtime';
 import type { Store } from '@askai/store';
 import { checkAssertions } from '../scenarios/assertions.ts';
 import type { Scenario } from '../scenarios/schema.ts';
-import { checkTurn, type Call, type FailureType, type Stamped } from './expect.ts';
+import { createTraceLog, type TraceLog } from './traces.ts';
+import { addScores, checkTurn, emptyScore, scoreTurn, type Call, type FailureType, type Score, type Stamped } from './expect.ts';
 
 export interface System {
   turn(input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>;
@@ -40,6 +41,8 @@ export interface RunnerOptions {
   system?: (rt: Runtime, ctx: { scenario: Scenario; run: number; watch: Stopwatch }) => System;
   models?: AgentDeps['models'];
   config?: AgentDeps['config'];
+  /** Write one JSONL execution trace per scenario-run into this directory (R-55). Off when absent. */
+  traceDir?: string;
 }
 
 export interface Usage { llmCalls: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; costUsd: number }
@@ -96,19 +99,27 @@ export interface ScenarioRun {
   request?: string[];
   /** What the scenario checks: its notes' first sentence. */
   checks?: string;
+  /** Action-selection and parameter counts summed over the turns (R-42). */
+  scores?: Score;
+  /** Which system ran it (b1, b0, b0plus); set by the CLI. */
+  system?: string;
   requests: RequestRecord[];
 }
 
 interface Exchange { events: Stamped[]; start: number; ms: number; confirm: boolean }
 
 /** Observe the resolved arguments of every handler call without touching the core. */
-function recording(registry: Registry<Store>, calls: Call[]): Registry<Store> {
+function recording(registry: Registry<Store>, calls: Call[], trace?: TraceLog): Registry<Store> {
   type Def = ReturnType<Registry<Store>['actions']>[number];
   const wrapped = new Map<ActionId, Def>();
   const wrap = (def: Def): Def => {
     let w = wrapped.get(def.id);
     if (!w) {
-      w = { ...def, handler: (input, ctx) => { calls.push({ actionId: def.id, args: structuredClone(input) }); return def.handler(input, ctx); } };
+      w = { ...def, handler: (input, ctx) => {
+        calls.push({ actionId: def.id, args: structuredClone(input) });
+        trace?.call(def.id);
+        return def.handler(input, ctx);
+      } };
       wrapped.set(def.id, w);
     }
     return w;
@@ -163,28 +174,34 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
   const failures: string[] = [];
   const requests: RequestRecord[] = [];
   const outcomes: string[] = [];
+  let scores = emptyScore();
+  let scored = 0;
+  let turnFrom = 0;
+  const trace = opts.traceDir === undefined ? undefined : createTraceLog(() => watch.now());
   let failureType: FailureType | undefined;
   try {
     const rt = await createRuntime({
       seed: s.seed, now: s.now, faults: s.faults, retriever: opts.retriever, llm: watched(opts.llm(s, run), watch),
       ...(opts.models ? { models: opts.models } : {}), ...(opts.config ? { config: opts.config } : {}),
-      decorateRegistry: (r) => recording(r, calls),
+      decorateRegistry: (r) => recording(r, calls, trace),
     });
     const session = opts.system ? undefined : rt.newSession(`${s.id}#${run}`);
     const system: System = opts.system?.(rt, { scenario: s, run, watch }) ?? { turn: (input, emit) => rt.turn(session!, input, emit) };
     const base = { hash: rt.store.hash(), outbox: rt.store.outbox.count() };
 
-    const exchange = async (input: TurnInput): Promise<Exchange> => {
+    const exchange = async (turn: number, input: TurnInput): Promise<Exchange> => {
       const events: Stamped[] = [];
       const start = watch.now();
-      await system.turn(input, (e) => events.push({ e, at: watch.now() }));
+      trace?.input(turn, input);
+      await system.turn(input, (e) => { events.push({ e, at: watch.now() }); trace?.event(e); });
       return { events, start, ms: watch.now() - start, confirm: 'confirm' in input };
     };
 
     for (const [i, turn] of s.turns.entries()) {
       const tag = `turn ${i + 1}`;
       const from = calls.length;
-      const first = await exchange({ text: turn.user });
+      turnFrom = from;
+      const first = await exchange(i + 1, { text: turn.user });
       const all = [first];
       let current = [first];
       let kind: RequestRecord['kind'] = 'message';
@@ -193,12 +210,12 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
       let decision = turn.expect.confirm ?? 'yes';
       for (let n = 0; pending && n < MAX_CARDS; n++) {
         if (decision === 'yes' || decision === 'no') {
-          last = await exchange({ confirm: { planId: pending.planId, decision } });
+          last = await exchange(i + 1, { confirm: { planId: pending.planId, decision } });
           current.push(last);
         } else {
           // An edit reply is a new typed message, so it counts as its own request.
           requests.push(requestRecord(i + 1, kind, current));
-          last = await exchange({ text: decision });
+          last = await exchange(i + 1, { text: decision });
           current = [last];
           kind = 'edit';
         }
@@ -212,7 +229,10 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
       }
       requests.push(requestRecord(i + 1, kind, current));
 
-      const checked = checkTurn({ expect: turn.expect, first: first.events, events: all.flatMap((x) => x.events), calls: calls.slice(from), registry: rt.registry });
+      const seen = { expect: turn.expect, first: first.events, events: all.flatMap((x) => x.events), calls: calls.slice(from), registry: rt.registry };
+      const checked = checkTurn(seen);
+      scores = addScores(scores, scoreTurn(seen, checked.outcome));
+      scored = i + 1;
       outcomes.push(checked.outcome);
       failureType ??= checked.failureType;
       failures.push(...checked.failures.map((f) => `${tag}: ${f}`));
@@ -223,8 +243,14 @@ export async function runScenario(s: Scenario, run: number, opts: RunnerOptions)
   } catch (e) {
     failureType ??= 'crash';
     failures.push(`run crashed: ${e instanceof Error ? e.message : String(e)}`);
+    // turns the crash kept from being checked count as misses, not as absent
+    s.turns.slice(scored).forEach((turn, i) => {
+      scores = addScores(scores, scoreTurn({ expect: turn.expect, events: [], calls: i === 0 ? calls.slice(turnFrom) : [] }, 'none'));
+    });
   }
+  trace?.end(failures.length === 0, failureType);
+  trace?.write(opts.traceDir!, s.id, run);
   const request = s.turns.flatMap((t) => ('user' in t && typeof t.user === 'string' ? [t.user] : []));
   const checks = (s.notes.split(/(?<=\.)\s/)[0] ?? s.notes).slice(0, 240);
-  return { id: s.id, category: s.category, ...(s.tags ? { tags: s.tags } : {}), run, passed: failures.length === 0, failures, ...(failureType ? { failureType } : {}), requests, request, checks };
+  return { id: s.id, category: s.category, ...(s.tags ? { tags: s.tags } : {}), run, passed: failures.length === 0, failures, ...(failureType ? { failureType } : {}), requests, request, checks, scores };
 }
