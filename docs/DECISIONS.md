@@ -546,3 +546,6 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
 
 - **Rejected:** a third guaranteed slot per part. It lowered recall (87.1% on multi-part turns), because it pushed out good whole-query matches.
 - **Tests changed:** two existing tests counted embedding calls (one batch of clauses). Their intent is kept (split at the planner's size only; the cache gives identical results); only the expected call counts change, to one call per clause.
+- **The planner, after retrieval (same request):**
+  - the planner had `need_actions` but asked the user instead, so the prompt now says the listed actions are a search result: a missing lookup or action means `need_actions` first, never a question or "do it by hand";
+  - when the planner ends a turn with a question, its candidates are kept for the answer's turn and merged with that turn's search. A short reply searched alone ("use the default price") had lost Create appointment. They're kept in the agent, keyed by session, so `types.ts` is unchanged. The test fails without the merge.

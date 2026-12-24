@@ -364,6 +364,12 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     await run(t, p.plan, resumeFrom(p.readResults));
   }
 
+  /**
+   * The planner's candidates for a request it answered with a question, kept for the answer's turn (D-59): a short
+   * reply ("use the default price") searched alone loses actions the original request needed.
+   */
+  const askedWith = new WeakMap<SessionContext, ActionId[]>();
+
   async function converse(t: Turn): Promise<void> {
     const { s, text } = t;
     const prev = previousUser(s);
@@ -397,9 +403,12 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
 
     const query = [prev, text, tri.searchQuery].filter(Boolean).join('\n');
     const k = smallPrompt && splitClauses(query).length >= MULTI_PART_CLAUSES ? Math.max(plannerK, MULTI_PART_K) : plannerK;
-    t.ids = await candidates(t, query, k, tri.moduleHints);
+    const kept = s.pending?.kind === 'clarify' ? askedWith.get(s) ?? [] : [];
+    t.ids = uniq([...await candidates(t, query, k, tri.moduleHints), ...kept]);
+    askedWith.delete(s);
     const detail = tri.route === 'followup' || tri.route === 'clarify_reply' || tri.route === 'confirm_reply' || s.pending !== undefined || s.declined !== undefined;
     const next = await planner(t, { detail, purpose: 'planner' }, (p) => gate(t, p));
+    if (s.pending?.kind === 'clarify') askedWith.set(s, t.ids);
     if (next) await run(t, next.plan, next.resume);
   }
 

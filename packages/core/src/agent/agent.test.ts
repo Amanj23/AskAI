@@ -577,6 +577,24 @@ describe('need_actions', () => {
   });
 });
 
+describe('a reply to the planner\'s question (D-59)', () => {
+  it('keeps the candidates the planner had, so a short answer does not lose actions the request needed', async () => {
+    const a = await setup([
+      triage({ route: 'complex' }), planner({ type: 'need_actions', query: 'send an email' }),
+      planner({ type: 'clarify', question: 'Which subject?', missing: ['subject'] }),
+      triage({ route: 'clarify_reply' }), planner({ type: 'clarify', question: 'And the recipient?', missing: ['to'] }),
+    ]);
+    await a.say('do the thing');
+    expect(a.session.pending?.kind).toBe('clarify');
+    await a.say('the usual one');
+    const second = a.llm.calls[4]!.messages[0]!.content;
+    expect(second).toContain('Send email'); // found by the first turn's need_actions request
+    // the second turn's own search would not have found it
+    const own = await (await createRetriever({ registry: build(makeWorld()), embedder: null })).retrieve('do the thing\nthe usual one\ntasks', { k: 20 });
+    expect(own.map((h) => h.id)).not.toContain('M03.A02');
+  });
+});
+
 describe('default config prompts', () => {
   // Snapshot taken before the experimental switches existed: with every switch off, requests stay byte-identical.
   it('renders the same triage, planner, repair and summary requests', async () => {
@@ -593,11 +611,11 @@ describe('default config prompts', () => {
       `${purpose} ${createHash('sha256').update(JSON.stringify({ model, system, messages, maxTokens, outputSchema })).digest('hex').slice(0, 16)}`)).toMatchInlineSnapshot(`
         [
           "triage d9360f702f872a72",
-          "planner 20cc117e4358c5eb",
-          "repair 6e0de17dcd10d81f",
+          "planner 50f01e8eaedc90be",
+          "repair 70894387ae37a8c8",
           "summary d362951927016e29",
           "triage fb010cbf9ea84fcf",
-          "planner b19c046cc2ac5c87",
+          "planner 471de6016a4115e4",
           "summary 1901263db7bd8836",
         ]
       `);
