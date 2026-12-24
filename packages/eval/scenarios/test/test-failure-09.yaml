@@ -1,0 +1,22 @@
+id: test-failure-09
+category: failure
+modules: [M29, M28]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+faults:
+  - { action: M29.A01, mode: timeout_after_commit, times: 1 }
+tags: [unseen]
+notes: "The create times out after it has already saved; the retry must not leave a second payment request."
+turns:
+  - user: "put in a payment request for Simone Will's unpaid invoice INV-1067, full amount"
+    expect:
+      outcome: plan
+      actions_include: [M29.A01]
+      actions_exclude: [M29.A04]
+    oracle:
+      - { action: M29.A01, args: { contactId: con_0189, invoiceId: inv_0067, amountMinor: 468380, currency: USD } }
+assertions:
+  - { collection: paymentRequests, where: [{ field: createdAt, op: eq, value: "@now" }, { field: invoiceId, op: eq, value: inv_0067 }, { field: amountMinor, op: eq, value: 468380 }], count: { eq: 1 } }
+  - { collection: paymentRequests, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 2 } }
+  - { collection: payments, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 0 } }
+  - { outbox: { delta: { eq: 0 } } }

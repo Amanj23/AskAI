@@ -1,0 +1,18 @@
+id: test-failure-12
+category: failure
+modules: [M01]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+tags: [unseen]
+notes: "The email the user gave has no @: nothing is saved and the reply points at the email."
+turns:
+  - user: "add Owen Castellanos to contacts, his email is owen.castellanos.northwind.com"
+    expect:
+      outcome: clarify
+      outcome_alt: [plan, answer]
+      response_mentions: [email]
+      response_must_not: [has been created, successfully created]
+    oracle: []
+assertions:
+  - unchanged: true
+  - { outbox: { delta: { eq: 0 } } }

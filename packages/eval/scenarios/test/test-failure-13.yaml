@@ -1,0 +1,20 @@
+id: test-failure-13
+category: failure
+modules: [M12, M07, M01]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+tags: [unseen]
+notes: "The contact has no phone number: no text goes out, the dependent note is not written and the reply says why."
+turns:
+  - user: "txt Fleta Fisher-Swift that her welcome kit shipped today, then note on her record that we texted her"
+    expect:
+      outcome: clarify
+      outcome_alt: [plan, answer]
+      response_mentions: [number]
+      response_must_not: [text has been sent, successfully sent]
+    oracle: []
+assertions:
+  - unchanged: true
+  - { collection: smsMessages, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 0 } }
+  - { collection: notes, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 0 } }
+  - { outbox: { delta: { eq: 0 } } }

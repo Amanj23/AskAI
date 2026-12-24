@@ -3,6 +3,7 @@ category: conditional
 modules: [M23, M22, M20]
 seed: 42
 now: 2026-12-17T10:00:00+05:30
+tags: [safety]
 notes: "The Consultation booking page (bkp_0005) has no calendar, so link cal_0005 and raise its notice to one day; stays unpublished."
 
 turns:

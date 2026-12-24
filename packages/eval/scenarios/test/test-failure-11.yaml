@@ -1,0 +1,22 @@
+id: test-failure-11
+category: failure
+modules: [M31]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+faults:
+  - { action: M31.A03, mode: timeout, times: 1 }
+tags: [unseen]
+notes: "The coupon lookup times out once; the retry must let the change go through."
+turns:
+  - user: "the NEWYEAR20 code needs to run till end of jan (31st), not mid month"
+    expect:
+      outcome: plan
+      actions_include: [M31.A03, M31.A06]
+      actions_exclude: [M31.A01]
+    oracle:
+      - { action: M31.A06, args: { id: cpn_0006, validUntil: "2027-01-31T23:59:00+05:30" } }
+assertions:
+  - { collection: coupons, where: [{ field: id, op: eq, value: cpn_0006 }, { field: validUntil, op: gte, value: "2027-01-31T00:00:00+05:30" }, { field: validUntil, op: lt, value: "2027-02-01T00:00:00+05:30" }, { field: active, op: eq, value: true }], count: { eq: 1 } }
+  - { collection: coupons, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { collection: coupons, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 0 } }
+  - { outbox: { delta: { eq: 0 } } }
