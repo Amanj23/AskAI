@@ -16,7 +16,8 @@ export const DEFAULT_CONFIG: RetrieverConfig = {
   entityBoost: 1.3,
   defaultK: 20,
   clauseHits: 2,
-  clauseMinK: 20,
+  /** Smallest k that reserves slots per clause: above triage's short list (8), below the planner's smallest (15). */
+  clauseMinK: 12,
   maxPerModule: 6,
   overlapPerAction: 2,
   overlapIgnore: ['search', 'get', 'create'],
@@ -147,11 +148,11 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
         out.push(make(id, 'ranked'));
       };
       // Every clause's best hits first (all first places, then all second places), so no part of a request is
-      // crowded out; the whole query's ranking fills the rest of k.
+      // crowded out: first places may take all of k, later places half of it; the whole query's ranking fills the rest.
       for (let place = 0; place < cfg.clauseHits; place++) {
         for (const list of perClause) {
           const id = list[place];
-          if (id !== undefined && out.length < Math.floor(k / 2)) take(id);
+          if (id !== undefined && out.length < (place === 0 ? k : Math.floor(k / 2))) take(id);
         }
       }
       for (const id of ranked) {

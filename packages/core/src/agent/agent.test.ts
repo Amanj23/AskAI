@@ -525,6 +525,58 @@ describe('replan (added in review)', () => {
   });
 });
 
+describe('same-plan "created" refs', () => {
+  it('are rewritten before validation, with no repair call, and traced', async () => {
+    const plan = { intent: 'task then cancel', steps: [taskStep('s1', 'A'), { id: 's2', action: 'M02.A02', args: { taskId: '$s1.created.id' }, label: 'Cancel it' }] };
+    const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan }), summary('Done.')], {}, (r) => {
+      const create = r.action('M02.A01')!;
+      return { ...r, action: (id) => (id === create.id ? { ...create, output: z.object({ id: z.string() }) } : r.action(id)) };
+    });
+    const es = await a.say('make a task and cancel it');
+    expect(a.purposes()).not.toContain('repair');
+    expect(a.w.tasks).toEqual([expect.objectContaining({ status: 'cancelled' })]);
+    expect(es.flatMap((e) => (e.kind === 'trace' && e.span.name === 'plan.normalized' ? [e.span.attrs?.['refs']] : []))).toEqual([['$s1.created.id → $s1.id']]);
+  });
+});
+
+describe('need_actions', () => {
+  const need = (query: string): ScriptEntry => planner({ type: 'need_actions', query });
+  const start = [triage({ route: 'complex' })];
+  const junk: ScriptEntry = { text: 'I still lack a tool for that', usage, model: STRONG, durationMs: 1 };
+
+  it('allows two rounds, then runs the plan', async () => {
+    const a = await setup([...start, need('create tasks'), need('cancel a task'), planner({ type: 'plan', plan: { intent: 'x', steps: [taskStep('s1', 'A')] } })]);
+    await a.say('do the thing');
+    expect(a.purposes()).toEqual(['triage', 'planner', 'planner', 'planner']);
+    expect(a.w.tasks).toHaveLength(1);
+  });
+
+  it('a third request ends as an honest unsupported reply built from the query', async () => {
+    const a = await setup([...start, need('create tasks'), need('tag a record'), need('register a contact to an event.')]);
+    const es = await a.say('do the thing');
+    const u = es.find((e): e is Extract<AgentEvent, { kind: 'unsupported' }> => e.kind === 'unsupported')!;
+    expect(u.message).toBe("I can't find an action for this in the platform: register a contact to an event.");
+    expect(finalOf(es)).toHaveLength(0);
+    expect(a.llm.calls).toHaveLength(4);
+  });
+
+  it('an unreadable reply after a request gets one repair, then the same honest reply', async () => {
+    const a = await setup([...start, need('tag a record'), junk, junk]);
+    const es = await a.say('do the thing');
+    expect(a.purposes()).toEqual(['triage', 'planner', 'planner', 'repair']);
+    expect(kinds(es)).toEqual(['unsupported']);
+    expect(JSON.stringify(es)).not.toContain("couldn't build a valid plan");
+  });
+
+  it('a question the planner asked is put to the user', async () => {
+    const question: ScriptEntry = { text: 'Which event should the contact be registered to?', usage, model: STRONG, durationMs: 1 };
+    const a = await setup([...start, need('register a contact'), question, question]);
+    const es = await a.say('do the thing');
+    expect(kinds(es)).toEqual(['clarify']);
+    expect(a.session.pending).toMatchObject({ kind: 'clarify', question: 'Which event should the contact be registered to?' });
+  });
+});
+
 describe('default config prompts', () => {
   // Snapshot taken before the experimental switches existed: with every switch off, requests stay byte-identical.
   it('renders the same triage, planner, repair and summary requests', async () => {
@@ -540,12 +592,12 @@ describe('default config prompts', () => {
     expect(a.llm.calls.map(({ purpose, model, system, messages, maxTokens, outputSchema }) =>
       `${purpose} ${createHash('sha256').update(JSON.stringify({ model, system, messages, maxTokens, outputSchema })).digest('hex').slice(0, 16)}`)).toMatchInlineSnapshot(`
         [
-          "triage 72e3087ff14c6941",
-          "planner 3e8fd68b9f3801ca",
-          "repair fa810526ff76e37c",
+          "triage a044636ab68a11d4",
+          "planner 8e647a16e3a35cad",
+          "repair a1d09d6728aef7e0",
           "summary d362951927016e29",
-          "triage 9830ba4cbfd5ef56",
-          "planner c5242d12f332324a",
+          "triage 277f8a35b99cfd70",
+          "planner 495024d64b351c71",
           "summary 1901263db7bd8836",
         ]
       `);
