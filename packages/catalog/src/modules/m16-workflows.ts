@@ -101,9 +101,9 @@ export default defineModule({
     createAction({
       id: 'M16.A01', name: 'Create workflow',
       description: 'Create a draft automation with typed steps: create_task (title, dueInHours), send_email / send_sms (templateId), wait (delayHours), add_tag (tagId). Times are relative hour counts, never dates. Starts as draft; it runs nothing until published and bound to a trigger.',
-      synonyms: ['build an automation', 'new workflow', 'set up an automation sequence', 'create follow-up automation'],
+      synonyms: ['build an automation', 'new workflow', 'set up an automation sequence', 'create follow-up automation', 'standing routine', 'every time this happens', 'do this automatically', 'recurring reminder'],
       overlapGroup: 'create',
-      useWhen: 'Defining a reusable multi-step automation. For a single to-do use Create task; for audience blasts use Create campaign.',
+      useWhen: 'Defining a reusable multi-step automation, including anything the user wants to keep happening on its own. For a single to-do use Create task; for audience blasts use Create campaign.',
       needs: ['M14.A03', 'M08.A02', 'M17.A01'],
       entity: 'workflows',
       input: z.object({

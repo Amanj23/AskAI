@@ -492,3 +492,16 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
   - the planner gets `MULTI_PART_K = 25` candidates when the query has ≥ 4 clauses; single-part requests keep 15;
   - the compact cards keep the extra ~10 candidates to roughly +1.2k input tokens, on multi-part requests only.
 - **Still missed:** indirect-08 ("that offer is still up" → Unpublish landing page), a wording gap no ranking setting closes.
+
+### D-57 Choosing people for work, and standing routines
+- **Evidence:** 4 of the 5 dev failures have failed in every dev run since the first one: multistep-02, complex-01, followup-01 and conditional-02. All four choose who gets work. The recordings show Get team workload was among the planner's candidates every time, with its full card (fields and "use it to choose people"). So it isn't a search or prompt-size problem.
+- **Cause:**
+  - the workload action needed a `teamId`, so using it meant a List teams step first. The planner took the one-step shortcut (List users by role), which has no availability data;
+  - when it did use the workload (conditional-02), it took the first item of an unsorted list as "least loaded".
+- **Fix:**
+  - Get team workload: `teamId` is optional (all users without it), there's an optional `role` filter, and items come least loaded first;
+  - one planner rule: to choose people, keep only the available ones and spread by or sort on their load; never take an unsorted list's first item as the best.
+- **Standing routines (dev-indirect-01, passed 5 of 9 dev runs):** triage called "help me stay on top of new leads" unsupported. One triage line and one planner rule say that something meant to keep happening is an automation: create it as a draft, never enable it unless asked. Create workflow gets matching synonyms. The wording is general; no scenario phrase is used.
+- **Alternatives rejected:**
+  - only rewording the workload card: it already said everything;
+  - a B0+ run on these scenarios: the recordings answered the question for free.

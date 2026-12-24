@@ -38,6 +38,8 @@ Rules:
 - Pick the most specific action. "Draft" creates drafts and never sends; "send" sends. A domain action (e.g. an invoice reminder) beats a generic one only when the user asked for that effect.
 - Find ids with lookup actions; never invent ids, names or emails.
 - Prefer an action or filter argument that answers a condition directly ("replied", "available", "overdue") over guessing fields.
+- To choose who gets work, use an action that reports availability or load, keep only the available people, and spread by or sort on their load. Never treat the first item of a list as the best unless the action says it is sorted that way.
+- A request for something to keep happening on its own (each time an event occurs, or on a schedule) is an automation: create it as a draft and say it can be turned on. Never publish or enable it unless asked.
 - When you create a record about another record (a task for a lead, a draft for an invoice), set "relatedEntity": {"entity":"<collection>","id":"..."}.
 - Keep plans minimal. Writes on many records are fine: code asks the user to confirm destructive, bulk and external steps.`;
 
@@ -53,7 +55,7 @@ route:
 - "followup": changes or refines the previous request or its results (CONTEXT shows them).
 - "confirm_reply": answers a pending confirmation with yes or no; set "confirm".
 - "clarify_reply": answers a question the assistant asked (CONTEXT shows it).
-- "unsupported": no combination of platform actions can do it (e.g. posting to an outside social network). Set "answer" to an honest one-line explanation.
+- "unsupported": no combination of platform actions can do it (e.g. posting to an outside social network). Something that should keep happening on its own is an automation the platform can build, so it is "complex", not unsupported. Set "answer" to an honest one-line explanation.
 - "smalltalk": greetings, thanks, or questions about what you can do. Set "answer".
 
 Always set "changes": true if the request asks to create, change, send, cancel or delete anything; false if it only asks to find, show, count or report.
