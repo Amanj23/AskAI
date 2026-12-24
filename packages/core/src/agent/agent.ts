@@ -10,6 +10,7 @@ import type { Retriever } from '../retrieval/index.ts';
 import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/index.ts';
 import { ungroundedNumbers } from './ground.ts';
 import { COMPACT_NOTE, renderActionsCompact } from './compact.ts';
+import { readTemplate } from './templates.ts';
 
 /** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
 export const MAX_DIRECT_STEPS = 3;
@@ -29,12 +30,16 @@ export interface AgentDeps {
     bulkThreshold?: number; triageK?: number; plannerK?: number; maxRepairs?: number; maxReplans?: number;
     /** Experimental: compact action cards for the planner, and `smallPlannerK` candidates instead of `plannerK`. */
     smallPrompt?: boolean; smallPlannerK?: number;
+    /** Experimental: state the result of a simple read plan from a template, without the summary call. */
+    readTemplates?: boolean;
   };
 }
 
 interface Turn {
   s: SessionContext; id: string; text: string; planId: string; tr: Tracer; llm: LlmClient;
-  ids: ActionId[]; ended: boolean; outcome: string; say(e: AgentEvent): void;
+  ids: ActionId[]; ended: boolean; outcome: string;
+  /** Replaces the answer in the turn summary, so a templated list doesn't carry all its names into later prompts. */
+  note?: string; say(e: AgentEvent): void;
 }
 type Msg = LlmRequest['messages'][number];
 /** Outcome of gate(): run the plan from these results, or the preview rejected it, or the turn ended (ask / confirm). */
@@ -57,7 +62,7 @@ function optionLine(row: Record<string, unknown>): string {
 
 export function createAgent(deps: AgentDeps): { turn(session: SessionContext, input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>; newSession(id: string): SessionContext } {
   const { registry, retriever, clock, models } = deps;
-  const { triageK = 8, maxRepairs = 1, maxReplans = 1, smallPrompt = false, smallPlannerK = SMALL_PLANNER_K } = deps.config ?? {};
+  const { triageK = 8, maxRepairs = 1, maxReplans = 1, smallPrompt = false, smallPlannerK = SMALL_PLANNER_K, readTemplates = false } = deps.config ?? {};
   const plannerK = smallPrompt ? smallPlannerK : (deps.config?.plannerK ?? 20);
   const plannerSystem = smallPrompt ? `${PLANNER_SYSTEM}\n\n${COMPACT_NOTE}` : PLANNER_SYSTEM;
   const plannerActions = smallPrompt ? renderActionsCompact : renderActions;
@@ -230,6 +235,8 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const detail = !h ? '' : h.kind === 'record' ? ` ${[h.ids[0], typeof (row?.name ?? row?.title) === 'string' ? `(${String(row?.name ?? row?.title)})` : ''].filter(Boolean).join(' ')}` : h.kind === 'list' ? ` ${h.count} result${h.count === 1 ? '' : 's'}.` : '';
       return `${only.label}: done.${detail}`;
     }
+    const templated = readTemplates ? readTemplate(plan, results, registry) : undefined;
+    if (templated) { t.note = templated.note; return templated.message; }
     const facts = renderResults(plan, results);
     try {
       const out = await ask(t, 'summary', models.fast, SUMMARY_SYSTEM, [{ role: 'user', content: `REQUEST: ${t.text}\n\nRESULTS:\n${facts}` }], undefined, 500);
@@ -363,7 +370,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
         t.say({ kind: 'error', turnId: id, message });
         if (!t.ended) fail(t, `Something went wrong: ${message}`);
       } finally {
-        session.turnSummaries.push(summaryLine(t.text, t.outcome || 'no result'));
+        session.turnSummaries.push(summaryLine(t.text, t.note ?? (t.outcome || 'no result')));
         if (t.text) {
           session.lastUserMessage = t.text;
           if (session.declined === declinedBefore) delete session.declined; // one typed turn only

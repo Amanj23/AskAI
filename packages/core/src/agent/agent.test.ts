@@ -572,3 +572,19 @@ describe('smallPrompt', () => {
     expect((await run({ smallPrompt: true })).retrieved).toEqual([8, 15]);
   });
 });
+
+describe('readTemplates', () => {
+  const list = { intent: 'contacts', steps: [{ id: 's1', action: 'M01.A01', args: {}, label: 'All contacts' }] };
+
+  it('answers a list read without the summary call; off, the summary is called', async () => {
+    const on = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: list })], { readTemplates: true });
+    const es = await on.say('show me the contacts');
+    expect(on.purposes()).toEqual(['triage', 'planner']);
+    expect(finalOf(es)[0]!.message).toBe('5 contacts: Ana Stone, Ana Ray, Bo Lee, Cy Tan, Di Park.');
+    expect(on.session.turnSummaries[0]).toContain('5 contacts. First 3: Ana Stone, Ana Ray, Bo Lee.');
+    expect(on.session.turnSummaries[0]).not.toContain('Cy Tan');
+    const off = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: list }), summary('There are 5 contacts.')]);
+    await off.say('show me the contacts');
+    expect(off.purposes()).toEqual(['triage', 'planner', 'summary']);
+  });
+});
