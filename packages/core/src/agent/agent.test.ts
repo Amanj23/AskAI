@@ -1,4 +1,5 @@
 /** Agent turn tests (C3.6–C3.8): scripted LLM, fake registry over an in-memory world, real BM25 retriever. */
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ActionError, type ActionDef, type AgentEvent, type Clock, type LlmResponse, type ModuleDef, type Plan, type Registry, type RiskLevel } from '../types.ts';
@@ -521,5 +522,53 @@ describe('replan (added in review)', () => {
     const c = ev.find((e): e is Extract<AgentEvent, { kind: 'clarify' }> => e.kind === 'clarify')!;
     expect(c.options).toEqual(['Ana Stone · ana.stone@x.io', 'Ana Ray · ana.ray@x.io']); // long notes and ids left out
     for (const o of c.options!) expect(o).not.toMatch(/^con_/);
+  });
+});
+
+describe('default config prompts', () => {
+  // Snapshot taken before the experimental switches existed: with every switch off, requests stay byte-identical.
+  it('renders the same triage, planner, repair and summary requests', async () => {
+    const list = { intent: 'contacts', steps: [{ id: 's1', action: 'M01.A01', args: {}, label: 'All contacts' }] };
+    const a = await setup([
+      triage({ route: 'complex' }), planner({ type: 'plan', plan: { intent: 'bad', steps: [{ id: 's1', action: 'M09.A09', args: {}, label: 'x' }] } }),
+      planner({ type: 'plan', plan: bulkPlan }), summary('Created 5 tasks.'),
+      triage({ route: 'followup' }), planner({ type: 'plan', plan: list }), summary('There are 5 contacts.'),
+    ], { bulkThreshold: 10 });
+    await a.say('follow up with everyone');
+    await a.say('now show me the contacts');
+    // one hash per request over everything the provider is sent
+    expect(a.llm.calls.map(({ purpose, model, system, messages, maxTokens, outputSchema }) =>
+      `${purpose} ${createHash('sha256').update(JSON.stringify({ model, system, messages, maxTokens, outputSchema })).digest('hex').slice(0, 16)}`)).toMatchInlineSnapshot(`
+        [
+          "triage 72e3087ff14c6941",
+          "planner 3e8fd68b9f3801ca",
+          "repair fa810526ff76e37c",
+          "summary d362951927016e29",
+          "triage 9830ba4cbfd5ef56",
+          "planner c5242d12f332324a",
+          "summary 1901263db7bd8836",
+        ]
+      `);
+  });
+});
+
+describe('smallPrompt', () => {
+  it('renders compact cards and uses the smaller k for the planner only', async () => {
+    const run = async (config: Parameters<typeof setup>[1]) => {
+      const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }), summary('Done.')], { bulkThreshold: 10, ...config });
+      const es = await a.say('follow up with everyone');
+      const retrieved = es.flatMap((e) => (e.kind === 'trace' && e.span.kind === 'retrieval' ? [e.span.attrs?.['k']] : []));
+      return { triage: a.llm.calls[0]!, planner: a.llm.calls[1]!, retrieved };
+    };
+    const off = await run({});
+    const on = await run({ smallPrompt: true, smallPlannerK: 4 });
+    expect(off.retrieved).toEqual([8, 20]);
+    expect(on.retrieved).toEqual([8, 4]);
+    expect(on.triage.messages).toEqual(off.triage.messages);
+    expect(on.planner.system.startsWith(PLANNER_SYSTEM)).toBe(true);
+    const user = on.planner.messages[0]!.content as string;
+    expect(user).toContain('args: taskId: string, dueDate: string');
+    expect(user).not.toContain('"properties"');
+    expect((await run({ smallPrompt: true })).retrieved).toEqual([8, 15]);
   });
 });

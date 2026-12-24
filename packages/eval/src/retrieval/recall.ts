@@ -4,7 +4,7 @@
  * Recall@k = gold items found in the retrieved set (ranked + overlap + needs expansions) ÷ gold items.
  * Also reports "ranked-only" recall (top-k before expansions) so the value of expansions is visible.
  *
- *   tsx packages/eval/src/retrieval/recall.ts [dev|test] [--bm25]
+ *   tsx packages/eval/src/retrieval/recall.ts [dev|test] [--bm25] [--k=8,20]
  */
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -16,11 +16,13 @@ import { realRetriever, pct } from './common.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const set = process.argv[2] ?? 'dev';
+const kArg = process.argv.find((a) => a.startsWith('--k='));
+const KS = kArg ? kArg.slice(4).split(',').map(Number) : [8, 20];
 const bm25Only = process.argv.includes('--bm25');
 const scenarios = loadScenarios(join(HERE, '../../scenarios', set));
 const retriever = await realRetriever(bm25Only ? null : createTransformersEmbedder());
 
-interface Row { id: string; turn: number; k: number; gold: number; hit: number; rankedHit: number; missed: string[]; ms: number }
+interface Row { id: string; turn: number; k: number; gold: number; hit: number; rankedHit: number; missed: string[]; ms: number; candidates: number }
 const rows: Row[] = [];
 const reg = createRegistry();
 
@@ -47,7 +49,7 @@ for (const s of scenarios) {
     const groups = (t.expect.actions_include_any ?? []).filter((g) => !g.some((x) => singles.has(x)));
     const goldCount = singles.size + groups.length;
     if (goldCount === 0) continue; // clarify / unsupported turns have no gold actions
-    for (const k of [8, 20]) {
+    for (const k of KS) {
       const t0 = performance.now();
       const res = await retriever.retrieve(query, { k });
       const ms = performance.now() - t0;
@@ -60,25 +62,27 @@ for (const s of scenarios) {
         if (g.some((x) => all.has(x))) hit++; else missed.push(`any(${g.join('|')})`);
         if (g.some((x) => ranked.has(x))) rankedHit++;
       }
-      rows.push({ id: s.id, turn: ti + 1, k, gold: goldCount, hit, rankedHit, missed, ms });
+      rows.push({ id: s.id, turn: ti + 1, k, gold: goldCount, hit, rankedHit, missed, ms, candidates: all.size });
     }
   }
 }
 
-const summary = [8, 20].map((k) => {
+const summary = KS.map((k) => {
   const r = rows.filter((x) => x.k === k);
   const gold = r.reduce((a, x) => a + x.gold, 0);
   const hit = r.reduce((a, x) => a + x.hit, 0);
   const rankedHit = r.reduce((a, x) => a + x.rankedHit, 0);
   const full = r.filter((x) => x.hit === x.gold).length;
-  return { k, turns: r.length, goldActions: gold, recall: hit / gold, rankedOnlyRecall: rankedHit / gold, turnsFullyCovered: full / r.length, p50ms: pct(r.map((x) => x.ms), 50), p95ms: pct(r.map((x) => x.ms), 95) };
+  return { k, turns: r.length, goldActions: gold, recall: hit / gold, rankedOnlyRecall: rankedHit / gold, turnsFullyCovered: full / r.length, p50ms: pct(r.map((x) => x.ms), 50), p95ms: pct(r.map((x) => x.ms), 95), meanCandidates: r.reduce((a, x) => a + x.candidates, 0) / r.length };
 });
 
 const mode = bm25Only ? 'bm25' : 'hybrid';
 console.log(`Retrieval recall — ${set} set, ${mode}`);
-for (const s of summary) console.log(`k=${s.k}: recall ${(s.recall * 100).toFixed(1)}% (ranked-only ${(s.rankedOnlyRecall * 100).toFixed(1)}%), turns fully covered ${(s.turnsFullyCovered * 100).toFixed(1)}% of ${s.turns}, latency p50 ${s.p50ms.toFixed(1)}ms p95 ${s.p95ms.toFixed(1)}ms`);
-console.log('\nMisses (k=20):');
-for (const r of rows.filter((x) => x.k === 20 && x.missed.length)) console.log(`  ${r.id}#${r.turn}: ${r.missed.join(', ')}`);
+for (const s of summary) console.log(`k=${s.k}: recall ${(s.recall * 100).toFixed(1)}% (ranked-only ${(s.rankedOnlyRecall * 100).toFixed(1)}%), turns fully covered ${(s.turnsFullyCovered * 100).toFixed(1)}% of ${s.turns}, mean candidates ${s.meanCandidates.toFixed(1)}, latency p50 ${s.p50ms.toFixed(1)}ms p95 ${s.p95ms.toFixed(1)}ms`);
+for (const k of KS) {
+  console.log(`\nMisses (k=${k}):`);
+  for (const r of rows.filter((x) => x.k === k && x.missed.length)) console.log(`  ${r.id}#${r.turn}: ${r.missed.join(', ')}`);
+}
 
 mkdirSync(join(HERE, '../../reports'), { recursive: true });
 writeFileSync(join(HERE, `../../reports/retrieval-recall-${set}-${mode}.json`), JSON.stringify({ set, mode, summary, rows }, null, 2));

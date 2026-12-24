@@ -9,9 +9,12 @@ import { confirmationFor } from '../policy/confirm.ts';
 import type { Retriever } from '../retrieval/index.ts';
 import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/index.ts';
 import { ungroundedNumbers } from './ground.ts';
+import { COMPACT_NOTE, renderActionsCompact } from './compact.ts';
 
 /** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
 export const MAX_DIRECT_STEPS = 3;
+/** Planner candidates with `smallPrompt`: the smallest k that keeps the dev set's recall at k=20. */
+export const SMALL_PLANNER_K = 15;
 import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
 import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, stepOutcomes, summaryLine } from './session.ts';
 
@@ -22,7 +25,11 @@ export interface AgentDeps {
   makeContext(idempotencyKey?: string): HandlerContext;
   recordChanges: ChangeRecorder;
   pricing?: Pricing; traceSink?: (s: TraceSpan) => void;
-  config?: { bulkThreshold?: number; triageK?: number; plannerK?: number; maxRepairs?: number; maxReplans?: number };
+  config?: {
+    bulkThreshold?: number; triageK?: number; plannerK?: number; maxRepairs?: number; maxReplans?: number;
+    /** Experimental: compact action cards for the planner, and `smallPlannerK` candidates instead of `plannerK`. */
+    smallPrompt?: boolean; smallPlannerK?: number;
+  };
 }
 
 interface Turn {
@@ -50,7 +57,10 @@ function optionLine(row: Record<string, unknown>): string {
 
 export function createAgent(deps: AgentDeps): { turn(session: SessionContext, input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>; newSession(id: string): SessionContext } {
   const { registry, retriever, clock, models } = deps;
-  const { triageK = 8, plannerK = 20, maxRepairs = 1, maxReplans = 1 } = deps.config ?? {};
+  const { triageK = 8, maxRepairs = 1, maxReplans = 1, smallPrompt = false, smallPlannerK = SMALL_PLANNER_K } = deps.config ?? {};
+  const plannerK = smallPrompt ? smallPlannerK : (deps.config?.plannerK ?? 20);
+  const plannerSystem = smallPrompt ? `${PLANNER_SYSTEM}\n\n${COMPACT_NOTE}` : PLANNER_SYSTEM;
+  const plannerActions = smallPrompt ? renderActionsCompact : renderActions;
   const pricing = deps.pricing ?? loadPricing();
   // the weekday lets the model count to a named day ("before Friday") without working it out from the date
   const now = (): string => `${clock.now().toLocaleDateString('en-US', { weekday: 'long', timeZone: clock.timeZone })} ${clock.now().toLocaleString('sv-SE', { timeZone: clock.timeZone })} (${clock.timeZone})`;
@@ -88,10 +98,10 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const cards = uniq(t.ids.flatMap((id) => registry.action(id)?.entity ?? [])).flatMap((e) => registry.entityCard(e) ?? []);
       const pending = s.pending?.kind === 'clarify' ? s.pending : undefined;
       const clarify = pending ? `CLARIFICATION\nOriginal request: ${previousUser(s) ?? '(unknown)'}\nQuestion asked: ${pending.question}\nUser's answer: ${t.text}\n\n` : '';
-      const user = `CONTEXT\n${contextBlock(s, o.detail)}\n\n${o.extra ? `${o.extra}\n\n` : ''}${clarify}ENTITY CARDS\n${renderEntityCards(cards)}\n\nAVAILABLE ACTIONS\n${renderActions(registry, t.ids)}\n\nNOW: ${now()}\n\nUSER: ${t.text}`;
+      const user = `CONTEXT\n${contextBlock(s, o.detail)}\n\n${o.extra ? `${o.extra}\n\n` : ''}${clarify}ENTITY CARDS\n${renderEntityCards(cards)}\n\nAVAILABLE ACTIONS\n${plannerActions(registry, t.ids)}\n\nNOW: ${now()}\n\nUSER: ${t.text}`;
       return [{ role: 'user', content: user }];
     };
-    const call = (purpose: LlmRequest['purpose'], messages: Msg[]): Promise<unknown> => ask(t, purpose, models.strong, PLANNER_SYSTEM, messages, PLANNER_SCHEMA, 2500);
+    const call = (purpose: LlmRequest['purpose'], messages: Msg[]): Promise<unknown> => ask(t, purpose, models.strong, plannerSystem, messages, PLANNER_SCHEMA, 2500);
     let msgs = build();
     let raw = await call(o.purpose, msgs);
     let out = plannerOutput.safeParse(raw).data;

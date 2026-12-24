@@ -30,6 +30,7 @@ export const ABLATIONS: Record<string, Ablation> = {
   'replan-0': { config: { maxReplans: 0 } },
   'replan-1': { config: { maxReplans: 1 } },
   'replan-2': { config: { maxReplans: 2 } },
+  'small-prompt': { config: { smallPrompt: true } },
 };
 
 /** Like createLlmClientFromEnv, with caching optionally off and its own cassettes (same request, different usage). */
