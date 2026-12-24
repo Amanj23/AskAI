@@ -155,3 +155,27 @@ The v2 targets carry over unchanged, for B1 and against B0+. They were missed in
 - first-response p50 ≤ B0+'s.
 
 **v3-specific expectation, stated before the run:** multi-step improves on v2's 68.4%, and fewer than 10 repair rounds across the 3 runs (v2 had 42).
+
+---
+
+# v4 targets: long requests and the fast path
+
+Added in a commit of its own, after the v3 report and before any v4 test-set run. v1–v3 above are unchanged and stay reported.
+
+## What changed since v3
+- **Fixes D-59 came from the dev set and from live UI testing, not from the test set.** That covers retrieval (every write gets its lookups, parts embedded alone), the planner (search before saying no; replies keep the question's candidates), the fast path (expect-one field refs), brief cards past the top 15, stages by name, workload order, the singular-reference and named-record rules, and the module directory for capability questions.
+- **The dev set gained one scenario** (dev-complex-02, 12 modules); the test set (v2, D-58) is unchanged.
+- **Dev check before this commit:** 28 of 31 on the full run. The two failures found since were fixed (the workload order) or rerun as variance (cancel-01, 3 of 3).
+
+## What runs
+- **B1 v4:** this commit, all 105, 3 runs.
+- **B0+:** this commit, all 105, 1 run. It's rerun because the shared catalog changed (stages by name, workload order, tag synonyms).
+- **B0:** not rerun.
+
+## Targets
+The v3 targets carry over unchanged, for B1 and against B0+ (see the v3 section). **v4-specific expectations, stated before the run:**
+- conditional + multi-step at least v3's 89.9%, within run-to-run noise;
+- fewer direct requests falling back to the planner than v3's 55 of 146;
+- direct first-response p95 below v3's 6.5 s;
+- planner p50 no more than 0.3 s above v3's 3.2 s;
+- fewer than 10 repair rounds (v3: 13).
