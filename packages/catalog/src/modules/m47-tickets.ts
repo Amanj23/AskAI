@@ -103,7 +103,7 @@ export default defineModule({
 
     searchAction({
       id: 'M47.A03', name: 'Search tickets',
-      description: 'Find tickets by text, status, priority, owner, requester, creation window, unassigned, or computed SLA status (on_track / at_risk / breached).',
+      description: 'Find tickets by text, status, priority, owner, requester, creation window, unassigned, or computed SLA status (on_track / at_risk / breached). Statuses: open (waiting on the team), pending (waiting on the customer), resolved, closed. In everyday speech an "open" ticket is any unresolved one: use statuses [open, pending] unless the user means the open status itself.',
       synonyms: ['list tickets', 'open tickets', 'tickets breaching SLA', 'my support queue'],
       overlapGroup: 'search',
       useWhen: 'Looking for customer support issues. For internal to-dos use Search tasks.',

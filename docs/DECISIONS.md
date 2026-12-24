@@ -502,6 +502,9 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
   - Get team workload: `teamId` is optional (all users without it), there's an optional `role` filter, and items come least loaded first;
   - one planner rule: to choose people, keep only the available ones and spread by or sort on their load; never take an unsorted list's first item as the best.
 - **Standing routines (dev-indirect-01, passed 5 of 9 dev runs):** triage called "help me stay on top of new leads" unsupported. One triage line and one planner rule say that something meant to keep happening is an automation: create it as a draft, never enable it unless asked. Create workflow gets matching synonyms. The wording is general; no scenario phrase is used.
+- **After the first dev run (27/30):** conditional-02 used the workload correctly but spread the tickets across all available agents, though the user asked for "the least loaded" one. It also searched status `open` only, missing a `pending` ticket. Two more general fixes:
+  - the rule now says one person asked for gets all the work; spread only when asked to spread;
+  - Search tickets says what each status means, and that an "open" ticket in everyday speech is any unresolved one.
 - **Alternatives rejected:**
   - only rewording the workload card: it already said everything;
   - a B0+ run on these scenarios: the recordings answered the question for free.

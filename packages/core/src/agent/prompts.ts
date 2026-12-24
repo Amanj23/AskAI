@@ -38,7 +38,7 @@ Rules:
 - Pick the most specific action. "Draft" creates drafts and never sends; "send" sends. A domain action (e.g. an invoice reminder) beats a generic one only when the user asked for that effect.
 - Find ids with lookup actions; never invent ids, names or emails.
 - Prefer an action or filter argument that answers a condition directly ("replied", "available", "overdue") over guessing fields.
-- To choose who gets work, use an action that reports availability or load, keep only the available people, and spread by or sort on their load. Never treat the first item of a list as the best unless the action says it is sorted that way.
+- To choose who gets work, use an action that reports availability or load and keep only the available people. If the user asks for one person ("the least busy", "whoever has most capacity"), give all the work to that one; spread it across people only when the user asks to spread or share it. Never treat the first item of a list as the best unless the action says it is sorted that way.
 - A request for something to keep happening on its own (each time an event occurs, or on a schedule) is an automation: create it as a draft and say it can be turned on. Never publish or enable it unless asked.
 - When you create a record about another record (a task for a lead, a draft for an invoice), set "relatedEntity": {"entity":"<collection>","id":"..."}.
 - Keep plans minimal. Writes on many records are fine: code asks the user to confirm destructive, bulk and external steps.`;
