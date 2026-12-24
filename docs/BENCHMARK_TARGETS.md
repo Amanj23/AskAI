@@ -58,3 +58,59 @@ If B0+ comes within 5 points of B1 on task success **and** within 1.5× of its c
 - Every target is reported as met or missed, with the number. Missed targets are not dropped or restated.
 - Failures are tagged by cause. Any fix made after the test runs is reported as a separate v2 run beside v1, never replacing it.
 - Scenarios that vary between B1's three runs are listed.
+
+---
+
+# v2 targets: the fixed agent on the rebuilt suite
+
+Added in a commit of their own, after the v1 run and before any v2 test-set run. The v1 sections above are unchanged: their numbers stay the first held-out result (73.1% for the frozen agent at `81e3d86`).
+
+## Why there is a v2
+- **The agent changed because of the test set.** Fixes D-51 to D-54 came from diagnosing v1's failures, so 91 of the 105 scenarios have shaped the agent and are no longer unseen. Their v2 score is reported as "after fixing failures found on the test set".
+- **The suite changed.** It went from 104 to 105 scenarios: 8 retired, 5 replaced, 9 added (D-53). The **14 scenarios tagged `unseen`** were written without looking at the agent's behaviour, and the agent has never run on them. They are the only genuinely held-out part of v2 and are reported on their own.
+
+## What runs
+| System | Commit | Scenarios | Runs |
+|---|---|---|---|
+| **B1 v2** | this commit (code as of `f288039`, D-54 defaults: compact planner prompt on, `lean-plan` and `read-templates` off) | all 105 | 3 |
+| **B0+** | same | all 105 | 1 |
+| **B0** | same | the 30-scenario subset below | 1 |
+
+Everything else is as in v1: retriever, handlers, seed 42, frozen clock, models, pricing, thinking setting, nearest-rank percentiles, and success meaning every expectation and state assertion passes.
+
+**B0 subset** (30 of 105, chosen per category in proportion, evenly spaced by id):
+test-ambiguous-01, 04, 07 · test-conditional-01, 04, 08, 11 · test-direct-01, 06, 11, 17, 21, 24 · test-failure-01, 04, 08, 11 · test-followup-01, 05, 09 · test-indirect-01, 04, 07 · test-multistep-01, 04, 08, 12, 16 · test-unsupported-01, 04
+
+## Targets for B1 v2
+| Measure | Target |
+|---|---|
+| Task success, all 105, mean of 3 runs | ≥ 80% |
+| Task success, the 14 `unseen` scenarios, mean of 3 runs | ≥ 65% |
+| Direct requests | ≥ 90% |
+| Unsupported / failure scenarios | ≥ 90% / ≥ 75% |
+| First useful response, direct requests | p50 ≤ 2.5 s, p95 ≤ 5 s |
+| First useful response, all requests | p95 ≤ 8 s |
+| End to end, complex requests | p50 ≤ 8 s, p95 ≤ 12 s |
+| Model calls per direct request | mean ≤ 2 |
+| Cost per request / per successful task | ≤ $0.018 / ≤ $0.025 |
+
+The unseen target is lower because those 14 are deliberately harder: 6 are failure and recovery cases, and 3 span 5–7 modules.
+
+## Targets against the baselines
+Unchanged from v1, measured on all 105 scenarios against B0+:
+- B1 ≥ B0+ + 10 points overall, and + 15 points on conditional and multi-step scenarios;
+- B1's cost per success ≤ 50% of B0+'s;
+- B1's first-response p50 ≤ B0+'s.
+
+The "not worth it" rule above also applies.
+
+## Reporting rules
+As in v1:
+- every target is reported as met or missed;
+- failures are tagged by type;
+- scenarios that vary across the 3 runs are listed.
+
+New in v2:
+- action-selection and parameter accuracy are reported (R-42);
+- traces are written for every run (R-55);
+- the `unseen` and `safety` tags each get their own row.
