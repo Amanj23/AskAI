@@ -228,4 +228,23 @@ describe('clause-level retrieval', () => {
       expect(embedder.calls - before).toBe(1);
     }
   });
+
+  it('splits by default at the planner’s k (15) and not at triage’s (8)', async () => {
+    const embedder = fakeEmbedder();
+    const retriever = await createRetriever({ registry: reg, embedder, config: { cacheDir: null } });
+    for (const [k, calls] of [[8, 1], [15, 2]] as const) {
+      const before = embedder.calls;
+      await retriever.retrieve(`${query}, please ${k}`, { k });
+      expect(embedder.calls - before).toBe(calls); // the clauses are embedded in a second batch
+    }
+  });
+
+  it('gives every part its first hit even when there are more parts than half of k', async () => {
+    const config = { cacheDir: null, needsCap: 0, needsCap2: 0, overlapPerAction: 0 };
+    const whole = await createRetriever({ registry: reg, embedder: fakeEmbedder(), config: { ...config, clauseHits: 0 } });
+    const split = await createRetriever({ registry: reg, embedder: fakeEmbedder(), config: { ...config, clauseMinK: 4 } });
+    const best = await Promise.all(splitClauses(query).map(async (p) => ids(await whole.retrieve(p, { k: 1 }))[0]!));
+    const got = ids(await split.retrieve(query, { k: best.length }));
+    for (const id of best) expect(got).toContain(id);
+  });
 });
