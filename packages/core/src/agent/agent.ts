@@ -11,13 +11,14 @@ import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/i
 import { ungroundedNumbers } from './ground.ts';
 import { COMPACT_NOTE, renderActionsCompact } from './compact.ts';
 import { readTemplate } from './templates.ts';
+import { clarifyOptions, clarifyQuestion, MAX_OPTIONS, PROMPT_OPTIONS } from './options.ts';
 import { LEAN_PLANNER_SYSTEM, planJson, withLabels } from './lean.ts';
 
 /** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
 export const MAX_DIRECT_STEPS = 3;
 /** Planner candidates with `smallPrompt`: the smallest k that keeps the dev set's recall at k=20. */
 export const SMALL_PLANNER_K = 15;
-import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
+import { ANSWER_KIND_NOTE, PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, answerPlannerOutput, answerPlannerSchema, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
 import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, stepOutcomes, summaryLine } from './session.ts';
 
 export type TurnInput = { text: string } | { confirm: { planId: string; decision: 'yes' | 'no' } };
@@ -55,20 +56,15 @@ const uniq = <T>(xs: T[]): T[] => [...new Set(xs)];
 const resumeFrom = (handles: Record<string, StepResult['handle']>): Record<string, StepResult> =>
   Object.fromEntries(Object.entries(handles).map(([stepId, handle]) => [stepId, { stepId, status: 'done' as const, handle, attempts: 0, ms: 0 }]));
 
-/** One readable line per match: text fields first (name, email, title…), ids only as a last resort. */
-function optionLine(row: Record<string, unknown>): string {
-  const text = Object.entries(row)
-    .filter(([k, v]) => typeof v === 'string' && v !== '' && v.length <= 60 && k !== 'id' && !/Id$|At$|Date$/.test(k))
-    .map(([, v]) => v as string);
-  return (text.length ? text.slice(0, 3) : [String(row.id ?? '')]).join(' · ');
-}
-
 export function createAgent(deps: AgentDeps): { turn(session: SessionContext, input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>; newSession(id: string): SessionContext } {
   const { registry, retriever, clock, models } = deps;
   const { triageK = 8, maxRepairs = 1, maxReplans = 1, smallPrompt = false, smallPlannerK = SMALL_PLANNER_K, readTemplates = false, leanPlan = false } = deps.config ?? {};
   const plannerK = smallPrompt ? smallPlannerK : (deps.config?.plannerK ?? 20);
   const basePlanner = leanPlan ? LEAN_PLANNER_SYSTEM : PLANNER_SYSTEM;
-  const plannerSystem = smallPrompt ? `${basePlanner}\n\n${COMPACT_NOTE}` : basePlanner;
+  const sizedPlanner = smallPrompt ? `${basePlanner}\n\n${COMPACT_NOTE}` : basePlanner;
+  const plannerSystem = readTemplates ? `${sizedPlanner}\n\n${ANSWER_KIND_NOTE}` : sizedPlanner;
+  const plannerSchema = readTemplates ? (z.toJSONSchema(answerPlannerSchema) as Record<string, unknown>) : PLANNER_SCHEMA;
+  const plannerParser = readTemplates ? answerPlannerOutput : plannerOutput;
   const plannerActions = smallPrompt ? renderActionsCompact : renderActions;
   const pricing = deps.pricing ?? loadPricing();
   // the weekday lets the model count to a named day ("before Friday") without working it out from the date
@@ -77,7 +73,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   async function ask(t: Turn, purpose: LlmRequest['purpose'], model: string, system: string, messages: Msg[], schema: Record<string, unknown> | undefined, maxTokens: number): Promise<unknown> {
     const r = await t.llm.complete({
       model, system, messages, maxTokens, purpose, ...(schema ? { outputSchema: schema } : {}),
-      ...(schema === PLANNER_SCHEMA ? { onPartialJson: () => undefined } : {}),
+      ...(schema === plannerSchema ? { onPartialJson: () => undefined } : {}),
     });
     if (r.json !== undefined) return r.json;
     try { return JSON.parse(r.text); } catch { return r.text; }
@@ -110,15 +106,15 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const user = `CONTEXT\n${contextBlock(s, o.detail, leanPlan)}\n\n${o.extra ? `${o.extra}\n\n` : ''}${clarify}ENTITY CARDS\n${renderEntityCards(cards)}\n\nAVAILABLE ACTIONS\n${plannerActions(registry, t.ids)}\n\nNOW: ${now()}\n\nUSER: ${t.text}`;
       return [{ role: 'user', content: user }];
     };
-    const call = (purpose: LlmRequest['purpose'], messages: Msg[]): Promise<unknown> => ask(t, purpose, models.strong, plannerSystem, messages, PLANNER_SCHEMA, 2500);
+    const call = (purpose: LlmRequest['purpose'], messages: Msg[]): Promise<unknown> => ask(t, purpose, models.strong, plannerSystem, messages, plannerSchema, 2500);
     let msgs = build();
     let raw = await call(o.purpose, msgs);
-    let out = plannerOutput.safeParse(raw).data;
+    let out = plannerParser.safeParse(raw).data;
     if (out?.type === 'need_actions') {
       t.ids = uniq([...t.ids, ...(await candidates(t, out.query, 10))]);
       msgs = build();
       raw = await call(o.purpose, msgs);
-      out = plannerOutput.safeParse(raw).data;
+      out = plannerParser.safeParse(raw).data;
     }
     for (let repairs = 0; ; repairs++) {
       if (out?.type === 'clarify') {
@@ -148,7 +144,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       if (repairs >= maxRepairs) { fail(t, `I couldn't build a valid plan: ${errors.join('; ')}`); return undefined; }
       msgs = [...msgs, { role: 'assistant', content: JSON.stringify(raw) }, { role: 'user', content: `Your plan failed validation:\n${errors.map((e) => `- ${e}`).join('\n')}\nReturn the corrected JSON.` }];
       raw = await call('repair', msgs);
-      out = plannerOutput.safeParse(raw).data;
+      out = plannerParser.safeParse(raw).data;
     }
   }
 
@@ -162,9 +158,18 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
     if (pv.status === 'invalid') return { invalid: (pv.validationErrors ?? []).map((e) => e.message) };
     if (pv.clarify) {
       const c = pv.clarify;
-      const options = c.options.map(optionLine);
-      const question = c.count === 0 ? `I couldn't find anything for "${c.label}". Which one did you mean?` : `"${c.label}" matched ${c.count} records. Which one did you mean?`;
-      t.s.pending = { kind: 'clarify', planId: t.planId, plan, question, ...(options.length ? { options } : {}), missing: [c.stepId] };
+      const step = actionSteps(plan).find((st) => st.id === c.stepId);
+      const entity = step && registry.action(step.action)?.entity;
+      const card = entity ? registry.entityCard(entity) : undefined;
+      const ctx = deps.makeContext();
+      const options = clarifyOptions(c.options.slice(0, MAX_OPTIONS), card, {
+        timeZone: clock.timeZone, refLabel: (field, id) => registry.refLabel?.(field, id, ctx),
+      });
+      const question = clarifyQuestion(c.label, c.count, options.length, card);
+      t.s.pending = {
+        kind: 'clarify', planId: t.planId, plan, question, ...(options.length ? { options } : {}), missing: [c.stepId],
+        ...(options.length > PROMPT_OPTIONS ? { promptOptions: options.slice(0, PROMPT_OPTIONS) } : {}),
+      };
       t.say({ kind: 'clarify', turnId: t.id, question, ...(options.length ? { options } : {}) });
       return { ended: true };
     }
@@ -240,7 +245,9 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const detail = !h ? '' : h.kind === 'record' ? ` ${[h.ids[0], typeof (row?.name ?? row?.title) === 'string' ? `(${String(row?.name ?? row?.title)})` : ''].filter(Boolean).join(' ')}` : h.kind === 'list' ? ` ${h.count} result${h.count === 1 ? '' : 's'}.` : '';
       return `${only.label}: done.${detail}`;
     }
-    const templated = readTemplates ? readTemplate(plan, results, registry) : undefined;
+    // the plan's shape cannot tell "list these" from "what do they add up to", so the planner must have said which
+    const stated = plan.answer === 'count' || plan.answer === 'list';
+    const templated = readTemplates && stated ? readTemplate(plan, results, registry) : undefined;
     if (templated) { t.note = templated.note; return templated.message; }
     const facts = renderResults(plan, results);
     try {

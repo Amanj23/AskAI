@@ -118,7 +118,10 @@ export function contextBlock(s: SessionContext, detail: boolean, lean = false): 
   if (turns.length) lines.push(`Recent turns:\n${turns.map((t) => `- ${t}`).join('\n')}`);
   const p = s.pending;
   if (p?.kind === 'confirm') lines.push(`PENDING confirmation for plan "${p.plan.intent}" (steps: ${labels(p.plan)})`);
-  if (p?.kind === 'clarify') lines.push(`The assistant asked: "${p.question}"${p.options?.length ? ` Options: ${p.options.join(' | ')}` : ''}`);
+  if (p?.kind === 'clarify') {
+    const options = p.promptOptions ?? p.options;
+    lines.push(`The assistant asked: "${p.question}"${options?.length ? ` Options: ${options.join(' | ')}` : ''}`);
+  }
   if (!p && s.lastPlan?.executed) lines.push(`Last executed plan: "${s.lastPlan.plan.intent}" (steps: ${labels(s.lastPlan.plan)})`);
   const no = s.declined;
   if (no && !detail) lines.push(`DECLINED plan (not executed): "${no.plan.intent}" (steps: ${labels(no.plan)})`);
