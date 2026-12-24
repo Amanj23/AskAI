@@ -8,8 +8,8 @@ import type { EntityCard } from '../types.ts';
 export const MAX_OPTIONS = 8;
 /** Options a later prompt may carry: no more records than a result preview holds (CLAUDE.md rule 4). */
 export const PROMPT_OPTIONS = 3;
-/** Differing fields added to every option beyond the display fields. */
-const EXTRA = 2;
+/** Differing fields added to every option beyond the display fields: none, so options stay short; fields are added only where options would otherwise read the same. */
+const EXTRA = 0;
 const SHORT = 60;
 
 type Row = Record<string, unknown>;
