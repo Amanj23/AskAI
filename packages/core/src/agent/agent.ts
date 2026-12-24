@@ -11,6 +11,7 @@ import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/i
 import { ungroundedNumbers } from './ground.ts';
 import { COMPACT_NOTE, renderActionsCompact } from './compact.ts';
 import { readTemplate } from './templates.ts';
+import { LEAN_PLANNER_SYSTEM, planJson, withLabels } from './lean.ts';
 
 /** Longest triage plan the fast path runs without the planner: up to two lookups, then the action (D-35). */
 export const MAX_DIRECT_STEPS = 3;
@@ -32,6 +33,8 @@ export interface AgentDeps {
     smallPrompt?: boolean; smallPlannerK?: number;
     /** Experimental: state the result of a simple read plan from a template, without the summary call. */
     readTemplates?: boolean;
+    /** Experimental: the planner writes no step labels or prose; code builds the labels. */
+    leanPlan?: boolean;
   };
 }
 
@@ -62,9 +65,10 @@ function optionLine(row: Record<string, unknown>): string {
 
 export function createAgent(deps: AgentDeps): { turn(session: SessionContext, input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>; newSession(id: string): SessionContext } {
   const { registry, retriever, clock, models } = deps;
-  const { triageK = 8, maxRepairs = 1, maxReplans = 1, smallPrompt = false, smallPlannerK = SMALL_PLANNER_K, readTemplates = false } = deps.config ?? {};
+  const { triageK = 8, maxRepairs = 1, maxReplans = 1, smallPrompt = false, smallPlannerK = SMALL_PLANNER_K, readTemplates = false, leanPlan = false } = deps.config ?? {};
   const plannerK = smallPrompt ? smallPlannerK : (deps.config?.plannerK ?? 20);
-  const plannerSystem = smallPrompt ? `${PLANNER_SYSTEM}\n\n${COMPACT_NOTE}` : PLANNER_SYSTEM;
+  const basePlanner = leanPlan ? LEAN_PLANNER_SYSTEM : PLANNER_SYSTEM;
+  const plannerSystem = smallPrompt ? `${basePlanner}\n\n${COMPACT_NOTE}` : basePlanner;
   const plannerActions = smallPrompt ? renderActionsCompact : renderActions;
   const pricing = deps.pricing ?? loadPricing();
   // the weekday lets the model count to a named day ("before Friday") without working it out from the date
@@ -103,7 +107,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const cards = uniq(t.ids.flatMap((id) => registry.action(id)?.entity ?? [])).flatMap((e) => registry.entityCard(e) ?? []);
       const pending = s.pending?.kind === 'clarify' ? s.pending : undefined;
       const clarify = pending ? `CLARIFICATION\nOriginal request: ${previousUser(s) ?? '(unknown)'}\nQuestion asked: ${pending.question}\nUser's answer: ${t.text}\n\n` : '';
-      const user = `CONTEXT\n${contextBlock(s, o.detail)}\n\n${o.extra ? `${o.extra}\n\n` : ''}${clarify}ENTITY CARDS\n${renderEntityCards(cards)}\n\nAVAILABLE ACTIONS\n${plannerActions(registry, t.ids)}\n\nNOW: ${now()}\n\nUSER: ${t.text}`;
+      const user = `CONTEXT\n${contextBlock(s, o.detail, leanPlan)}\n\n${o.extra ? `${o.extra}\n\n` : ''}${clarify}ENTITY CARDS\n${renderEntityCards(cards)}\n\nAVAILABLE ACTIONS\n${plannerActions(registry, t.ids)}\n\nNOW: ${now()}\n\nUSER: ${t.text}`;
       return [{ role: 'user', content: user }];
     };
     const call = (purpose: LlmRequest['purpose'], messages: Msg[]): Promise<unknown> => ask(t, purpose, models.strong, plannerSystem, messages, PLANNER_SCHEMA, 2500);
@@ -130,7 +134,8 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       }
       let errors = ['The response was not a valid plan, clarify or unsupported JSON object.'];
       if (out?.type === 'plan') {
-        const plan = out.plan as unknown as Plan;
+        const written = out.plan as unknown as Plan;
+        const plan = leanPlan ? withLabels(written, registry) : written;
         const v = validatePlan(plan, registry);
         if (v.ok) {
           // a plan the preview rejects (ids are only known once the reads ran) gets the same repair round
@@ -199,7 +204,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       for (const o of stepOutcomes(current, r.results, registry, lastEnv(t.s))) outcomes.set(`${o.stepId}:${keyRevision[o.stepId] ?? 0}`, o);
       if (r.status === 'invalid') return fail(t, `I couldn't run that plan: ${(r.validationErrors ?? []).map((e) => e.message).join('; ')}`);
       if (r.status !== 'needs_replan' || replans >= maxReplans) break;
-      const extra = `REPLAN: ${r.replan?.reason ?? ''}\nCurrent plan:\n${JSON.stringify(plan)}\nResults so far (count + preview only):\n${renderResults(plan, r.results)}\nReturn the complete revised plan; keep the ids of steps that are already done.`;
+      const extra = `REPLAN: ${r.replan?.reason ?? ''}\nCurrent plan:\n${planJson(plan, leanPlan)}\nResults so far (count + preview only):\n${renderResults(plan, r.results)}\nReturn the complete revised plan; keep the ids of steps that are already done.`;
       const previous = plan;
       const done = r.results;
       let rewritten: string[] = [];

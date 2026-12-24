@@ -588,3 +588,16 @@ describe('readTemplates', () => {
     expect(off.purposes()).toEqual(['triage', 'planner', 'summary']);
   });
 });
+
+describe('leanPlan', () => {
+  it('accepts a plan without labels and shows built ones', async () => {
+    const plan = { intent: 'task', steps: [{ id: 's1', action: 'M02.A01', args: { title: 'Call Ana' } }] };
+    const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan })], { leanPlan: true });
+    const es = await a.say('add a task');
+    expect(a.llm.calls[1]!.system).not.toContain('"label":');
+    expect(a.llm.calls[0]!.system).toBe(TRIAGE_SYSTEM);
+    const step = es.find((e) => e.kind === 'step');
+    expect(step?.kind === 'step' && step.label).toBe('Create task · Call Ana');
+    expect(finalOf(es)[0]!.message).toBe('Create task · Call Ana: done. tsk_1 (Call Ana)');
+  });
+});
