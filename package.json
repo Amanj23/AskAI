@@ -16,7 +16,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "seed": "tsx packages/store/src/cli.ts",
-    "smoke": "vitest run packages/eval/src/smoke",
+    "smoke": "SMOKE_REPORT=1 vitest run packages/eval/src/smoke",
     "retrieval:warm": "tsx packages/eval/src/retrieval/warm.ts",
     "eval": "tsx packages/eval/src/runner/cli.ts",
     "eval:verify": "tsx packages/eval/src/scenarios/verify.ts"

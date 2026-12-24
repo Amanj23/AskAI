@@ -50,7 +50,8 @@ describe('smoke: 500 handlers', () => {
 
   afterAll(() => {
     const ms = performance.now() - t0;
-    writeReports(results, names, ms, new URL('../../reports/', import.meta.url));
+    // Only `pnpm smoke` refreshes the committed report; a plain `pnpm test` leaves the working tree clean.
+    if (process.env.SMOKE_REPORT === '1') writeReports(results, names, ms, new URL('../../reports/', import.meta.url));
     const rows = summarize(results, names);
     process.stdout.write(`\n${renderTable(rows)}\n\noverrides: ${Object.keys(OVERRIDES).length}, runtime ${(ms / 1000).toFixed(1)}s\n`);
   });
