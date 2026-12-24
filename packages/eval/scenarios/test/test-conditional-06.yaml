@@ -57,3 +57,4 @@ assertions:
   - outbox:
       delta:
         eq: 4
+  - { collection: outbox, where: [{ field: createdAt, op: eq, value: "@now" }, { field: payload.kind, op: eq, value: review_request }, { field: payload.contactId, op: in, value: [con_0115, con_0131, con_0261, con_0199] }], count: { eq: 4 } }

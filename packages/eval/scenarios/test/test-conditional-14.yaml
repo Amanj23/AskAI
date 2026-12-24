@@ -22,3 +22,4 @@ assertions:
   - { collection: savedReports, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 1 } }
   - { collection: surveys, where: [{ field: updatedAt, op: eq, value: "@now" }], count: { eq: 0 } }
   - { outbox: { delta: { eq: 1 } } }
+  - { collection: outbox, where: [{ field: createdAt, op: eq, value: "@now" }, { field: payload.reportId, op: eq, value: rpt_0005 }, { field: payload.recipients, op: contains, value: priya.admin@acme-demo.test }], count: { eq: 1 } }

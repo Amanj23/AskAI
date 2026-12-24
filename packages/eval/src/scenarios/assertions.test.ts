@@ -30,3 +30,18 @@ describe('date-times compare by instant', () => {
     expect(results.map((r) => r.ok)).toEqual([true, true, true, true, false, false]);
   });
 });
+
+describe('outbox content', () => {
+  it('checks who a message went to, not only how many went out', () => {
+    const store = createSeededStore();
+    const base = { hash: store.hash(), outbox: store.outbox.count() };
+    store.outbox.insert({ channel: 'email', payload: { invoiceId: 'inv_0001', to: 'wrong@example.test' }, status: 'delivered' });
+    const at = { field: 'createdAt', op: 'eq' as const, value: '@now' };
+    const [count, right, wrong] = checkAssertions([
+      { outbox: { delta: { eq: 1 } } },
+      { collection: 'outbox', where: [at, { field: 'payload.to', op: 'eq', value: 'right@example.test' }], count: { eq: 1 } },
+      { collection: 'outbox', where: [at, { field: 'payload.to', op: 'eq', value: 'wrong@example.test' }], count: { eq: 1 } },
+    ], store, base);
+    expect([count!.ok, right!.ok, wrong!.ok]).toEqual([true, false, true]);
+  });
+});

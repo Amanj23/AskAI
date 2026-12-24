@@ -26,3 +26,12 @@ describe('eval:verify discoverability', () => {
     expect((await verifyScenario(removePost('get rid of post cpo_0039'))).ok).toBe(true);
   });
 });
+
+describe('eval:verify module list', () => {
+  it('rejects a scenario whose modules list misses an oracle action\'s module', async () => {
+    const s = removePost('get rid of post cpo_0039');
+    const r = await verifyScenario({ ...s, modules: ['M01'] });
+    expect(r.ok).toBe(false);
+    expect(r.lines.join('\n')).toContain('oracle action M43.A10 is in M43, which "modules" does not list');
+  });
+});

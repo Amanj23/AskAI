@@ -505,3 +505,13 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
 - **Alternatives rejected:**
   - only rewording the workload card: it already said everything;
   - a B0+ run on these scenarios: the recordings answered the question for free.
+
+### D-58 Test set version 2: who a message went to
+- **Why:** 10 test scenarios send something (email, SMS, payment), and they only counted outbox entries. A message to the wrong contact still passed. An outside review of the suite raised this; its other points were already handled or rested on an older version (TF-S).
+- **Change:**
+  - each of the 10 now also asserts the outbox entry's recipient, or the record it is about (invoice, report, payment), with the existing collection assertion: `collection: outbox` with `payload.*` fields. No new assertion type was needed;
+  - `eval:verify` also checks that a scenario's `modules` lists the module of every oracle action, because module coverage is counted from that list. No scenario needed changing.
+- **Effect on results:** checks only got stricter; no expectation was loosened. Because the test set changed, every v3 result is from a run on test-set v2, and v1/v2 results are reported as they were.
+- **Rejected:**
+  - a precondition block: hand checks of the doubted scenarios (conditional-03's qualifying set, direct-15's two prices) found the oracles right;
+  - moving multistep-10 to direct: it needs two lookups before its one write, and changing a frozen category would shift category scores. The report notes it instead.

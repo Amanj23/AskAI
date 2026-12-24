@@ -43,3 +43,4 @@ assertions:
   - outbox:
       delta:
         eq: 1
+  - { collection: outbox, where: [{ field: createdAt, op: eq, value: "@now" }, { field: channel, op: eq, value: payment }, { field: payload.type, op: eq, value: refund }, { field: payload.paymentId, op: eq, value: pay_0085 }, { field: payload.amountMinor, op: eq, value: 36288 }], count: { eq: 1 } }

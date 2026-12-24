@@ -43,3 +43,4 @@ assertions:
   - { collection: notes, where: [{ field: createdAt, op: eq, value: "@now" }, { field: attachedTo.id, op: eq, value: con_0175 }, { field: body, op: contains, value: next week }], count: { eq: 1 } }
   - { collection: notes, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 1 } }
   - { outbox: { delta: { eq: 2 } } }
+  - { collection: outbox, where: [{ field: createdAt, op: eq, value: "@now" }, { field: channel, op: eq, value: email }, { field: payload.to, op: in, value: [reese.sporer@altenwerth-abshire.com, dwayne.huels@umbrellahealth.com] }], count: { eq: 2 } }

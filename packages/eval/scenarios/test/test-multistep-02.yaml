@@ -55,3 +55,4 @@ assertions:
   - outbox:
       delta:
         eq: 1
+  - { collection: outbox, where: [{ field: createdAt, op: eq, value: "@now" }, { field: payload.invoiceId, op: eq, value: inv_0121 }, { field: payload.to, op: eq, value: colin.franecki@hessel-russel.com }], count: { eq: 1 } }

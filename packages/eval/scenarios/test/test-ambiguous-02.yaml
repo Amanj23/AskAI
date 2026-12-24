@@ -45,3 +45,4 @@ assertions:
   - outbox:
       delta:
         eq: 1
+  - { collection: outbox, where: [{ field: createdAt, op: eq, value: "@now" }, { field: channel, op: eq, value: email }, { field: payload.invoiceId, op: eq, value: inv_0084 }, { field: payload.to, op: eq, value: king.marquardt@acme.com }], count: { eq: 1 } }

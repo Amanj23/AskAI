@@ -2,7 +2,8 @@
  * `pnpm eval:verify [dev|test] [ids...]`: proves every scenario's expected answer against real data, with no LLM (docs/SCENARIOS.md).
  *  1. Oracle run: apply each turn's oracle calls through the real handlers; every assertion must pass.
  *  2. Null run: do nothing; state-changing scenarios must FAIL at least one assertion.
- *  3. Schema checks: action ids exist, params keys exist in the action input, no $refs/@dates in oracle args.
+ *  3. Schema checks: action ids exist, params keys exist in the action input, no $refs/@dates in oracle args,
+ *     and "modules" lists the module of every oracle action (module coverage is counted from that list).
  *  4. Discoverability: every record id in an oracle step can be found through a read action (or the user typed it).
  */
 import { fileURLToPath } from 'node:url';
@@ -39,6 +40,8 @@ function schemaProblems(s: Scenario): string[] {
     }
     for (const o of t.oracle) {
       if (!reg.action(o.action as ActionId)) p.push(`oracle unknown action ${o.action}`);
+      const m = o.action.split('.')[0]!;
+      if (!(s.modules as string[]).includes(m)) p.push(`oracle action ${o.action} is in ${m}, which "modules" does not list`);
       if (/"[@$][a-zA-Z]/.test(JSON.stringify(o.args))) p.push(`oracle args contain $ref/@date: ${o.action}`);
     }
   }

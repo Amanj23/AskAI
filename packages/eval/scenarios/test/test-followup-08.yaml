@@ -114,3 +114,4 @@ assertions:
         value: "@now"
     count:
       eq: 3
+  - { collection: outbox, where: [{ field: createdAt, op: eq, value: "@now" }, { field: channel, op: eq, value: sms }, { field: payload.to, op: in, value: ["+1-662-929-5986", "+1-416-874-3820", "+1-686-555-7681", "+1-574-684-4855"] }], count: { eq: 4 } }

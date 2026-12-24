@@ -75,3 +75,4 @@ assertions:
   - outbox:
       delta:
         eq: 1
+  - { collection: outbox, where: [{ field: createdAt, op: eq, value: "@now" }, { field: payload.kind, op: eq, value: user_invitation }, { field: payload.to, op: eq, value: arjun.rao@acme-demo.test }, { field: payload.role, op: eq, value: sales_rep }], count: { eq: 1 } }

@@ -27,3 +27,4 @@ assertions:
   - { collection: payments, where: [{ field: createdAt, op: eq, value: "@now" }, { field: method, op: eq, value: bank_transfer }, { field: amountMinor, op: eq, value: 10200 }, { field: status, op: eq, value: succeeded }, { field: receiptNumber, op: exists }], count: { eq: 1 } }
   - { collection: payments, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 1 } }
   - { collection: opportunities, id: opp_0072, matches: { status: won } }
+  - { collection: outbox, where: [{ field: createdAt, op: eq, value: "@now" }, { field: channel, op: eq, value: payment }, { field: payload.amountMinor, op: eq, value: 10200 }], count: { eq: 1 } }
