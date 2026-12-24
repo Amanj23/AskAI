@@ -84,7 +84,7 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
       const mh = new Set(o.moduleHints ?? []);
       const eh = new Set(o.entityHints ?? []);
       /** Hybrid ranking of one text; `vector` is its embedding, when there is an embedder. */
-      const rank = (text: string, vector: Float32Array | undefined): Ranking => {
+      const rank = (text: string, vector: Float32Array | undefined, hinted = true): Ranking => {
         let t = performance.now();
         const bm = ms.search(text, {}).map((r): [ActionId, number] => [r.id as ActionId, r.score]).sort(byScoreThenId).slice(0, cfg.fusionDepth);
         timings.bm25 += performance.now() - t;
@@ -105,7 +105,7 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
           const d = defs.get(id);
           if (!d) continue;
           let m = 1;
-          if (mh.has(d.moduleId)) m *= cfg.moduleBoost;
+          if (hinted && mh.has(d.moduleId)) m *= cfg.moduleBoost;
           if (eh.has(d.entity)) m *= cfg.entityBoost;
           fused.set(id, s * m);
         }
@@ -125,7 +125,9 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
       const { fused, bmRank, embRank, ranked } = rank(query, (await embed([query]))[0]);
       const clauses = cfg.clauseHits > 0 && k >= cfg.clauseMinK ? splitClauses(query) : [];
       const vectors = await embed(clauses);
-      const perClause = clauses.map((c, i) => rank(c, vectors[i]).ranked);
+      // A clause is ranked on its own words only: triage's module hints often miss one part of a multi-part request,
+      // and boosting the hinted modules inside every clause pushed that part's action out (D-56).
+      const perClause = clauses.map((c, i) => rank(c, vectors[i], false).ranked);
 
       const t = performance.now();
       const out: Retrieved[] = [];

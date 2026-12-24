@@ -229,6 +229,17 @@ describe('clause-level retrieval', () => {
     }
   });
 
+  it('ranks each part on its own words: module hints boost the whole query, not the parts (D-56)', async () => {
+    const config = { cacheDir: null, clauseMinK: 4, needsCap: 0, needsCap2: 0, overlapPerAction: 0, moduleBoost: 1000 };
+    const split = await createRetriever({ registry: reg, embedder: fakeEmbedder(), config });
+    const whole = await createRetriever({ registry: reg, embedder: fakeEmbedder(), config: { ...config, clauseHits: 0 } });
+    const part = splitClauses(query)[1]!;
+    const best = ids(await whole.retrieve(part, { k: 1 }))[0]!;
+    const other = reg.actions().find((a) => a.moduleId !== best.split('.')[0])!.moduleId;
+    // a hint for some other module must not push this part's best action out of its reserved place
+    expect(ids(await split.retrieve(query, { k: 4, moduleHints: [other] }))).toContain(best);
+  });
+
   it('splits by default at the planner’s k (15) and not at triage’s (8)', async () => {
     const embedder = fakeEmbedder();
     const retriever = await createRetriever({ registry: reg, embedder, config: { cacheDir: null } });
