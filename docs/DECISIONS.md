@@ -472,3 +472,23 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
 - **F5:** the eval compares date-times as instants. This fixes a false failure: `…10:00:00.000+05:30` against `…10:00:00+05:30`.
 - **F6:** the diagnosis was wrong. The catalog already rejected an email without "@"; triage had silently inserted the "@". New prompt rule: user values go into arguments exactly as written, and the agent asks instead of correcting them.
 - **Scenarios:** test-direct-22 was impossible, since no action finds a community by name; it now asks for the id first. `eval:verify`'s discoverability check now requires a search or list action that works without the record's id; get-by-id no longer counts.
+
+### D-56 Why multi-step plans missed actions, measured offline
+- **Method:** the 9 failing v2 runs whose plan lacked a needed action, searched again with each run's own query and triage hints, at the planner's settings.
+
+| Setting | Needed action among the candidates |
+|---|---|
+| v2 / D-55 (k = 15, clause search on, hints applied in clauses too) | 1 of 9 |
+| without triage's module hints inside clause rankings | 5 of 9 |
+| … and k = 25 | **8 of 9** |
+| k = 20 (the pre-`small-prompt` size) | 1 of 9 |
+
+- **Cause:**
+  - triage's `moduleHints` often omit the module of one part ("a note on each contact" with hints M28, M47, M06, M01);
+  - the hint boost also applied inside each clause's ranking, so that part's action lost even its own clause;
+  - with 8–12 clauses (user text plus triage's search query), 15 slots are too few.
+- **Fix:**
+  - clauses are ranked on their own words only (hints still boost the whole-query ranking);
+  - the planner gets `MULTI_PART_K = 25` candidates when the query has ≥ 4 clauses; single-part requests keep 15;
+  - the compact cards keep the extra ~10 candidates to roughly +1.2k input tokens, on multi-part requests only.
+- **Still missed:** indirect-08 ("that offer is still up" → Unpublish landing page), a wording gap no ranking setting closes.
