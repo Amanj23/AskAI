@@ -28,14 +28,19 @@ export function normalizeRecordRefs(plan: Plan, registry: Registry): Normalized 
     if (!step || !def || def.risk === 'read') return ref;
     const shape = outputShape(def.output);
     if (shape.list || !shape.fields || shape.fields.has(name)) return ref;
+    // As on `$last`, "created"/"created[N]" name ids, so a bare one reads as the id; a field after it is that record's field.
     let path: string;
     if ('forEach' in step && step.forEach !== undefined) {
-      // the step's result is the list of records written, so a field of them is projected over it
-      path = rest.startsWith('[') || rest === '' || rest === '.ids' || rest === '.count' ? rest : `[*]${rest}`;
+      // the step's result is the list of records written
+      if (rest === '') path = '.ids';
+      else if (/^\[\d+\]$/.test(rest)) path = `${rest}.id`;
+      else if (rest.startsWith('[') || rest === '.ids' || rest === '.count') path = rest;
+      else path = `[*]${rest}`;
     } else {
       // one record: only "the first one" is an index that means anything
-      path = rest.replace(/^\[0\]/, '');
-      if (path.startsWith('[')) return ref;
+      const tail = rest.replace(/^\[0\]/, '');
+      if (tail.startsWith('[')) return ref;
+      path = tail === '' ? '.id' : tail;
     }
     const out = `$${id}${path}`;
     rewritten.push(`${ref} → ${out}`);

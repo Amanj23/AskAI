@@ -41,8 +41,12 @@ describe('created/updated on a write step of the same plan', () => {
     expect(await run(planOf(make(), use(ref)))).toEqual(['thg_1']);
   });
 
-  it.each(['$s1.created', '$s1.created[0]', '$s1.updated', '$s1'])('%s is the record', async (ref) => {
-    expect(await run(planOf(make(), use(ref)))).toEqual([{ id: 'thg_1', name: 'Ana' }]);
+  it.each(['$s1.created', '$s1.created[0]', '$s1.updated'])('%s is the record’s id, as on $last', async (ref) => {
+    expect(await run(planOf(make(), use(ref)))).toEqual(['thg_1']);
+  });
+
+  it('$s1 alone is still the record', async () => {
+    expect(await run(planOf(make(), use('$s1')))).toEqual([{ id: 'thg_1', name: 'Ana' }]);
   });
 
   it('works inside templates and reports what it rewrote', async () => {
@@ -50,7 +54,7 @@ describe('created/updated on a write step of the same plan', () => {
     expect(normalizeRecordRefs(planOf(make(), use('$s1.created.id')), registry([])).rewritten).toEqual(['$s1.created.id → $s1.id']);
   });
 
-  it('on a forEach write step means the list of records it wrote', async () => {
+  it('on a forEach write step means the ids of the records it wrote', async () => {
     const handle = toHandle('s1', [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }]);
     const r = registry([]);
     const resolved = (ref: string): unknown => {
@@ -60,7 +64,7 @@ describe('created/updated on a write step of the same plan', () => {
     expect(resolved('$s1.created.id')).toEqual(['a', 'b']);
     expect(resolved('$s1.created[*].id')).toEqual(['a', 'b']);
     expect(resolved('$s1.created[0].id')).toBe('a');
-    expect(resolved('$s1.created')).toEqual(handle.data);
+    expect(resolved('$s1.created')).toEqual(['a', 'b']);
   });
 
   it('leaves a read step, a declared "created" field and $last alone', () => {
