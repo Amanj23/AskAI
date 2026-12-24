@@ -7,6 +7,7 @@ import { carryOver, execute, type ChangeRecorder, type ExecuteResult } from '../
 import { normalizeRecordRefs, validatePlan } from '../plan/index.ts';
 import { confirmationFor } from '../policy/confirm.ts';
 import type { Retriever } from '../retrieval/index.ts';
+import { splitClauses } from '../retrieval/retriever.ts';
 import { createTracer, loadPricing, type Pricing, type Tracer } from '../trace/index.ts';
 import { ungroundedNumbers } from './ground.ts';
 import { COMPACT_NOTE, renderActionsCompact } from './compact.ts';
@@ -18,6 +19,9 @@ import { LEAN_PLANNER_SYSTEM, planJson, withLabels } from './lean.ts';
 export const MAX_DIRECT_STEPS = 3;
 /** Planner candidates with `smallPrompt`: the smallest k that keeps the dev set's recall at k=20. */
 export const SMALL_PLANNER_K = 15;
+/** Planner candidates for a request of MULTI_PART_CLAUSES or more parts (D-56): each part needs its own actions. */
+export const MULTI_PART_K = 25;
+export const MULTI_PART_CLAUSES = 4;
 /** How often the planner may ask for more actions (`need_actions`) before the request is reported as unsupported. */
 export const MAX_ACTION_REQUESTS = 2;
 /** Candidates retrieved for each such request. */
@@ -391,7 +395,9 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       }
     }
 
-    t.ids = await candidates(t, [prev, text, tri.searchQuery].filter(Boolean).join('\n'), plannerK, tri.moduleHints);
+    const query = [prev, text, tri.searchQuery].filter(Boolean).join('\n');
+    const k = smallPrompt && splitClauses(query).length >= MULTI_PART_CLAUSES ? Math.max(plannerK, MULTI_PART_K) : plannerK;
+    t.ids = await candidates(t, query, k, tri.moduleHints);
     const detail = tri.route === 'followup' || tri.route === 'clarify_reply' || tri.route === 'confirm_reply' || s.pending !== undefined || s.declined !== undefined;
     const next = await planner(t, { detail, purpose: 'planner' }, (p) => gate(t, p));
     if (next) await run(t, next.plan, next.resume);

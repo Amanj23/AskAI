@@ -6,7 +6,7 @@ import { ActionError, type ActionDef, type AgentEvent, type Clock, type LlmRespo
 import type { ChangeRecorder } from '../exec/executor.ts';
 import { createRetriever } from '../retrieval/index.ts';
 import { createScriptedClient, type ScriptEntry } from '../llm/scripted.ts';
-import { createAgent } from './agent.ts';
+import { createAgent, MULTI_PART_K, SMALL_PLANNER_K } from './agent.ts';
 import { toHandle, validatePlan } from '../plan/index.ts';
 import { stepOutcomes } from './session.ts';
 import { ANSWER_KIND_NOTE, PLANNER_SYSTEM, TRIAGE_SYSTEM } from './prompts.ts';
@@ -622,6 +622,18 @@ describe('smallPrompt', () => {
     expect(user).toContain('args: taskId: string, dueDate: string');
     expect(user).not.toContain('"properties"');
     expect((await run({ smallPrompt: true })).retrieved).toEqual([8, 15]);
+  });
+});
+
+describe('multi-part requests (D-56)', () => {
+  it('give the planner MULTI_PART_K candidates when the request has MULTI_PART_CLAUSES parts or more', async () => {
+    const run = async (text: string) => {
+      const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: bulkPlan }), summary('Done.')], { bulkThreshold: 10, smallPrompt: true });
+      const es = await a.say(text);
+      return es.flatMap((e) => (e.kind === 'trace' && e.span.kind === 'retrieval' ? [e.span.attrs?.['k']] : []));
+    };
+    expect(await run('follow up with everyone')).toEqual([8, SMALL_PLANNER_K]);
+    expect(await run('find Ana, email her the quote, book a call next week and add a note on her record')).toEqual([8, MULTI_PART_K]);
   });
 });
 
