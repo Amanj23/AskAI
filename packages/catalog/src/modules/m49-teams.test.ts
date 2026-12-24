@@ -107,17 +107,14 @@ describe('M49 Teams', () => {
     await expect(run('M49.A09', { teamId: 'tem_9999' })).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 
-  it('workload: without a team it covers every user, role narrows it, available first then least loaded', async () => {
-    const all = await run('M49.A09', {});
-    expect(all.total).toBe(store.c('users').all().length);
-    // available people first, each group least loaded first (D-59)
-    const order = all.items.map((x: { openTasks: number; available: boolean }) => [x.available ? 0 : 1, x.openTasks]);
-    expect(order).toEqual([...order].sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!));
-    const firstUnavailable = all.items.findIndex((x: { available: boolean }) => !x.available);
-    expect(all.items.slice(firstUnavailable).every((x: { available: boolean }) => !x.available)).toBe(true);
+  it('workload: a role covers everyone with it, a team narrows it, available first then least loaded; one is required', async () => {
+    await expect(run('M49.A09', {})).rejects.toMatchObject({ code: 'VALIDATION' });
     const reps = await run('M49.A09', { role: 'sales_rep' });
     expect(reps.total).toBe(store.c('users').count((u) => u.role === 'sales_rep'));
     expect(reps.items.every((x: { role: string }) => x.role === 'sales_rep')).toBe(true);
+    // available people first, each group least loaded first (D-59)
+    const order = reps.items.map((x: { openTasks: number; available: boolean }) => [x.available ? 0 : 1, x.openTasks]);
+    expect(order).toEqual([...order].sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!));
     const team = store.c('teams').all()[0]!;
     const inTeam = await run('M49.A09', { teamId: team.id, role: 'sales_rep' });
     expect(inTeam.items.every((x: { userId: string; role: string }) => team.memberIds.includes(x.userId) && x.role === 'sales_rep')).toBe(true);

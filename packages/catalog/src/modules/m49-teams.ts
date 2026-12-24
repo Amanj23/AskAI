@@ -1,6 +1,6 @@
 /**
  * M49 Teams. Catalog: "Organize users and shared work allocation."
- * Workload (A09): one team, or every user when teamId is left out; optional role filter; available first, then least loaded. openTasks = tasks with status open owned by the member; available = status active and openTasks < CATALOG_CONFIG.teamCapacityOpenTasks.
+ * Workload (A09): one team, everyone with a role, or both (one is required); available first, then least loaded. openTasks = tasks with status open owned by the member; available = status active and openTasks < CATALOG_CONFIG.teamCapacityOpenTasks.
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
@@ -152,12 +152,12 @@ export default defineModule({
 
     customAction({
       id: 'M49.A09', name: 'Get team workload',
-      description: `Who is available and how loaded each person is: use it to choose people before assigning or spreading work. Give teamId for one team, or leave it out for every user; role narrows either (e.g. sales_rep, support_agent). Items {userId, name, role, status, openTasks, capacity, available}, available people first, each group least loaded first, so the first item is the least-loaded available person. openTasks counts open tasks owned by the person; available = user is active and openTasks < capacity (${CATALOG_CONFIG.teamCapacityOpenTasks}). Keep only available ones before assigning.`,
+      description: `Who is available and how loaded each person is: use it to choose people before assigning or spreading work. Give teamId for one team, or role for everyone with that role (e.g. support_agent for tickets, sales_rep for leads and deals), or both; one of them is required. Items {userId, name, role, status, openTasks, capacity, available}, available people first, each group least loaded first, so the first item is the least-loaded available person. openTasks counts open tasks owned by the person; available = user is active and openTasks < capacity (${CATALOG_CONFIG.teamCapacityOpenTasks}). Keep only available ones before assigning.`,
       synonyms: ['who has capacity', 'team load', 'who is free to take work', 'how busy is the team', 'available members', 'least loaded', 'lowest workload'],
       needs: ['M49.A03'],
       entity: 'teams', risk: 'read',
       input: z.object({
-        teamId: z.string().optional().describe('teams id; leave out for all users'),
+        teamId: z.string().optional().describe('teams id; or give role instead'),
         role: userRole.optional(),
       }),
       output: z.object({
@@ -168,6 +168,8 @@ export default defineModule({
         total: z.number(),
       }),
       handler: (i, ctx) => {
+        // A pool of everyone mixes roles: a ticket went to whoever was least loaded overall (D-59).
+        if (i.teamId === undefined && i.role === undefined) throw new ActionError('VALIDATION', 'Give teamId or role: who should be considered for this work?');
         const ids = i.teamId === undefined
           ? ctx.store.c('users').all().map((u) => u.id)
           : assertRef(ctx.store, 'teams', i.teamId).memberIds;
