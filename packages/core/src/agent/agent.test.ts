@@ -592,12 +592,12 @@ describe('default config prompts', () => {
     expect(a.llm.calls.map(({ purpose, model, system, messages, maxTokens, outputSchema }) =>
       `${purpose} ${createHash('sha256').update(JSON.stringify({ model, system, messages, maxTokens, outputSchema })).digest('hex').slice(0, 16)}`)).toMatchInlineSnapshot(`
         [
-          "triage 71e4aa068873f168",
-          "planner 2c15fb6f37e02fce",
-          "repair 5cda731c46d3c733",
+          "triage d9360f702f872a72",
+          "planner 20cc117e4358c5eb",
+          "repair 6e0de17dcd10d81f",
           "summary d362951927016e29",
-          "triage 6675c3fc383a5fae",
-          "planner 0efe68b3748f6c1e",
+          "triage fb010cbf9ea84fcf",
+          "planner b19c046cc2ac5c87",
           "summary 1901263db7bd8836",
         ]
       `);

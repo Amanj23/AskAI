@@ -518,3 +518,4 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
 - **Rejected:**
   - a precondition block: hand checks of the doubted scenarios (conditional-03's qualifying set, direct-15's two prices) found the oracles right;
   - moving multistep-10 to direct: it needs two lookups before its one write, and changing a frozen category would shift category scores. The report notes it instead.
+- **Range ends (second dev run, 27/30):** complex-01 and followup-01 ended "last week" with `@thisWeek.start`. Range-end arguments include their value (all 27 in the catalog use `lte`), so that took in Monday 00:00 as well. One prompt line: a range-end argument ends a period at its own `.end`. multistep-02 added a deactivation the user never asked for; it's left as a genuine miss, with no rule for one scenario.
