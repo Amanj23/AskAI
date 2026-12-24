@@ -86,14 +86,23 @@ Follow-ups: if CONTEXT shows a PENDING plan (not executed), return the full revi
 
 ${DSL}`;
 
+/** Added to the planner prompt with `readTemplates`: code cannot tell "list them" from "add them up" by the plan's shape. */
+export const ANSWER_KIND_NOTE = 'In "plan" also set "answer": "count" if the user wants how many, "list" if they want to see the records, "text" for anything else (sums, comparisons, explanations, yes or no).';
+const ANSWER_KINDS = ['count', 'list', 'text'] as const;
+
 // Loose shape for the provider's structured output; the executor's validator checks the plan in detail.
 const planShape = z.object({ intent: z.string(), steps: z.array(z.record(z.string(), z.unknown())).min(1) });
-export const plannerOutput = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('plan'), plan: planShape }),
+const outputWith = <P extends z.ZodType>(plan: P) => z.discriminatedUnion('type', [
+  z.object({ type: z.literal('plan'), plan }),
   z.object({ type: z.literal('clarify'), question: z.string(), options: z.array(z.string()).optional(), missing: z.array(z.string()) }),
   z.object({ type: z.literal('unsupported'), reason: z.string(), nearest: z.array(z.string()) }),
   z.object({ type: z.literal('need_actions'), query: z.string() }),
 ]);
+export const plannerOutput = outputWith(planShape);
+/** The schema the provider is given when the plan states its answer kind. */
+export const answerPlannerSchema = outputWith(planShape.extend({ answer: z.enum(ANSWER_KINDS).optional() }));
+/** Parses it leniently: an unknown answer kind counts as none. */
+export const answerPlannerOutput = outputWith(planShape.extend({ answer: z.enum(ANSWER_KINDS).optional().catch(undefined) }));
 
 /* ---------------- summary ---------------- */
 

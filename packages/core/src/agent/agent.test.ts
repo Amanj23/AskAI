@@ -9,7 +9,7 @@ import { createScriptedClient, type ScriptEntry } from '../llm/scripted.ts';
 import { createAgent } from './agent.ts';
 import { toHandle, validatePlan } from '../plan/index.ts';
 import { stepOutcomes } from './session.ts';
-import { PLANNER_SYSTEM, TRIAGE_SYSTEM } from './prompts.ts';
+import { ANSWER_KIND_NOTE, PLANNER_SYSTEM, TRIAGE_SYSTEM } from './prompts.ts';
 import { isSymbolicDate } from '../dates.ts';
 
 const FAST = 'claude-haiku-5-5';
@@ -577,7 +577,7 @@ describe('readTemplates', () => {
   const list = { intent: 'contacts', steps: [{ id: 's1', action: 'M01.A01', args: {}, label: 'All contacts' }] };
 
   it('answers a list read without the summary call; off, the summary is called', async () => {
-    const on = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: list })], { readTemplates: true });
+    const on = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: { ...list, answer: 'list' } })], { readTemplates: true });
     const es = await on.say('show me the contacts');
     expect(on.purposes()).toEqual(['triage', 'planner']);
     expect(finalOf(es)[0]!.message).toBe('5 contacts: Ana Stone, Ana Ray, Bo Lee, Cy Tan, Di Park.');
@@ -586,6 +586,33 @@ describe('readTemplates', () => {
     const off = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: list }), summary('There are 5 contacts.')]);
     await off.say('show me the contacts');
     expect(off.purposes()).toEqual(['triage', 'planner', 'summary']);
+  });
+});
+
+describe('readTemplates answer kind', () => {
+  const list = { intent: 'contacts', steps: [{ id: 's1', action: 'M01.A01', args: {}, label: 'All contacts' }] };
+  const run = async (answer: string | undefined, config: Parameters<typeof setup>[1] = { readTemplates: true }) => {
+    const a = await setup([triage({ route: 'complex' }), planner({ type: 'plan', plan: { ...list, ...(answer ? { answer } : {}) } }), summary('There are 5 contacts.')], config);
+    await a.say('show me the contacts');
+    return { purposes: a.purposes(), planner: a.llm.calls[1]! };
+  };
+
+  it.each(['count', 'list'])('"%s" uses the template', async (answer) => {
+    expect((await run(answer)).purposes).toEqual(['triage', 'planner']);
+  });
+
+  it.each(['text', undefined, 'total'])('"%s" keeps the summary call', async (answer) => {
+    expect((await run(answer)).purposes).toEqual(['triage', 'planner', 'summary']);
+  });
+
+  it('asks for the kind, in prompt and schema, only with the switch on', async () => {
+    const on = await run('list');
+    const off = await run('list', {});
+    expect(off.purposes).toEqual(['triage', 'planner', 'summary']);
+    expect(on.planner.system).toBe(`${PLANNER_SYSTEM}\n\n${ANSWER_KIND_NOTE}`);
+    expect(off.planner.system).toBe(PLANNER_SYSTEM);
+    expect(JSON.stringify(on.planner.outputSchema)).toContain('"answer":{"type":"string","enum":["count","list","text"]}');
+    expect(JSON.stringify(off.planner.outputSchema)).not.toContain('"answer"');
   });
 });
 

@@ -224,6 +224,8 @@ export interface Plan {
   /** Short restatement of the user's goal, shown at the top of the plan card. */
   intent: string;
   steps: PlanStep[];
+  /** What the reply should be, as the planner read the request. Asked for only with `readTemplates`. */
+  answer?: 'count' | 'list' | 'text';
 }
 
 export type PlannerOutput =

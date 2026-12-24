@@ -18,7 +18,7 @@ import { LEAN_PLANNER_SYSTEM, planJson, withLabels } from './lean.ts';
 export const MAX_DIRECT_STEPS = 3;
 /** Planner candidates with `smallPrompt`: the smallest k that keeps the dev set's recall at k=20. */
 export const SMALL_PLANNER_K = 15;
-import { PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
+import { ANSWER_KIND_NOTE, PLANNER_SYSTEM, SUMMARY_SYSTEM, TRIAGE_SYSTEM, answerPlannerOutput, answerPlannerSchema, plannerOutput, renderActions, renderEntityCards, triageOutput, type TriageOutput } from './prompts.ts';
 import { actionSteps, contextBlock, expansionIds, lastEnv, newSession, nextTurnId, planIdFor, previousUser, renderResults, stepOutcomes, summaryLine } from './session.ts';
 
 export type TurnInput = { text: string } | { confirm: { planId: string; decision: 'yes' | 'no' } };
@@ -61,7 +61,10 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   const { triageK = 8, maxRepairs = 1, maxReplans = 1, smallPrompt = false, smallPlannerK = SMALL_PLANNER_K, readTemplates = false, leanPlan = false } = deps.config ?? {};
   const plannerK = smallPrompt ? smallPlannerK : (deps.config?.plannerK ?? 20);
   const basePlanner = leanPlan ? LEAN_PLANNER_SYSTEM : PLANNER_SYSTEM;
-  const plannerSystem = smallPrompt ? `${basePlanner}\n\n${COMPACT_NOTE}` : basePlanner;
+  const sizedPlanner = smallPrompt ? `${basePlanner}\n\n${COMPACT_NOTE}` : basePlanner;
+  const plannerSystem = readTemplates ? `${sizedPlanner}\n\n${ANSWER_KIND_NOTE}` : sizedPlanner;
+  const plannerSchema = readTemplates ? (z.toJSONSchema(answerPlannerSchema) as Record<string, unknown>) : PLANNER_SCHEMA;
+  const plannerParser = readTemplates ? answerPlannerOutput : plannerOutput;
   const plannerActions = smallPrompt ? renderActionsCompact : renderActions;
   const pricing = deps.pricing ?? loadPricing();
   // the weekday lets the model count to a named day ("before Friday") without working it out from the date
@@ -70,7 +73,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
   async function ask(t: Turn, purpose: LlmRequest['purpose'], model: string, system: string, messages: Msg[], schema: Record<string, unknown> | undefined, maxTokens: number): Promise<unknown> {
     const r = await t.llm.complete({
       model, system, messages, maxTokens, purpose, ...(schema ? { outputSchema: schema } : {}),
-      ...(schema === PLANNER_SCHEMA ? { onPartialJson: () => undefined } : {}),
+      ...(schema === plannerSchema ? { onPartialJson: () => undefined } : {}),
     });
     if (r.json !== undefined) return r.json;
     try { return JSON.parse(r.text); } catch { return r.text; }
@@ -103,15 +106,15 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const user = `CONTEXT\n${contextBlock(s, o.detail, leanPlan)}\n\n${o.extra ? `${o.extra}\n\n` : ''}${clarify}ENTITY CARDS\n${renderEntityCards(cards)}\n\nAVAILABLE ACTIONS\n${plannerActions(registry, t.ids)}\n\nNOW: ${now()}\n\nUSER: ${t.text}`;
       return [{ role: 'user', content: user }];
     };
-    const call = (purpose: LlmRequest['purpose'], messages: Msg[]): Promise<unknown> => ask(t, purpose, models.strong, plannerSystem, messages, PLANNER_SCHEMA, 2500);
+    const call = (purpose: LlmRequest['purpose'], messages: Msg[]): Promise<unknown> => ask(t, purpose, models.strong, plannerSystem, messages, plannerSchema, 2500);
     let msgs = build();
     let raw = await call(o.purpose, msgs);
-    let out = plannerOutput.safeParse(raw).data;
+    let out = plannerParser.safeParse(raw).data;
     if (out?.type === 'need_actions') {
       t.ids = uniq([...t.ids, ...(await candidates(t, out.query, 10))]);
       msgs = build();
       raw = await call(o.purpose, msgs);
-      out = plannerOutput.safeParse(raw).data;
+      out = plannerParser.safeParse(raw).data;
     }
     for (let repairs = 0; ; repairs++) {
       if (out?.type === 'clarify') {
@@ -141,7 +144,7 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       if (repairs >= maxRepairs) { fail(t, `I couldn't build a valid plan: ${errors.join('; ')}`); return undefined; }
       msgs = [...msgs, { role: 'assistant', content: JSON.stringify(raw) }, { role: 'user', content: `Your plan failed validation:\n${errors.map((e) => `- ${e}`).join('\n')}\nReturn the corrected JSON.` }];
       raw = await call('repair', msgs);
-      out = plannerOutput.safeParse(raw).data;
+      out = plannerParser.safeParse(raw).data;
     }
   }
 
@@ -242,7 +245,9 @@ export function createAgent(deps: AgentDeps): { turn(session: SessionContext, in
       const detail = !h ? '' : h.kind === 'record' ? ` ${[h.ids[0], typeof (row?.name ?? row?.title) === 'string' ? `(${String(row?.name ?? row?.title)})` : ''].filter(Boolean).join(' ')}` : h.kind === 'list' ? ` ${h.count} result${h.count === 1 ? '' : 's'}.` : '';
       return `${only.label}: done.${detail}`;
     }
-    const templated = readTemplates ? readTemplate(plan, results, registry) : undefined;
+    // the plan's shape cannot tell "list these" from "what do they add up to", so the planner must have said which
+    const stated = plan.answer === 'count' || plan.answer === 'list';
+    const templated = readTemplates && stated ? readTemplate(plan, results, registry) : undefined;
     if (templated) { t.note = templated.note; return templated.message; }
     const facts = renderResults(plan, results);
     try {
