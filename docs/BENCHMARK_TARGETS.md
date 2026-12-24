@@ -114,3 +114,44 @@ New in v2:
 - action-selection and parameter accuracy are reported (R-42);
 - traces are written for every run (R-55);
 - the `unseen` and `safety` tags each get their own row.
+
+---
+
+# v3 targets: after the v2 diagnosis
+
+Added in a commit of its own, after the v2 runs and the D-55/D-56 fixes, and before any v3 test-set run. v1 and v2 above are unchanged and stay reported.
+
+## What changed since v2
+- **Fixes D-55 and D-56** came from diagnosing v2's test failures, so v3 is "after fixing failures found on the test set", like v2. The 14 `unseen` scenarios were seen once, in v2. v2's 57.1% on them stays the held-out number; v3's is reported alongside and labelled as seen.
+- **test-direct-22** was rewritten (impossible as written); the suite is still 105 scenarios.
+- **Dev check before this commit:** 25/30 on the dev set, the same as v2's baseline variant, with no repair rounds in the stage breakdown.
+
+## What runs
+- **B1 v3:** this commit (code as of `b8e36fa`), all 105 scenarios, 3 runs.
+- **B0+:** this commit, all 105, 1 run. It is rerun because D-55's search change (F4) is in the catalog both systems share.
+- **B0:** not rerun; its v2 subset result is reported as v2.
+
+Everything else is as in v2.
+
+## Targets
+The v2 targets carry over unchanged, for B1 and against B0+. They were missed in v2 and are kept, not lowered. They are restated so the report can tick them:
+
+| Measure | Target |
+|---|---|
+| Task success, all 105, mean of 3 runs | ≥ 80% |
+| Task success, the 14 `unseen` scenarios | ≥ 65% |
+| Direct requests | ≥ 90% |
+| Unsupported / failure | ≥ 90% / ≥ 75% |
+| First useful response, direct | p50 ≤ 2.5 s, p95 ≤ 5 s |
+| First useful response, all | p95 ≤ 8 s |
+| End to end, complex | p50 ≤ 8 s, p95 ≤ 12 s |
+| Model calls per direct request | ≤ 2 |
+| Cost per request / per success | ≤ $0.018 / ≤ $0.025 |
+
+**Against B0+** (all 105):
+- ≥ +10 points overall;
+- ≥ +15 points on conditional and multi-step;
+- cost per success ≤ 50% of B0+'s;
+- first-response p50 ≤ B0+'s.
+
+**v3-specific expectation, stated before the run:** multi-step improves on v2's 68.4%, and fewer than 10 repair rounds across the 3 runs (v2 had 42).
