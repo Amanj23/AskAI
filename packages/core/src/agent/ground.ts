@@ -4,7 +4,8 @@
  */
 
 const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
-const DATE_WORDS = new RegExp(`\\b${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?\\b|\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}`, 'gi');
+const YEAR = '(?:,?\\s+(?:19|20)\\d{2}\\b)?'; // "Dec 17, 2026": the year belongs to the date
+const DATE_WORDS = new RegExp(`\\b${MONTH}\\s+\\d{1,2}(?:st|nd|rd|th)?\\b${YEAR}|\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH}${YEAR}|\\b${MONTH}\\s+(?:19|20)\\d{2}\\b`, 'gi');
 const TIME = /\b\d{1,2}:\d{2}(?::\d{2})?\b/g;
 // A number standing on its own: not part of an id (INV-1035, led_0016), an ISO date, a version or a word.
 const NUM = /(?<![\w.\-/])\d{1,3}(?:,\d{3})+(?:\.\d+)?(?![\w\-/])|(?<![\w.\-/,])\d+(?:\.\d+)?(?![\w\-/]|,\d{3})/g;

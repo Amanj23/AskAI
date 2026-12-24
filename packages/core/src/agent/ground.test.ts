@@ -21,5 +21,8 @@ describe('ungroundedNumbers', () => {
 
   it('ignores ids, ISO dates, written dates and clock times', () => {
     expect(ungroundedNumbers('INV-1035 and led_0016 are due 2026-12-21 (Dec 21, or 21st December) at 10:00.', [''])).toEqual([]);
+    expect(ungroundedNumbers('33 leads between Dec 5 and Dec 17, 2026; 4 in 21 December 2026; none in January 2027.', ['count 33, 4'])).toEqual([]);
+    expect(ungroundedNumbers('In 2026 we found 33 leads.', ['count 33'])).toEqual([2026]); // a year on its own is still a number
+    expect(ungroundedNumbers('Due Dec 17, 1250 invoices.', ['count 3'])).toEqual([1250]); // only 19xx/20xx is read as a year
   });
 });
