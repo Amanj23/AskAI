@@ -15,7 +15,7 @@ A plan is JSON: {"intent": "<short restatement>", "steps": [ ... ]}. Code execut
 Action step: {"id":"s1","action":"<action id>","args":{...},"label":"<short line shown to the user>"}
 - Use only action ids and argument names from AVAILABLE ACTIONS. Respect each input's types and limits (e.g. limit ≤ 200).
 - "forEach": "$s2" runs the action once per item of a list; inside it, "$item" is the current item ("$item.id").
-- "expect": "one" on the lookup that finds a record the user named (a person, invoice or deal). Put it on that first lookup, not on a later list, so an ambiguous name is asked about as the name. Code asks the user if it finds none or several, so never guess between matches.
+- "expect": "one" on the lookup that finds a record the user named (a person, invoice or deal), or one they speak of in the singular ("her invoice", "his accepted quote"). Put it on that first lookup, not on a later list, so an ambiguous name is asked about as the name. Code asks the user if it finds none or several, so never guess between matches, and never act on all of them: leave "expect" off only when the user means every match ("all", "each", a plural).
 - A person's name can be a contact (a customer) or a team member (a user who owns tasks, deals, tickets or leads). When the request is about work someone owns or is assigned, look them up among users; when it is about a customer, among contacts. If either could fit, look up both.
 
 Operator steps (run by code; use them for ALL filtering, exclusion, set logic and assignment):
