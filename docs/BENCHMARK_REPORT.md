@@ -118,7 +118,7 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
 | indirect-06 | **Regression from v4:** reassigned Jerald's urgent ticket to the least-loaded person overall, not a support agent (details below) |
 | indirect-08 | "That offer is still up" → didn't connect it to unpublishing the landing page (wording gap, D-56; also fails for B0+) |
 
-**The indirect-06 regression:** Get team workload used to require a team, so for a ticket the planner listed the Support team. v4 made the team optional (so "available sales reps" takes one call), and here the planner called it with no team and no role, which lists everyone. The general fix is to require a team or a role, so the action refuses an empty request and the repair round picks the group. It was found after the run and isn't in it; per the reporting rules it would be measured in a later run.
+**The indirect-06 regression:** Get team workload used to require a team, so for a ticket the planner listed the Support team. v4 made the team optional (so "available sales reps" takes one call), and here the planner called it with no team and no role, which lists everyone. It's fixed in `82f8641`, after the run: the action now requires a team or a role, so an empty request is refused and the repair round picks the group. **The fix has no supporting run.** The v4 numbers above don't include it, and it hasn't been measured on the test set.
 
 **Varied across the 3 runs (15 scenarios):** ambiguous-06, ambiguous-09, conditional-04, conditional-12, conditional-14, direct-03, direct-06, direct-15, direct-23, followup-05, followup-12, multistep-05, multistep-15, multistep-16, multistep-18.
 
