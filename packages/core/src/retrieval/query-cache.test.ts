@@ -55,6 +55,6 @@ describe('query embedding cache', () => {
     const plain = await make(0, batchSensitive());
     const queries = ['void the invoice and cancel the meeting', 'find a contact', 'void the invoice and cancel the meeting'];
     for (const q of queries) expect(await cached.retrieve(q, { k: 3 })).toEqual(await plain.retrieve(q, { k: 3 }));
-    expect(inner.calls).toHaveLength(4); // the action index, the first query and its clauses, the second query
+    expect(inner.calls).toHaveLength(5); // the action index, the first query, each of its 2 clauses alone (D-59), the second query
   });
 });

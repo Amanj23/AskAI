@@ -32,7 +32,14 @@ export interface RetrieverConfig {
   overlapIgnore: string[];
   /** Cap on total overlap additions, as a fraction of k. */
   overlapCapFraction: number;
+  /** The same cap for lists of at least clauseMinK (the planner's), where many parts each need their look-alikes (D-59). */
+  plannerOverlapCapFraction: number;
   needsCap: number;
+  /**
+   * In lists of at least clauseMinK (the planner's), every selected write action gets all of its declared lookups,
+   * outside needsCap (D-59): a write without its lookup cannot be planned. Reads' lookups stay capped.
+   */
+  writeNeedsUncapped: boolean;
   /** Second-level needs (needs of needs), D-45. */
   needsCap2: number;
   /** Embedding cache directory; null disables disk caching. Default: <repo>/.cache/embeddings. */

@@ -22,7 +22,9 @@ export const DEFAULT_CONFIG: RetrieverConfig = {
   overlapPerAction: 2,
   overlapIgnore: ['search', 'get', 'create'],
   overlapCapFraction: 0.5,
+  plannerOverlapCapFraction: 0.75,
   needsCap: 6,
+  writeNeedsUncapped: true,
   /** Second-level needs (needs of needs). */
   needsCap2: 3,
   cacheDir: null, // resolved below
@@ -116,7 +118,10 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
       const embed = async (texts: string[]): Promise<Float32Array[]> => {
         if (!embedder || !embedQueries || !index || texts.length === 0) return [];
         const t = performance.now();
-        const vectors = await embedQueries(texts.map((x) => (embedder.queryPrefix ?? '') + x));
+        // One text per call: a quantised model's vector shifts with the batch it shares, enough to swap close
+        // neighbours, so a clause must rank exactly as it would on its own (D-59).
+        const vectors: Float32Array[] = [];
+        for (const x of texts) vectors.push(...await embedQueries([(embedder.queryPrefix ?? '') + x]));
         timings.embed += performance.now() - t;
         return vectors;
       };
@@ -165,7 +170,7 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
 
       // Overlap expansion: look-alikes from the same overlap group, best fused score first.
       const ignore = new Set(cfg.overlapIgnore);
-      const overlapCap = Math.floor(k * cfg.overlapCapFraction);
+      const overlapCap = Math.floor(k * (k >= cfg.clauseMinK ? cfg.plannerOverlapCapFraction : cfg.overlapCapFraction));
       let overlapAdded = 0;
       const selected = out.slice();
       for (const sel of selected) {
@@ -188,13 +193,19 @@ export async function createRetriever(opts: CreateRetrieverOptions): Promise<Ret
 
       // Needs expansion: lookups the selected actions usually depend on, and theirs in turn (D-45: two levels,
       // e.g. assign owner → team workload → find the team). Each level has its own cap.
+      // In the planner's lists a selected write's own lookups are never cut by the cap (D-59).
+      const uncapped = (id: ActionId, level: number): boolean =>
+        cfg.writeNeedsUncapped && level === 0 && k >= cfg.clauseMinK && defs.get(id)!.risk !== 'read';
       let frontier = out.slice();
-      for (const cap of [cfg.needsCap, cfg.needsCap2]) {
+      for (const [level, cap] of [cfg.needsCap, cfg.needsCap2].entries()) {
         const next: typeof out = [];
+        let counted = 0;
         for (const sel of frontier) {
+          const free = uncapped(sel.id, level);
           for (const n of defs.get(sel.id)!.needs ?? []) {
-            if (next.length >= cap) break;
+            if (!free && counted >= cap) break;
             if (chosen.has(n) || !defs.has(n)) continue;
+            if (!free) counted++;
             chosen.add(n);
             const hit = make(n, 'needs');
             out.push(hit);

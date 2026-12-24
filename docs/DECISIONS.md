@@ -521,3 +521,28 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
 - **Range ends (second dev run, 27/30):** complex-01 and followup-01 ended "last week" with `@thisWeek.start`. Range-end arguments include their value (all 27 in the catalog use `lte`), so that took in Monday 00:00 as well. One prompt line: a range-end argument ends a period at its own `.end`. multistep-02 added a deactivation the user never asked for; it's left as a genuine miss, with no rule for one scenario.
 - **Replan after an untaken branch (third dev run, 28/30):** dev-conditional-03 planned "create the tag only if missing", then a `replan` after that create step. The tag existed, so the create was skipped as an untaken branch, and the executor skipped the replan with it: the contacts were never tagged. A replan's `after` only orders it, so the executor now treats an untaken branch as settled for a replan. Action steps still skip when they depend on an untaken branch, because they would need its data. There's a test that fails on the old code.
 - **Grounding false alarm (dev-direct-07, failed 4 of 14 dev runs):** the read summary "33 leads between Dec 5 and Dec 17, 2026" was correct, but the grounding check counted the year 2026 as a number, since results spell dates `2026-12-17…`. The answer fell back to the plain report, which has no total. Dates in words now take their year with them ("Dec 17, 2026", "21 December 2026", "January 2027"). Only 19xx/20xx counts as a year, so other 4-digit numbers are still checked. Replaying the recorded summary: rejected for [2026] before, accepted after.
+
+### D-59 Long requests: every write gets its lookups, and each part is embedded alone
+- **Evidence:** a 12-module request outside the suite (Robert Taylor: convert a lead, quote, book a demo, tag, note, assign a task) got a wrong clarify ("I can't look up the price or the calendar"). Retrieval left out 4 of the 10 actions it needed: Search products, List calendars, Apply tag, Get team workload.
+- **Causes, measured offline** (`packages/eval` recall over all 131 dev and test turns, at the agent's own k):
+  - the lookup expansion had one shared cap of 6, used up by the first few selected actions;
+  - the near-duplicate cap (half of k) ran out before the later parts' look-alikes;
+  - parts were embedded in one batch, and the quantised model's vectors shift with their batch (cosine about 0.995). That was enough to swap "Apply tag" and "Rename tag" for "tag him Hot Lead".
+- **Change, planner-size lists only** (k ≥ clauseMinK); triage's list of 8 is unchanged:
+  - every selected **write** gets all of its declared lookups, outside the cap; reads stay capped;
+  - the near-duplicate cap is 0.75 of k (`plannerOverlapCapFraction`); triage keeps 0.5;
+  - each query text is embedded in a call of its own;
+  - "Apply tag to record" gets synonyms for "tag him/them".
+- **Result:**
+
+| | Before | After |
+|---|---|---|
+| Recall, all turns | 91.3% | 93.6% |
+| Recall, multi-part turns | 90.0% | 94.3% |
+| Multi-part turns fully covered | 81.0% | 85.7% |
+| Robert Taylor | 7/10 | 10/10 |
+| Mean candidates on multi-part turns | 41.5 | 52.4 |
+| Retrieval p95 | 53 ms | 42 ms |
+
+- **Rejected:** a third guaranteed slot per part. It lowered recall (87.1% on multi-part turns), because it pushed out good whole-query matches.
+- **Tests changed:** two existing tests counted embedding calls (one batch of clauses). Their intent is kept (split at the planner's size only; the cache gives identical results); only the expected call counts change, to one call per clause.

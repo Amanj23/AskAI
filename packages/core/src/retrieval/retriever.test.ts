@@ -27,13 +27,13 @@ function fakeEmbedder(): Embedder & { calls: number } {
   return e;
 }
 
-interface Spec { id: ActionId; name: string; desc: string; entity: string; syn?: string[]; group?: string; useWhen?: string; needs?: ActionId[]; input?: Record<string, z.ZodType> }
+interface Spec { id: ActionId; name: string; desc: string; entity: string; risk?: ActionDef['risk']; syn?: string[]; group?: string; useWhen?: string; needs?: ActionId[]; input?: Record<string, z.ZodType> }
 
 function mk(s: Spec): ActionDef {
   const moduleId = s.id.split('.')[0] as ActionDef['moduleId'];
   return {
     id: s.id, moduleId, key: s.name.toLowerCase().replace(/\W+/g, '_'), name: s.name, description: s.desc,
-    kind: 'custom', risk: 'read', entity: s.entity, input: z.object(s.input ?? {}), output: z.unknown(),
+    kind: 'custom', risk: s.risk ?? 'read', entity: s.entity, input: z.object(s.input ?? {}), output: z.unknown(),
     synonyms: s.syn ?? [], idempotent: true, handler: () => ({}),
     ...(s.group ? { overlapGroup: s.group } : {}), ...(s.useWhen ? { useWhen: s.useWhen } : {}), ...(s.needs ? { needs: s.needs } : {}),
   };
@@ -243,10 +243,12 @@ describe('clause-level retrieval', () => {
   it('splits by default at the planner’s k (15) and not at triage’s (8)', async () => {
     const embedder = fakeEmbedder();
     const retriever = await createRetriever({ registry: reg, embedder, config: { cacheDir: null } });
-    for (const [k, calls] of [[8, 1], [15, 2]] as const) {
+    for (const k of [8, 15] as const) {
       const before = embedder.calls;
-      await retriever.retrieve(`${query}, please ${k}`, { k });
-      expect(embedder.calls - before).toBe(calls); // the clauses are embedded in a second batch
+      const q = `${query}, please ${k}`;
+      await retriever.retrieve(q, { k });
+      // the whole query, then (planner size only) one call per clause: each clause is embedded alone (D-59)
+      expect(embedder.calls - before).toBe(k === 8 ? 1 : 1 + splitClauses(q).length);
     }
   });
 
@@ -257,5 +259,44 @@ describe('clause-level retrieval', () => {
     const best = await Promise.all(splitClauses(query).map(async (p) => ids(await whole.retrieve(p, { k: 1 }))[0]!));
     const got = ids(await split.retrieve(query, { k: best.length }));
     for (const id of best) expect(got).toContain(id);
+  });
+});
+
+describe('planner-size lists (D-59)', () => {
+  // names share no words (or near-words) with the queries, so these never come in as ranked hits
+  const lookups: Spec[] = [0, 1, 2].map((i) => ({ id: `M0${i + 2}.A01` as ActionId, name: `Zebra quux ${i}`, desc: `Plugh xyzzy ${i}.`, entity: `zebras${i}` }));
+  const deps = lookups.map((l) => l.id);
+  const write: Spec = { id: 'M01.A01', name: 'Book meeting', desc: 'Book a meeting for a contact.', entity: 'meetings', risk: 'write', needs: deps };
+  const read: Spec = { id: 'M01.A02', name: 'Show meetings', desc: 'List booked meetings.', entity: 'meetings', needs: deps };
+  const needsOf = (hits: { id: string; reason: string }[]) => hits.filter((h) => h.reason === 'needs').map((h) => h.id);
+  const config = { needsCap: 1, cacheDir: null };
+
+  it('give a selected write all of its declared lookups, past needsCap, only in the planner\'s lists', async () => {
+    const r = await createRetriever({ registry: registryOf([write, ...lookups]), embedder: null, config });
+    expect(needsOf(await r.retrieve('book meeting', { k: 15 }))).toEqual(deps);
+    expect(needsOf(await r.retrieve('book meeting', { k: 1 }))).toHaveLength(1); // triage-size list: capped as before
+  });
+
+  it('keep the cap on a read\'s lookups', async () => {
+    const r = await createRetriever({ registry: registryOf([read, ...lookups]), embedder: null, config });
+    expect(needsOf(await r.retrieve('show meetings', { k: 15 }))).toHaveLength(1);
+  });
+
+  it('embed each part of a multi-part request on its own, so it ranks exactly as it would alone', async () => {
+    const sizes: number[] = [];
+    const base = fakeEmbedder();
+    const embedder: Embedder = { async embed(texts) { sizes.push(texts.length); return base.embed(texts); } };
+    const r = await createRetriever({ registry: reg, embedder, config: { cacheDir: null } });
+    sizes.length = 0; // the catalog index is built in batches; only query embedding is checked
+    await r.retrieve('cancel the appointment, void the invoice and send the reminder', { k: 15 });
+    expect(sizes.length).toBeGreaterThan(1);
+    expect(sizes.every((n) => n === 1)).toBe(true);
+  });
+
+  it('allow more look-alikes in the planner\'s lists than in triage\'s', async () => {
+    const mates: Spec[] = [{ ...write, group: 'g', needs: [] }, ...lookups.map((l) => ({ ...l, group: 'g' }))];
+    const r = await createRetriever({ registry: registryOf(mates), embedder: null, config: { overlapCapFraction: 0, plannerOverlapCapFraction: 1, cacheDir: null } });
+    expect((await r.retrieve('book meeting', { k: 8 })).some((x) => x.reason === 'overlap')).toBe(false);
+    expect((await r.retrieve('book meeting', { k: 15 })).filter((x) => x.reason === 'overlap')).toHaveLength(2); // 2 per action
   });
 });

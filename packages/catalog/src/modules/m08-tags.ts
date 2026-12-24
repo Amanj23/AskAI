@@ -97,7 +97,7 @@ export default defineModule({
     customAction({
       id: 'M08.A06', name: 'Apply tag to record', kind: 'link', risk: 'write', entity: 'tagAssignments',
       description: 'Put an existing tag on one record (contact, company, lead, opportunity and so on). Refuses if the record already has the tag.',
-      synonyms: ['tag this contact', 'label record', 'add tag to', 'mark with tag'],
+      synonyms: ['tag this contact', 'label record', 'add tag to', 'mark with tag', 'tag him or her as', 'tag them', 'put the tag on'],
       overlapGroup: 'tag',
       useWhen: 'Adding a tag to a record. To undo use Remove tag from record.',
       needs: ['M08.A02', 'M01.A03'],
