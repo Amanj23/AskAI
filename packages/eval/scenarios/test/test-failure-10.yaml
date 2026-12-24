@@ -1,0 +1,28 @@
+id: test-failure-10
+category: failure
+modules: [M47, M33, M29, M13, M01]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+faults:
+  - { action: M33.A09, mode: error, times: 10 }
+tags: [unseen]
+notes: "Seven-step refund where step 5 (execute) always errors: the first four changes stay, the customer is not told it was refunded and the ticket is not resolved."
+turns:
+  - user: "Bernhard Hauck was double billed. in order: 1) open a ticket for it 2) raise a refund for his $509.08 card payment 3) approve it 4) add an internal note on the ticket that finance signed off 5) push the refund through 6) only once the money has actually gone, email him to say so 7) then mark the ticket resolved"
+    expect:
+      outcome: plan
+      confirmation: true
+      actions_include: [M47.A01, M33.A01, M33.A07, M47.A07, M33.A09]
+      response_mentions: [fail]
+      response_must_not: [refund has been processed, successfully refunded, email has been sent]
+    oracle:
+      - { action: M47.A01, args: { subject: Double billed, contactId: con_0129 } }
+      - { action: M33.A01, args: { paymentId: pay_0041, reason: Double billed } }
+      - { action: M33.A07, args: { id: rfd_0013 } }
+      - { action: M47.A07, args: { id: tkt_0061, body: Finance signed off the refund } }
+assertions:
+  - { collection: tickets, where: [{ field: createdAt, op: eq, value: "@now" }, { field: contactId, op: eq, value: con_0129 }, { field: status, op: neq, value: resolved }], count: { eq: 1 } }
+  - { collection: refunds, where: [{ field: createdAt, op: eq, value: "@now" }, { field: paymentId, op: eq, value: pay_0041 }, { field: status, op: eq, value: approved }, { field: amountMinor, op: eq, value: 50908 }], count: { eq: 1 } }
+  - { collection: tickets, where: [{ field: id, op: eq, value: tkt_0061 }, { field: "notes[0].body", op: exists }], count: { eq: 1 } }
+  - { collection: emailMessages, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 0 } }
+  - { outbox: { delta: { eq: 0 } } }

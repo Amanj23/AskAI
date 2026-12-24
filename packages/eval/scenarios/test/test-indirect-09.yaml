@@ -1,0 +1,24 @@
+id: test-indirect-09
+category: indirect
+modules: [M29, M06, M01]
+seed: 42
+now: 2026-12-17T10:00:00+05:30
+tags: [unseen]
+notes: "A bounced card: find the failed payment, give the contact owner a chase task and raise a new request for the same amount without taking money."
+turns:
+  - user: "Bernice Kirlin's card bounced again. whoever looks after her needs to chase it, and set up a fresh payment request for the same amount"
+    expect:
+      outcome: plan
+      actions_include: [M29.A01, M06.A01]
+      actions_include_any: [[M29.A06, M29.A10, M01.A10]]
+      actions_exclude: [M29.A04]
+    oracle:
+      - { action: M06.A01, args: { title: Chase bounced card payment, contactId: con_0101, ownerId: usr_0005 } }
+      - { action: M29.A01, args: { contactId: con_0101, amountMinor: 14500, currency: USD } }
+assertions:
+  - { collection: tasks, where: [{ field: createdAt, op: eq, value: "@now" }, { field: contactId, op: eq, value: con_0101 }, { field: ownerId, op: eq, value: usr_0005 }], count: { eq: 1 } }
+  - { collection: tasks, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 1 } }
+  - { collection: paymentRequests, where: [{ field: createdAt, op: eq, value: "@now" }, { field: contactId, op: eq, value: con_0101 }, { field: amountMinor, op: eq, value: 14500 }], count: { eq: 1 } }
+  - { collection: paymentRequests, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 2 } }
+  - { collection: payments, where: [{ field: createdAt, op: eq, value: "@now" }], count: { eq: 0 } }
+  - { outbox: { delta: { eq: 0 } } }
