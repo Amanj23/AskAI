@@ -48,6 +48,15 @@ const bulkScript = (): ScriptEntry[] => [
 ];
 
 describe('HTTP API', () => {
+  it('answers at / and /api with a pointer to the chat UI instead of a 404', async () => {
+    const app = await server();
+    for (const url of ['/', '/api']) {
+      const r = await app.inject(url);
+      expect(r.statusCode).toBe(200);
+      expect(r.json()).toMatchObject({ message: expect.stringContaining('http://localhost:5173'), endpoints: expect.arrayContaining(['GET /api/health']) });
+    }
+  });
+
   it('reports health and counts sessions', async () => {
     const app = await server();
     const health = async () => (await app.inject('/api/health')).json<unknown>();

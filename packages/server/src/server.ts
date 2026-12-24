@@ -91,6 +91,11 @@ export async function createServer(opts: ServerOptions = {}): Promise<FastifyIns
   app.decorate('runtime', () => runtime);
   app.decorate('warmUp', () => warmUp(retriever));
 
+  // The API serves no page: the chat UI is Vite's (apps/web). Say so instead of a bare 404.
+  const pointer = async () => ({ message: 'This is the Ask AI API. The chat UI is at http://localhost:5173 (pnpm dev).', endpoints: ['GET /api/health', 'POST /api/sessions', 'POST /api/sessions/:id/turns', 'POST /api/admin/reset'] });
+  app.get('/', pointer);
+  app.get('/api', pointer);
+
   app.get('/api/health', async () => ({ ok: true, llmMode, models: runtime.models, sessions: sessions.size }));
 
   app.post('/api/sessions', async () => {
