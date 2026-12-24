@@ -1,6 +1,6 @@
 /**
  * M49 Teams. Catalog: "Organize users and shared work allocation."
- * Workload (A09): one team, or every user when teamId is left out; optional role filter; least loaded first. openTasks = tasks with status open owned by the member; available = status active and openTasks < CATALOG_CONFIG.teamCapacityOpenTasks.
+ * Workload (A09): one team, or every user when teamId is left out; optional role filter; available first, then least loaded. openTasks = tasks with status open owned by the member; available = status active and openTasks < CATALOG_CONFIG.teamCapacityOpenTasks.
  */
 import { z } from 'zod';
 import { ActionError } from '@askai/core';
@@ -152,7 +152,7 @@ export default defineModule({
 
     customAction({
       id: 'M49.A09', name: 'Get team workload',
-      description: `Who is available and how loaded each person is: use it to choose people before assigning or spreading work. Give teamId for one team, or leave it out for every user; role narrows either (e.g. sales_rep, support_agent). Items {userId, name, role, status, openTasks, capacity, available}, least loaded first. openTasks counts open tasks owned by the person; available = user is active and openTasks < capacity (${CATALOG_CONFIG.teamCapacityOpenTasks}). Keep only available ones before assigning.`,
+      description: `Who is available and how loaded each person is: use it to choose people before assigning or spreading work. Give teamId for one team, or leave it out for every user; role narrows either (e.g. sales_rep, support_agent). Items {userId, name, role, status, openTasks, capacity, available}, available people first, each group least loaded first, so the first item is the least-loaded available person. openTasks counts open tasks owned by the person; available = user is active and openTasks < capacity (${CATALOG_CONFIG.teamCapacityOpenTasks}). Keep only available ones before assigning.`,
       synonyms: ['who has capacity', 'team load', 'who is free to take work', 'how busy is the team', 'available members', 'least loaded', 'lowest workload'],
       needs: ['M49.A03'],
       entity: 'teams', risk: 'read',
@@ -177,8 +177,9 @@ export default defineModule({
           const openTasks = ctx.store.c('tasks').count((t) => t.ownerId === u.id && t.status === 'open');
           return { userId: u.id, name: u.name, role: u.role, status: u.status, openTasks, capacity, available: u.status === 'active' && openTasks < capacity };
         });
-        // Least loaded first; ties keep the team's (or the user list's) order.
-        items.sort((a, b) => a.openTasks - b.openTasks);
+        // Available people first, then least loaded, so the first item is the one to give work to (D-59); ties keep
+        // the team's (or the user list's) order.
+        items.sort((a, b) => Number(b.available) - Number(a.available) || a.openTasks - b.openTasks);
         return { items, total: items.length };
       },
     }),
