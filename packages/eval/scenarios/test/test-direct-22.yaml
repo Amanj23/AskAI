@@ -4,13 +4,24 @@ modules:
   - M43
 seed: 42
 now: 2026-12-17T10:00:00+05:30
-notes: New discussion channel in one community.
+notes: "New discussion channel in one community. No action finds a community by name, so the agent may ask for its id or say it cannot; the user then gives it."
 turns:
   - user: add a "wins" channel to Acme Insiders where members can brag a bit
+    expect:
+      outcome: clarify
+      outcome_alt:
+        - unsupported
+      actions_exclude:
+        - M43.A01
+        - M43.A04
+    oracle: []
+  - user: the community id is com_0001
     expect:
       outcome: plan
       actions_include:
         - M43.A04
+      actions_exclude:
+        - M43.A01
       params:
         M43.A04:
           communityId: com_0001
