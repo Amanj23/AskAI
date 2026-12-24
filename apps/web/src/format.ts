@@ -1,5 +1,5 @@
 /** Display helpers: pure, shared by the components and unit-tested. */
-import type { ConfirmReason, StepResult, TraceSpan } from '@askai/core';
+import type { ConfirmReason, StepResult, TraceSpan, TriageRoute } from '@askai/core';
 
 export function formatMs(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(ms < 10000 ? 2 : 1)} s`;
@@ -75,3 +75,20 @@ export const REASON_TEXT: Record<ConfirmReason, string> = {
   bulk: 'Changes many records at once',
   compensating: 'Changes what an earlier step already did',
 };
+
+/**
+ * What the agent is doing before its first card arrives. Triage's route reaches the UI about a second in,
+ * well before a planner-written plan, so the wait says what kind of work is under way instead of only spinning.
+ */
+export function waitingText(route: TriageRoute | undefined): string {
+  switch (route) {
+    case undefined: return 'Reading your request…';
+    case 'direct': return 'Finding the record and preparing the change…';
+    case 'complex': return 'Several steps involved: planning them now…';
+    case 'followup': return 'Updating your previous request…';
+    case 'clarify_reply': return 'Using your answer…';
+    case 'confirm_reply': return 'Running the confirmed steps…';
+    case 'unsupported': return 'Checking what the platform can do…';
+    case 'smalltalk': return 'Writing a reply…';
+  }
+}

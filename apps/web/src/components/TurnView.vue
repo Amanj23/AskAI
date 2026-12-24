@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { canRetry, useChatStore, type Turn } from '../stores/chat.ts';
+import { waitingText } from '../format.ts';
 import ClarifyCard from './ClarifyCard.vue';
 import MessageBubble from './MessageBubble.vue';
 import MetricsFooter from './MetricsFooter.vue';
@@ -29,8 +30,8 @@ const waiting = computed(
 <template>
   <article class="turn" :aria-busy="turn.running">
     <MessageBubble from="user" :text="turn.text" />
-    <p v-if="waiting" class="waiting">
-      <span class="spinner" aria-hidden="true"></span> Working out the steps
+    <p v-if="waiting" class="waiting" role="status">
+      <span class="spinner" aria-hidden="true"></span> {{ waitingText(turn.route) }}
     </p>
     <PlanCard
       v-if="turn.plan"
