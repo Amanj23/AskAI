@@ -8,7 +8,7 @@ import {
   defineModule, getAction, searchAction, createAction, patchAction, transitionAction,
   eq, inList, gte, lte, contains,
 } from '../factories/index.ts';
-import { assertActiveUser, iso } from './_shared-a.ts';
+import { assertActiveUser, findStage, iso } from './_shared-a.ts';
 
 type Opp = EntityTypes['opportunities'];
 const oppStatus = z.enum(['open', 'won', 'lost']);
@@ -18,13 +18,18 @@ function assertOpen(o: Opp): void {
 }
 
 /** Pipeline must be live and the stage must belong to it. */
-function assertStage(store: Store, pipelineId: string, stageId: string): void {
+/** The id of a stage of the pipeline, given by id or by name; throws if the pipeline has no such stage. */
+function stageOf(store: Store, pipelineId: string, stageRef: string): string {
   const pipeline = store.c('pipelines').require(pipelineId);
   if (pipeline.archived) throw new ActionError('GUARD_FAILED', `Pipeline ${pipeline.id} is archived`);
-  if (!pipeline.stages.some((s) => s.id === stageId)) {
-    throw new ActionError('VALIDATION', `Stage ${stageId} does not belong to pipeline ${pipeline.name} (${pipeline.id})`, { pipelineId, stageId });
+  const stage = findStage(pipeline.stages, stageRef);
+  if (!stage) {
+    throw new ActionError('VALIDATION', `Stage ${stageRef} does not belong to pipeline ${pipeline.name} (${pipeline.id}); its stages are ${pipeline.stages.map((x) => x.name).join(', ')}`, { pipelineId, stageId: stageRef });
   }
+  return stage.id;
 }
+
+const STAGE_REF = 'a stage of that pipeline: its id, or its name (e.g. "Proposal")';
 
 export default defineModule({
   id: 'M04',
@@ -47,7 +52,7 @@ export default defineModule({
         contactId: z.string(),
         companyId: z.string().optional(),
         pipelineId: z.string(),
-        stageId: z.string().describe('a stage of that pipeline'),
+        stageId: z.string().describe(STAGE_REF),
         valueMinor: z.number().int().min(0).describe('deal value in minor units (cents/paise)'),
         currency: z.string().length(3).default('USD'),
         ownerId: z.string().optional(),
@@ -56,12 +61,12 @@ export default defineModule({
       refs: { contactId: 'contacts', companyId: 'companies', pipelineId: 'pipelines', ownerId: 'users' },
       validate: (input, ctx) => {
         if (ctx.store.c('contacts').require(input.contactId).archived) throw new ActionError('GUARD_FAILED', `Contact ${input.contactId} is archived`);
-        assertStage(ctx.store, input.pipelineId, input.stageId);
+        stageOf(ctx.store, input.pipelineId, input.stageId);
         if (input.ownerId) assertActiveUser(ctx.store, input.ownerId);
       },
-      build: (input) => ({
+      build: (input, ctx) => ({
         name: input.name, contactId: input.contactId, companyId: input.companyId ?? null, leadId: null,
-        pipelineId: input.pipelineId, stageId: input.stageId, status: 'open' as const,
+        pipelineId: input.pipelineId, stageId: stageOf(ctx.store, input.pipelineId, input.stageId), status: 'open' as const,
         valueMinor: input.valueMinor, currency: input.currency.toUpperCase(), ownerId: input.ownerId ?? null,
         expectedCloseDate: input.expectedCloseDate ?? null, lostReason: null, closedAt: null,
       }),
@@ -121,15 +126,18 @@ export default defineModule({
       synonyms: ['advance deal', 'change deal stage', 'push to negotiation', 'move card to'],
       needs: ['M05.A02'],
       entity: 'opportunities',
-      input: z.object({ id: z.string(), stageId: z.string(), pipelineId: z.string().optional().describe('only when moving to a different pipeline') }),
+      input: z.object({ id: z.string(), stageId: z.string().describe(STAGE_REF), pipelineId: z.string().optional().describe('only when moving to a different pipeline') }),
       refs: { pipelineId: 'pipelines' },
       guard: (o, i, ctx) => {
         assertOpen(o);
         const pipelineId = i.pipelineId ?? o.pipelineId;
-        assertStage(ctx.store, pipelineId, i.stageId);
-        if (pipelineId === o.pipelineId && i.stageId === o.stageId) throw new ActionError('CONFLICT', `Opportunity ${o.id} is already in stage ${i.stageId}`);
+        const stageId = stageOf(ctx.store, pipelineId, i.stageId);
+        if (pipelineId === o.pipelineId && stageId === o.stageId) throw new ActionError('CONFLICT', `Opportunity ${o.id} is already in stage ${i.stageId}`);
       },
-      apply: (o, i) => ({ stageId: i.stageId, pipelineId: i.pipelineId ?? o.pipelineId }),
+      apply: (o, i, ctx) => {
+        const pipelineId = i.pipelineId ?? o.pipelineId;
+        return { stageId: stageOf(ctx.store, pipelineId, i.stageId), pipelineId };
+      },
     }),
 
     patchAction({

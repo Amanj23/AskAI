@@ -9,7 +9,7 @@ import {
   tieredSearch, entityWords,
   defineModule, getAction, createAction, patchAction, transitionAction, customAction,
 } from '../factories/index.ts';
-import { assertActiveUser, iso } from './_shared-a.ts';
+import { assertActiveUser, findStage, iso } from './_shared-a.ts';
 
 type Lead = EntityTypes['leads'];
 const source = z.enum(['facebook_ads', 'google_ads', 'website_form', 'referral', 'organic', 'event', 'cold_outreach', 'partner']);
@@ -240,7 +240,7 @@ export default defineModule({
       input: z.object({
         leadId: z.string(),
         pipelineId: z.string().optional(),
-        stageId: z.string().optional().describe('must belong to the pipeline'),
+        stageId: z.string().optional().describe('a stage of the pipeline: its id, or its name (e.g. "Proposal")'),
         name: z.string().min(1).max(200).optional(),
         valueMinor: z.number().int().min(0).default(0).describe('deal value in minor units (cents/paise)'),
         currency: z.string().length(3).default('USD'),
@@ -265,7 +265,7 @@ export default defineModule({
         if (!pipeline) throw new ActionError('NOT_FOUND', 'No active pipeline exists');
         if (pipeline.archived) throw new ActionError('GUARD_FAILED', `Pipeline ${pipeline.id} is archived`);
         const stages = [...pipeline.stages].sort((a, b) => a.order - b.order);
-        const stage = input.stageId ? stages.find((s) => s.id === input.stageId) : stages[0];
+        const stage = input.stageId ? findStage(stages, input.stageId) : stages[0];
         if (!stage) throw new ActionError('VALIDATION', input.stageId ? `Stage ${input.stageId} is not in pipeline ${pipeline.id}` : `Pipeline ${pipeline.id} has no stages`);
         const contactName = `${contact.firstName} ${contact.lastName}`.trim();
         const opportunity = store.c('opportunities').insert({

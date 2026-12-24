@@ -85,4 +85,14 @@ describe('M04 Opportunities', () => {
     expect(await run('M04.A09', { id: o.id, reason: 'Chose competitor' })).toMatchObject({ status: 'lost', lostReason: 'Chose competitor', closedAt: now });
     expect(await run('M04.A10', { id: o.id })).toMatchObject({ status: 'open', lostReason: null, closedAt: null });
   });
+
+  it('takes a stage by name as well as by id, within the pipeline (D-59)', async () => {
+    const ct = store.c('contacts').find((c) => !c.archived)[0]!;
+    const o = await run('M04.A01', { name: 'By name', contactId: ct.id, pipelineId: 'pip_0001', stageId: 'proposal', valueMinor: 100 });
+    expect(o.stageId).toBe('stg_sales_4');
+    const moved = await run('M04.A05', { id: o.id, stageId: 'Negotiation' });
+    expect(moved.stageId).toBe('stg_sales_5');
+    await expect(run('M04.A05', { id: o.id, stageId: 'negotiation' })).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(run('M04.A05', { id: o.id, stageId: 'Contract' })).rejects.toMatchObject({ code: 'VALIDATION', message: expect.stringContaining('Proposal') });
+  });
 });

@@ -183,4 +183,10 @@ describe('M03 Leads', () => {
     expect(b.opportunity.id).toBe(a.opportunity.id);
     expect(store.c('opportunities').count((o) => o.leadId === lead.id)).toBe(1);
   });
+
+  it('converts into a stage named by name (D-59)', async () => {
+    const lead = store.c('leads').find((l) => l.status === 'contacted')[0]!;
+    const r = await run('M03.A10', { leadId: lead.id, pipelineId: 'pip_0001', stageId: 'Proposal', valueMinor: 215000 });
+    expect(r.opportunity).toMatchObject({ pipelineId: 'pip_0001', stageId: 'stg_sales_4', valueMinor: 215000 });
+  });
 });

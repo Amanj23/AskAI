@@ -123,4 +123,12 @@ export function repointReferences(
 export const sameText = (a: string | null | undefined, b: string | null | undefined): boolean =>
   a != null && b != null && a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/**
+ * A pipeline stage named by id or by name (D-59). People name stages ("Proposal"), and a read shows the model only the
+ * first rows of a pipeline's stage list, so a stage the user named may never reach the prompt as an id.
+ */
+export function findStage<S extends { id: string; name: string }>(stages: readonly S[], ref: string): S | undefined {
+  return stages.find((s) => s.id === ref) ?? stages.find((s) => sameText(s.name, ref));
+}
+
 export type { Ctx };
