@@ -3,8 +3,15 @@ import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import type { TraceSpan, TurnInput } from '@askai/core';
 import { footer, formatEvent, isUseful, promptAfter, promptText, toInput, type Prompt } from './cli-format.ts';
-import { parseEmbeddings } from './env.ts';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadDotEnv, missingKeyWarning, parseEmbeddings } from './env.ts';
 import { createRuntime } from './runtime.ts';
+
+// Same as the server: the repo root's .env, without overriding the shell.
+loadDotEnv(join(dirname(fileURLToPath(import.meta.url)), '../../../.env'));
+const warning = missingKeyWarning();
+if (warning) console.warn(warning);
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { embeddings: { type: 'string' } } });
 const runtime = await createRuntime({ embeddings: parseEmbeddings(values.embeddings ?? process.env.EMBEDDINGS) });
