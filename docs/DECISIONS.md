@@ -419,3 +419,21 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Rejected:** closest-match search for two-word queries. "Jane Doe" with no such contact would land on a lone "Jane Smith", a write to the wrong person; asking is better.
 - **Trade-offs:** a step rewritten by a replan after its write ran gets a new idempotency key, so a reworded create could run twice; any whole-string local date-time is converted, even in a text field.
 - **Reporting:** the test set has now shaped the agent, so 73.1% stays the headline held-out score of the frozen agent, and the re-run after these fixes is reported separately as "after fixing failures found on the test set".
+
+### D-52 Correctness fixes from the code review (P1/P2) and eval infrastructure
+- **Found by review, not by the eval** (each scenario gets a fresh store, so cross-session bugs never show):
+  - **P1-1** idempotency keys were `turn:step`, so two chat sessions on the server's shared store collided: session B's create returned session A's record as a success. Keys now carry the session id.
+  - **P1-2** change recording sliced a shared audit log, so concurrent sessions could record each other's writes. Writes on a store now go through one queue; reads stay parallel.
+  - **P1-6** counts used the page length (25–200) and ignored `total`, so a bulk write applied to the first page only, with the confirmation card showing that page. Lists that a write, operator or another step consumes are now paged through, up to 5,000 rows; counts show the total, and a capped list is marked incomplete. An explicit `limit` below the maximum still means "the first N".
+- **Agent quality:**
+  - **P1-3** follow-ups see each step's outcome: ids found, items done and failed, error codes (ids only, max 10 listed).
+  - **P1-4** a declined plan stays visible for one turn with the ids its reads found.
+  - **P1-5** references to fields an action doesn't output are rejected (nested too); loose schemas are not flagged. Re-validating the 551 recorded plans found no false rejections.
+  - **P2-2** a general date-boundary rule in the planner prompt ("past" = before the start of today, "before <day>" excludes that day), and the weekday on the NOW line.
+- **Eval infrastructure:**
+  - a `timeout_after_commit` fault mode (write succeeds, then a retryable timeout);
+  - `eval:verify` checks that every oracle id's entity is findable by a read action (it would have caught the three impossible scenarios);
+  - failed runs are labelled entity / action / params / behaviour / state / crash;
+  - scenarios take `tags`, reported by tag.
+- **types.ts additions** (approved for these fixes, all optional): `ResultHandle.total` and `truncated`, `StepOutcome`, `SessionContext.lastOutcomes` and `declined`.
+- **Not done:** bulk actions that take an id array in one call still count as 1 record on the confirmation card.
