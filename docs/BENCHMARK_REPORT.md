@@ -1,6 +1,6 @@
 # Benchmark report
 
-Ask AI (B1) against two baselines on the held-out test set. The targets are in `BENCHMARK_TARGETS.md`, committed before each run. The full machine-generated reports, redacted logs and recordings for every run are in `.askai-runs/` (git-ignored; see "Reproducing" below).
+Ask AI (B1) against two baselines on the held-out test set. The targets are in `BENCHMARK_TARGETS.md`, committed before each run. The final run's reports and recordings are in `bench/results/v4`; see "Reproducing" below.
 
 ## Headline (final run, v4)
 
@@ -149,10 +149,8 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
 
 ## Reproducing
 
-- **Every live call was recorded.** With the recordings, `LLM_MODE=replay pnpm eval test --system b1 --runs 3 --cassettes <dir>` reruns the suite offline, with no API key, and gives the same plans and results. Replayed timings are local time plus each call's recorded model time; the figures in this report come from the live runs.
-- **Where the files are:**
-  - v4: `.askai-runs/2026-12-24-test-report-v4` (merged reports, redacted logs, and `recordings-v5.tgz` with the dev runs that preceded it);
-  - v3: `.askai-runs/2026-12-24-test-v4`.
-
-  Every saved file was scanned for API keys and auth headers; none were found.
+- **The final run's reports and recordings** are in `bench/results/v4`: both systems' full reports, and every model request and reply with one trace per scenario run. They were scanned for keys and auth headers; none were found.
+- **To replay it:** `pnpm eval:replay` reruns both systems on the recordings, with no API key and no cost. It uses tag `benchmark-v4`, which is the measured commit `0e8f3ae` plus replay that works on another machine (D-60). Model replies come from the recordings; validation, policy, execution and every check run live. On a different machine from the one that recorded it: B1 285/315 against the recorded 286 (314 of 315 runs with the same outcome), and B0+ 80/105 (all 105 the same).
+- **Timings in a replay** are local time plus the recorded model time; the latency figures in this report come from the live runs.
+- **Earlier runs (v1–v3)** are summarised in the History table; their raw files aren't committed.
 - **To verify the scenarios themselves** (expected actions prove the expected state; doing nothing fails): `pnpm eval:verify test` → 105/105, all 50 modules covered; `pnpm eval:verify dev` → 31/31.

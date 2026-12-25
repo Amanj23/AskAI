@@ -29,7 +29,8 @@ Other things you can do:
 | `pnpm test` / `pnpm typecheck` / `pnpm lint` | The usual checks |
 | `pnpm smoke` | Call all 500 actions once against the seeded data |
 | `pnpm eval:verify test` | Prove every scenario's expected outcome against real data, with no model calls |
-| `pnpm eval test --system b1 --runs 3` | Run the benchmark (live; needs a key, about $7) |
+| `pnpm eval test --system b1 --runs 3` | Run the benchmark live (needs a key, about $7) |
+| `pnpm eval:replay` | Replay the final benchmark from its recordings (no key, no cost) |
 
 Environment variables are documented in `.env.example`. The defaults are fine for everything above.
 
@@ -122,13 +123,13 @@ All 105 test and 31 dev scenarios pass this.
 
 Targets were written in [docs/BENCHMARK_TARGETS.md](docs/BENCHMARK_TARGETS.md) and committed alone before each run.
 
-**Reproducing.** Every live call is recorded. To rerun the benchmark offline with no key and get the same plans and results:
+**Reproducing.** Every live call in the final run was recorded, and the recordings are in `bench/results/v4`. To replay the whole benchmark with no key and no cost:
 
 ```bash
-LLM_MODE=replay pnpm eval test --system b1 --runs 3 --cassettes <recordings dir>
+pnpm eval:replay
 ```
 
-Where the recordings are is in the report's "Reproducing" section.
+It runs the measured code (tag `benchmark-v4`) against the recordings and prints both systems' results. [bench/results/v4/README.md](bench/results/v4/README.md) explains what it does and what to expect.
 
 ## Results and trade-offs
 
@@ -175,14 +176,18 @@ Retrieval is the part that has to scale, and it doesn't depend on a model.
 
 I built this with Claude: Opus for planning, design review and diagnosis, and Sonnet sub-agents for most of the implementation, one small change at a time.
 
-**What I did myself:**
-- set the requirements and the rules in `CLAUDE.md`, such as no prompt-specific logic, no raw data in prompts, and tests with every change;
-- made the design calls;
-- reviewed the diffs;
-- tried things in the UI;
-- decided what to fix and what to leave.
+**I made the architecture and design decisions.** Claude researched and measured the options, and implemented the ones I chose. For example:
+- plan-then-execute over a tool-calling loop;
+- which prompt size to make the default, after comparing variants on the dev set;
+- limiting the long-request retrieval changes to complex requests;
+- what to leave out when a measurement said it didn't help.
 
-Every change came with tests, and every benchmark run was recorded and checked before the next change. The decisions log (`docs/DECISIONS.md`) records what was tried, what the evidence was and what was rejected, including the ideas that measured worse.
+**I also:**
+- set the rules in `CLAUDE.md` (no prompt-specific logic, no raw data in prompts, tests with every change);
+- reviewed the diffs;
+- tested the system in the UI, which is where several of the last fixes came from.
+
+Every change came with tests, and every benchmark run was recorded and checked before the next change. The decisions log (`docs/DECISIONS.md`) records what was tried, the evidence, what was chosen and what was rejected, including the ideas that measured worse.
 
 ## Repo layout
 
@@ -196,3 +201,4 @@ Every change came with tests, and every benchmark run was recorded and checked b
 | `apps/web` | The chat UI |
 | `config/` | Model pricing |
 | `docs/` | Design, decisions, assumptions, targets, benchmark report |
+| `bench/results/v4` | The final run's reports and recordings |
