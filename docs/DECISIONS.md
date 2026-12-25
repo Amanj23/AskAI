@@ -4,7 +4,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 
 ---
 
-## Day 1 (18 Dec)
+## Design
 
 ### D-01 Plan-then-execute DSL instead of a ReAct loop → [ADR-001](adr/001-plan-then-execute.md)
 - **Why:** the hard cases are set logic over lists. Code does that exactly. It takes 2–3 LLM calls instead of 6–12, and the plan is an early first useful response.
@@ -58,11 +58,11 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 
 ---
 
-## Day 2 (19 Dec)
+## Build
 
 ### D-07 Gate 1 runs asynchronously
-- **Decision (Aman):** start Day 2 without a blocking design review. Aman reviews DESIGN.md and types.ts in parallel, with decision notes kept for every non-trivial choice (this file).
-- **Why:** the 5-day timeline. The locked-in conventions (Zod I/O, risk tags, minor-unit money, ISO dates, simulated externals) are standard and low-risk.
+- **Decision (Aman):** start building without a blocking design review. Aman reviews DESIGN.md and types.ts in parallel, with decision notes kept for every non-trivial choice (this file).
+- **Why:** time. The locked-in conventions (Zod I/O, risk tags, minor-unit money, ISO dates, simulated externals) are standard and low-risk.
 - **Alternatives:** a blocking 30-min walkthrough first; skipping the review.
 - **Cost:** a late change to the conventions could touch many module files. Mitigated by the factories (most changes land in one place).
 
@@ -115,7 +115,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 ### D-15 Re-applying the current value returns CONFLICT; the executor decides whether that's fine
 - **Observed:** several actions (e.g. `M03.A05` assigning the owner a lead already has, or publishing something already published) throw CONFLICT when the change is a no-op. Others (mark read/unread, record lesson completion) are idempotent no-ops.
 - **Decision:** handlers stay strict and honest, saying "nothing changed". The **executor** treats CONFLICT as "already in the desired state" (a success, reported as *unchanged*, and the answer says e.g. "already assigned") **only** for actions whose `kind` is `patch`, `link`, `unlink` or `transition`. For those kinds a CONFLICT can only mean "already so". A CONFLICT from a `create` or `custom` action (duplicate email, duplicate review) stays a failure.
-- *(Revised 21 Dec, while writing the executor tests: the first version also required "target equals current", which the executor can't check generically without module-specific code; that would break CLAUDE.md rule 3. Keying on the action kind gives the same result for every case in the catalog.)*
+- *(Revised while writing the executor tests: the first version also required "target equals current", which the executor can't check generically without module-specific code; that would break CLAUDE.md rule 3. Keying on the action kind gives the same result for every case in the catalog.)*
 - **Why:** retries and post-execution follow-ups must not turn into spurious failures, but real conflicts must still surface.
 - **Alternatives:** make every handler idempotent (a larger change across 5 agents' code, and it hides useful signal); treat all CONFLICTs as success (hides real duplicates).
 - **Cost:** a little executor logic, with a unit test for each case.
@@ -144,7 +144,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - a scheduler for scheduled sends
   - a non-null `Collection.update().after` type
 - **Decision:** defer all of them. Each module models these with existing fields, and the behaviour is tested.
-- **Why:** none blocks the brief's requirements, and store changes move the seed hash that every test and eval depends on. Day 2 time goes to retrieval and evals instead.
+- **Why:** none blocks the brief's requirements, and store changes move the seed hash that every test and eval depends on. The time goes to retrieval and evals instead.
 - **Alternatives:** apply them now (churns the seed and the tests of 5 groups); apply them selectively (still churns the seed).
 - **Cost:**
   - Some definitions are approximations, disclosed in the README "Known limitations". Examples: "physical" means `trackInventory`, and scheduled sends never complete because there is no scheduler.
@@ -243,7 +243,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 
 ---
 
-## Day 3 review (22 Dec): changes adopted from an outside design review
+## Changes adopted from an outside design review
 
 ### D-28 The validator checks field names against declared outputs; plans are capped at 25 steps
 - **Problem:** a ref like `$s1.items[*].contactID`, or a filter on a field the rows don't have, resolved to `undefined`. The filter then matched nothing and the turn "succeeded" with 0 results: a quiet wrong answer.
@@ -263,7 +263,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 ### D-30 Evidence for "code does set logic better than the model": per-category benchmark breakdown
 - **Decision:** the benchmark report breaks task success, cost and latency down by scenario category. B1 vs B0+ on the `conditional`, `multi_step` and `overlap` categories is the direct evidence for the central claim. No separate "LLM-does-the-filtering" mode: B0+ already is that, with the same models, retriever and handlers.
 - **Alternatives:** a sixth ablation where the planner returns ids it picked by reading raw rows. It isolates the claim more cleanly, but it is a new execution mode built only for measurement.
-- **Cost:** report code only (Day 4/5 eval runner).
+- **Cost:** report code only (the eval runner).
 
 ### D-31 A "retry the ones that failed" follow-up scenario in the test set
 - **Decision:** add a test scenario where a bulk write partly fails (a deactivated owner) and the follow-up asks to retry the failed items. Assertions: only the failed items are written on the retry, and there are no duplicates. This exercises executed-plan deltas plus idempotency keys, which no dev scenario covers end to end.
@@ -275,7 +275,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
   - "Running" and "cancelled" follow-up states (execution takes milliseconds; cancel is covered by A-04's scenarios).
   - A plan-level "verify" step (the ledger and evals already verify).
 
-## Day 4 (22 Dec)
+## Before the first live run
 
 ### D-32 Grounding check on model-written answers
 - **Decision:** after the fast model writes the final answer, every number in it must appear in the request or in the RESULTS text the model was given (counts, previews, error messages). Amounts may appear in major units of a minor-unit value (125000 → 1,250). Ids (`INV-1035`, `led_0016`), ISO and written dates and clock times are ignored. If any number is ungrounded, the answer is replaced by a plain report built from the step results (`label: done (n)`, failures with their error message). Single-action answers were already templates.
@@ -308,7 +308,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **An approval could be used twice.** If a confirmed run stopped early (a replan the planner couldn't complete, an invalid revised plan, an exception), the confirmation stayed pending. A second "yes" re-ran the plan with a new turn id, so new idempotency keys, and wrote everything again (the test reproduced 5 → 10 tasks). **Fix:** the pending confirmation is cleared when it is used, before execution starts. A replan that needs its own confirmation sets a new one.
 - Both have regression tests (validator waves; agent "approval is used once").
 
-## After the first live dev run (23 Dec, 18/30)
+## After the first live dev run (18/30)
 
 ### D-35 The fast path covers "look up, then act" (up to 3 steps)
 - **Found:** triage sent 26 of 33 requests to the planner. Direct requests averaged 2.9 model calls and a 3.8 s first response instead of 1 call. Most real direct requests name a record that must be found first ("move Cordell's call", "cancel Loren's tasks"), and the old rule counted any lookup as complex. The recordings also showed triage already writing correct lookup-then-act plans, which the planner then wrote again.
@@ -367,7 +367,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Decision:** a number is grounded if it is in the request or results, a minor-unit amount in major units, or the sum or difference of two numbers from those, using the first 200 distinct ones.
 - **Trade-off:** a made-up number that happens to equal a sum or difference passes. A wrong count still rarely equals one exactly, and the alternative was discarding correct answers.
 
-## After live dev run 2 (23 Dec, 20/30)
+## After live dev run 2 (20/30)
 
 ### D-43 Wrong-entity ids are caught before any write, and the fast path falls back to the planner
 - **Found:** six run-2 failures were fast-path plans from the fast model. Three of them passed an id of the wrong kind: a contact's id to "reschedule appointment" (twice), and an invoice *number* ("INV-1035") as an invoice id. They failed at run time, so the turn failed instead of recovering.
@@ -468,7 +468,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Test suite rebuilt to 105** (Aman reviewed): 8 repetitive direct scenarios retired, 5 replaced (quote to cash, onboarding across 7 modules, churn save, a two-module condition, a 4-turn conversation), 6 failure and 3 indirect added; `unseen` tags on the 14 new ones, `safety` tags on 24. The agent has been fixed against the old 104, so the 14 unseen scenarios are reported on their own.
 
 ### D-54 The compact planner prompt becomes the default
-- **Evidence (dev set, 30 scenarios × 1 run each, 24 Dec):**
+- **Evidence (dev set, 30 scenarios × 1 run each):**
   - all switches off: 25/30, $0.0200 per request;
   - `small-prompt`: 25/30, $0.0143 per request (−29%); input 13,341 → 10,413 tokens per request; direct first response 2.6 → 1.9 s p50 and 8.0 → 4.2 s p95;
   - complex end-to-end p95 9.2 → 10.5 s — one request (conditional-02, failing in both), since a run has only 8 complex requests and p95 is its slowest; p50 6.8 → 6.5 s.
