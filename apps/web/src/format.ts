@@ -92,3 +92,52 @@ export function waitingText(route: TriageRoute | undefined): string {
     case 'smalltalk': return 'Writing a reply…';
   }
 }
+
+export interface TextPart { text: string; bold: boolean }
+export type TextBlock =
+  | { kind: 'p'; parts: TextPart[] }
+  | { kind: 'ul' | 'ol'; items: TextPart[][] };
+
+/**
+ * A reply split into paragraphs and lists ("- " or "1. " lines), with **bold** runs. The model writes plain text with
+ * these few marks; this turns them into structure, so nothing it writes is ever rendered as HTML.
+ */
+export function textBlocks(text: string): TextBlock[] {
+  const blocks: TextBlock[] = [];
+  let para: string[] = [];
+  const flush = (): void => {
+    if (para.length) blocks.push({ kind: 'p', parts: inlineParts(para.join('\n')) });
+    para = [];
+  };
+  for (const line of text.split('\n')) {
+    const bullet = /^\s*[-•]\s+(.+)$/.exec(line) ?? /^\s*\*\s+(.+)$/.exec(line);
+    const numbered = /^\s*\d+[.)]\s+(.+)$/.exec(line);
+    const item = bullet ?? numbered;
+    if (item) {
+      flush();
+      const kind = bullet ? 'ul' : 'ol';
+      const last = blocks[blocks.length - 1];
+      if (last && last.kind === kind) last.items.push(inlineParts(item[1] ?? ''));
+      else blocks.push({ kind, items: [inlineParts(item[1] ?? '')] });
+    } else if (line.trim() === '') flush();
+    else para.push(line);
+  }
+  flush();
+  return blocks;
+}
+
+function inlineParts(s: string): TextPart[] {
+  return s
+    .split(/\*\*(.+?)\*\*/)
+    .map((text, i) => ({ text, bold: i % 2 === 1 }))
+    .filter((p) => p.text !== '');
+}
+
+/** The written text of a single-record result (an email or text drafted, a note added), shown in full under its step. */
+export function recordContent(result: StepResult | undefined): { title?: string; body: string } | undefined {
+  const h = result?.handle;
+  if (h?.kind !== 'record' || typeof h.data !== 'object' || h.data === null) return undefined;
+  const { body, subject } = h.data as Record<string, unknown>;
+  if (typeof body !== 'string' || body.trim() === '') return undefined;
+  return typeof subject === 'string' && subject.trim() ? { title: subject, body } : { body };
+}

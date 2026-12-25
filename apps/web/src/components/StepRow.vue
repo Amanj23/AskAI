@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { resultChip, rowText, stepState } from '../format.ts';
+import { recordContent, resultChip, rowText, stepState } from '../format.ts';
 import type { StepView } from '../stores/chat.ts';
 
 const props = defineProps<{
@@ -31,6 +31,7 @@ const failedItems = computed(
   () => props.view.result?.items?.filter((i) => i.status === 'failed') ?? [],
 );
 const rows = computed(() => props.view.result?.handle?.preview ?? []);
+const content = computed(() => recordContent(props.view.result));
 const total = computed(() => props.view.result?.handle?.count ?? 0);
 </script>
 
@@ -55,7 +56,11 @@ const total = computed(() => props.view.result?.handle?.count ?? 0);
           <code>{{ i.key }}</code> {{ i.error?.message ?? 'failed' }}
         </li>
       </ul>
-      <details v-if="rows.length && !view.result?.items">
+      <details v-if="content" class="content" open>
+        <summary>{{ content.title ?? 'Text' }}</summary>
+        <p class="body">{{ content.body }}</p>
+      </details>
+      <details v-else-if="rows.length && !view.result?.items">
         <summary>Preview</summary>
         <ul>
           <li v-for="(row, i) in rows" :key="i">{{ rowText(row) }}</li>

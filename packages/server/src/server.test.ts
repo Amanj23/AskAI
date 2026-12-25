@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createScriptedClient, type AgentEvent, type LlmClient, type LlmResponse } from '@askai/core';
 import { createCatalogRetriever, createRuntime } from './runtime.ts';
-import { createServer, type ServerOptions } from './server.ts';
+import { createServer, toWire, type ServerOptions } from './server.ts';
 
 type ScriptEntry = Parameters<typeof createScriptedClient>[0][number];
 const usage = { inputTokens: 10, outputTokens: 5, cacheReadTokens: 0, cacheWriteTokens: 0 };
@@ -166,5 +166,17 @@ describe('HTTP API', () => {
     await app.inject({ method: 'POST', url, headers, payload: JSON.stringify({ text: 'BODYSECRET' }) });
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.join('')).not.toMatch(/HEADERSECRET|BODYSECRET/);
+  });
+});
+
+describe('toWire', () => {
+  type Handle = NonNullable<Extract<AgentEvent, { kind: 'step' }>['result']['handle']>;
+  const step = (handle: Handle): AgentEvent => ({ kind: 'step', turnId: 't1', label: 'Draft email', result: { stepId: 's1', status: 'done', attempts: 1, ms: 1, handle } });
+
+  it('drops the rows of a list but keeps a single record, so the UI can show a draft in full', () => {
+    const list = toWire(step({ stepId: 's1', kind: 'list', count: 1, ids: ['c1'], preview: [{ id: 'c1' }], data: [{ id: 'c1' }] }));
+    const record = toWire(step({ stepId: 's1', kind: 'record', count: 1, ids: ['e1'], preview: [], data: { id: 'e1', body: 'Hi' } }));
+    expect(list.kind === 'step' && list.result.handle?.data).toBeUndefined();
+    expect(record.kind === 'step' && record.result.handle?.data).toEqual({ id: 'e1', body: 'Hi' });
   });
 });

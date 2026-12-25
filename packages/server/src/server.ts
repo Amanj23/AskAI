@@ -31,12 +31,13 @@ declare module 'fastify' {
 interface Session { context: SessionContext; busy: boolean }
 
 /**
- * Step results go to the browser without the raw rows of list/record results: count, ids and the 3-row preview
- * describe them, and a 200-row list would otherwise make every frame large. Scalars keep their value.
+ * Step results go to the browser without the raw rows of list results: count, ids and the 3-row preview describe
+ * them, and a 200-row list would otherwise make every frame large. Scalars and single records keep their data, so the
+ * UI can show a drafted email or note in full.
  */
 export function toWire(e: AgentEvent): AgentEvent {
   const h = e.kind === 'step' ? e.result.handle : undefined;
-  if (e.kind !== 'step' || !h || h.kind === 'scalar') return e;
+  if (e.kind !== 'step' || !h || h.kind !== 'list') return e;
   return { ...e, result: { ...e.result, handle: { ...h, data: undefined } } }; // undefined is dropped by JSON.stringify
 }
 
