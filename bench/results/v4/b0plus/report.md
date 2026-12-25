@@ -1,4 +1,4 @@
-# Eval report: b0plus on test
+# Eval report: b0+ on test
 
 - commit: 0e8f3aebacc87fe0e49b1470d9dc3ce6f9493cab
 - targets: 0e8f3aebacc87fe0e49b1470d9dc3ce6f9493cab is an ancestor of HEAD
