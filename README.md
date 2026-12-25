@@ -151,7 +151,7 @@ The baseline, B0+, is the simple approach done properly: native tool use over th
 - direct requests skip the big model;
 - the planner sees short action cards and never raw data.
 
-It pays for that with more machinery, and with a few failure modes the baseline doesn't have. A plan written up front can't adapt mid-way the way a loop can. That's why the baseline was ahead on conditional scenarios until the last version (92.9% against our 85.7% in v3).
+It pays for that with more machinery, and with a few failure modes the baseline doesn't have. A plan written up front can't adapt mid-way the way a loop can. In v3 the baseline was still ahead on conditional scenarios (92.9% against 85.7%); v4 turned that round.
 
 **Missed targets:**
 - direct p95: 5.1 s against 5 s;
@@ -193,7 +193,7 @@ I made the architecture and design decisions. I shared my thinking on the design
 - reviewed the diffs;
 - tested the system in the UI, which is where several of the last fixes came from.
 
-Every change came with tests, and every benchmark run was recorded and checked before the next change. The decisions log (`docs/DECISIONS.md`) records what was tried, the evidence, what was chosen and what was rejected, including the ideas that measured worse.
+Every change came with tests. The decisions log (`docs/DECISIONS.md`) records what was tried, the evidence, what was chosen and what was rejected, including the ideas that measured worse.
 
 ## Repo layout
 

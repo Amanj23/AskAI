@@ -1,6 +1,6 @@
 # Benchmark report
 
-Ask AI (B1) against two baselines on the held-out test set. The targets are in `BENCHMARK_TARGETS.md`, committed before each run. The final run's reports and recordings are in `bench/results/v4`; see "Reproducing" below.
+Ask AI (B1) against two baselines on the 105-scenario test set. The targets are in `BENCHMARK_TARGETS.md`, committed before each run. The final run's reports and recordings are in `bench/results/v4`; see "Reproducing" below.
 
 ## Headline (final run, v4)
 
@@ -49,7 +49,7 @@ Targets as committed for v4 (`0e8f3ae`; the v3 targets carried over, plus v4 exp
 - the conditional + multi-step margin over B0+: +11.1 against +15;
 - repair rounds: 15 against fewer than 10.
 
-**On the margin over B0+:** B0+ is a tool-calling loop that sees each action in full and reacts to every result, which suits conditional work (it scores 85.7% on conditional to B1's 92.9%). It does so at 4× the cost per success, with slower first responses.
+**On the margin over B0+:** B0+ is a tool-calling loop. It sees each action in full and reacts to every result, which suits this kind of work, so the gap is smaller here than the target hoped. B1 is still ahead on both: conditional 92.9% vs 85.7%, multi-step 93.0% vs 78.9%, at a quarter of the cost per success.
 
 **Against B0** on the 30 scenarios it ran, B1 v4 is well ahead on conditional + multi-step. That's only 9 scenarios, run once, and B0 ran on the v2 checks, so treat it as indicative, not as a measured target.
 
@@ -69,8 +69,8 @@ Targets as committed for v4 (`0e8f3ae`; the v3 targets carried over, plus v4 exp
 - **Biggest gains over v3:**
   - follow-up, +11.1 points: a reply keeps the question's candidates;
   - conditional, +7.2: stages by name, and every write gets its lookups;
-  - direct, +4.8: field refs on expect-one lookups keep plans on the fast path.
-- **Ambiguous fell 7.4 points.** ambiguous-06 and ambiguous-09 dropped to 2/3, and ambiguous-08 stayed 0/3. In ambiguous-06 the agent answered with the membership plans it found instead of asking which one. These look like run-to-run variation around the stricter singular-reference rule, but that isn't proven.
+  - direct, +4.8: more direct requests stay on the fast path (see Latency).
+- **Ambiguous fell 7.4 points.** ambiguous-06 and ambiguous-09 dropped to 2/3, and ambiguous-08 stayed 0/3. In ambiguous-06 the agent answered with the membership plans it found instead of asking which one. These look like run-to-run variation, but that isn't proven.
 - **Indirect fell 3.3 points**, all from indirect-06 (2/3 → 0/3), a regression caused by a v4 change; see Failures.
 
 ## Action selection and parameters
@@ -103,7 +103,8 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
 **What's left, and the levers for it:**
 - **Complex p95 (13.0 s)** comes from long plans plus repairs and replans: 15 repairs and 13 replans across the 3 runs, against 13 and 8 in v3.
 - **Triage** is now a third of the time.
-- **Untried:** streaming the read summary into the reply, and a shorter triage output. The shorter output was measured and rejected: 22% of triage's output, but the planner fallbacks search with it.
+- **Untried:** streaming the read summary into the reply.
+- **Tried and rejected:** a shorter triage output. It would cut 22% of what triage writes, but when a direct request falls back to the planner, the planner's search uses that output.
 
 ## Failures (final run)
 
@@ -126,7 +127,7 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
 
 | Run | Commit | Suite | Success | Conditional + multi-step | Unseen | First response p50 / p95 | Cost per success |
 |---|---|---|---|---|---|---|---|
-| v1 (frozen agent) | `42f6725` | 104 | 73.1% | 77.8% | (5 scenarios) | 3.7 s / 8.4 s | $0.0329 |
+| v1 | `42f6725` | 104 | 73.1% | 77.8% | (5 scenarios) | 3.7 s / 8.4 s | $0.0329 |
 | v2 | `3c4ce99` | 105 | 81.9% | 78.8% | 57.1% | 3.9 s / 8.3 s | $0.0222 |
 | v3 | `8805448` | 105 | 87.9% | 89.9% | 76.2% | 4.4 s / 9.1 s | $0.0246 |
 | v4, final | `0e8f3ae` | 105 | **90.8%** | **92.9%** | **85.7%** | **3.3 s / 7.7 s** | **$0.0222** |
@@ -141,7 +142,7 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
   - Ask AI plans with `claude-sonnet-5-5`, and triages and summarises with `claude-haiku-5-5`;
   - both baselines use `claude-sonnet-5-5`;
   - extended thinking is off, and these models take no temperature setting, so runs vary (A-17).
-- **Prices,** USD per million tokens, from Anthropic's pricing page on 18 Dec 2026 (`config/pricing.json`):
+- **Prices,** USD per million tokens, from Anthropic's pricing page (`config/pricing.json`):
 
 | Model | Input | Cache write (5 min) | Cache read | Output |
 |---|---|---|---|---|
