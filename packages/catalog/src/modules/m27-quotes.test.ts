@@ -23,6 +23,12 @@ beforeEach(() => {
 });
 
 describe('M27 Quotes', () => {
+  it('recording acceptance on a quote already accepted reports the same state, which the executor treats as unchanged', async () => {
+    const q = store.c('quotes').all().find((x) => x.status === 'accepted')!;
+    await expect(run('M27.A09', { id: q.id })).rejects.toMatchObject({ code: 'INVALID_TRANSITION', details: { from: 'accepted', to: 'accepted' } });
+    expect(store.c('quotes').require(q.id).status).toBe('accepted');
+  });
+
   it('has the 10 catalog actions with exact names and risk tags', () => {
     expect(mod.actions.map((a) => a.name)).toEqual([
       'Create quote', 'Get quote details', 'Search quotes', 'Add quote line item', 'Update quote line item', 'Set quote expiry',

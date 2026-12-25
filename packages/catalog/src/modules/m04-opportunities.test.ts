@@ -14,6 +14,11 @@ const act = (id: string): ActionDef<any, any, Store> => mod.actions.find((a) => 
 const run = async (id: string, raw: unknown): Promise<any> => act(id).handler(act(id).input.parse(raw), ctx); // eslint-disable-line @typescript-eslint/no-explicit-any
 
 describe('M04 Opportunities', () => {
+  it('closing a deal offers the deal search, so a plan can find the deal first', () => {
+    expect(act('M04.A08').needs).toEqual(['M04.A03']);
+    expect(act('M04.A09').needs).toEqual(['M04.A03']);
+  });
+
   it('has the 10 catalog actions with exact names and D-12 risk tags', () => {
     expect(mod.actions.map((a) => a.name)).toEqual([
       'Create opportunity', 'Get opportunity details', 'Search opportunities', 'Update opportunity value', 'Move opportunity to stage',

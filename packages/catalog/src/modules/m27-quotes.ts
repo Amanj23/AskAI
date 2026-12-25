@@ -232,7 +232,7 @@ export default defineModule({
 
     customAction({
       id: 'M27.A10', name: 'Convert accepted quote to invoice',
-      description: 'Create a draft invoice from an accepted quote with the same line items, discount and currency, linked through quoteId, and mark the quote converted. The invoice still has to be issued.',
+      description: 'Create a draft invoice from an accepted quote with the same line items, discount and currency, linked through quoteId, and mark the quote converted. The invoice still has to be issued. If the customer has only just said yes, record that first with Record quote acceptance (on a quote already accepted it changes nothing).',
       synonyms: ['turn the quote into an invoice', 'bill the accepted proposal', 'invoice from quote'],
       needs: ['M27.A03'],
       kind: 'transition', risk: 'write', entity: 'quotes', idempotent: true,
