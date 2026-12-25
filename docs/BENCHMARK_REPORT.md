@@ -16,7 +16,7 @@ Ask AI (B1) against two baselines on the held-out test set. The targets are in `
 - **Runs:** B1 ran every scenario 3 times (315 runs), on commit `0e8f3ae`. B0+ ran once per scenario (105 runs), on the same commit. B0 ran once on a fixed 30-scenario subset in v2 (commit `3c4ce99`); it isn't rerun because it costs about $5 for 30 scenarios.
 - **The run-to-run spread for B1:** 89.5%–92.4% across its three repeats.
 - **Cost per successful task** = the cost of every run, failed ones included, divided by the runs that passed (A-06). B1: $6.36 ÷ 286. B0+: $7.07 ÷ 80.
-- **"Not worth it" check (from the targets):** B0+ isn't within 5 points of B1 on success (14.6 behind), so the extra machinery pays for itself on this suite.
+- **Is the extra design worth it?** Before the run we wrote down that it isn't if B0+ comes within 5 points of Ask AI on task success and within 1.5× on both cost per successful task and p95 latency. It didn't come close on any of the three: 14.6 points lower on success, about 4× the cost per successful task ($0.0884 vs $0.0222), and p95 12.1 s vs 7.7 s.
 
 ## Targets: met or missed
 
@@ -161,7 +161,7 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
   - the clock frozen at 2026-12-17 10:00 Asia/Kolkata, so "last week" and "tomorrow" are the same days in every run.
 - **Search:** local embeddings (bge-small, run on the CPU, cached after the first start) plus BM25. The same retriever serves all three systems.
 - **Runs:**
-  - live API calls from one machine, in batches of scenarios, each run on a fresh store;
+  - live API calls from one machine, each scenario run on a fresh store;
   - the eval confirms automatically when a confirmation is expected, so no human wait is included;
   - each version's targets were committed before its run.
 
