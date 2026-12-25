@@ -32,6 +32,12 @@ Other things you can do:
 | `pnpm eval test --system b1 --runs 3` | Run the benchmark live (needs a key, about $7) |
 | `pnpm eval:replay` | Replay the final benchmark from its recordings (no key, no cost) |
 
+**Live, record and replay.** Everything runs **live** by default: the UI, `pnpm ask` and `pnpm eval` all call the API with the key from `.env`. `LLM_MODE` changes that for evals:
+- `record`: run live and save every request and reply;
+- `replay`: answer from those recordings, with no key and no cost.
+
+`pnpm eval:replay` does a replay of the final benchmark for you (see Evaluations).
+
 Environment variables are documented in `.env.example`. The defaults are fine for everything above.
 
 ## How a request works
