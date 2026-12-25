@@ -1,6 +1,6 @@
 # Module authoring guide
 
-Every module file follows this guide. **The reference module is `packages/catalog/src/modules/m06-tasks.ts` (+ its test). Copy its shape.**
+How to write a module. **The reference module is `packages/catalog/src/modules/m06-tasks.ts` (+ its test). Copy its shape.**
 
 ## Files
 - `packages/catalog/src/modules/mNN-<key>.ts`: `export default defineModule({...})`, exactly 10 actions, in catalog order A01..A10.
@@ -38,26 +38,25 @@ Use a factory whenever it fits. Use `customAction` for compute, simulate, derive
 | `M11.A10 List unanswered conversations` | open conversations whose latest message is inbound with no outbound after it; optional `ownerId`, `olderThanHours` |
 | `M13.A01 Draft email` | input `{ contactId, subject, body, purpose?, relatedEntity?, templateId? }`; creates status `draft`; **never** sends |
 | `M13.A07 Search email messages` | filters: `contactIds[]`, `direction`, `statuses[]`, `purpose`, `relatedEntityIds[]`, `sentFrom`, `sentTo` |
-| `M16.A01 Create workflow` | `steps`: typed discriminated union `{type:'create_task'|'send_email'|'send_sms'|'wait'|'add_tag', ...}` with relative times as numbers (`dueInHours`, `delayHours`), never dates (spike F1). Creates a `draft` workflow |
+| `M16.A01 Create workflow` | `steps`: typed discriminated union `{type:'create_task'|'send_email'|'send_sms'|'wait'|'add_tag', ...}` with relative times as numbers (`dueInHours`, `delayHours`), never dates (D-06, finding F1). Creates a `draft` workflow |
 | `M17.A01 Create event trigger` | `eventType` enum (e.g. `lead.created`, `form.submitted`, `appointment.booked`, `invoice.overdue`, `contact.tag_added`, `payment.failed`); optional `conditions` (FilterCond[]); optional `workflowId`; created **disabled** |
 | `M21.A03 Search appointments` | filters: `contactIds[]`, `statuses[]`, `hostId`, `calendarId`, `startFrom`, `startTo` |
 | `M28.A10 List overdue invoices` | `customAction`. Issued invoices with balance > 0 and `dueDate` < now. Input `minDaysOverdue` (inclusive, ≥), `contactId?`. Items: invoice fields + `daysOverdue` (whole days, business zone), `balanceMinor`, `paymentState: 'unpaid'|'partially_paid'` |
 | `M28.A08 Send invoice reminder` | external; writes an outbound `emailMessages` record with `purpose:'invoice_reminder'`, `relatedEntity` = the invoice, status `sent`, and an outbox item |
 | `M48.A03 List users` | filters: `role`, `status`, `teamId` |
 | `M49.A03 List teams` | filter `name` (case-insensitive contains) |
-| `M49.A09 Get team workload` | input `{ teamId }`; items `{ userId, name, role, status, openTasks, capacity, available }` where `available = status==='active' && openTasks < CATALOG_CONFIG.teamCapacityOpenTasks` |
+| `M49.A09 Get team workload` | input `{ teamId?, role? }`, at least one; sorted available first, then fewest open tasks; items `{ userId, name, role, status, openTasks, capacity, available }` where `available = status==='active' && openTasks < CATALOG_CONFIG.teamCapacityOpenTasks` |
 | Smart lists (M09) and reports (M50) | evaluate stored rules with `matchAll(record, rules, ctx.clock)` from core, so symbolic dates in saved rules resolve at evaluation time |
 
-## Allowed and not allowed
-- **Allowed:** create or modify files only under `packages/catalog/src/modules/` for **your assigned modules**. Small private helpers go inside your module file or in `packages/catalog/src/modules/_shared-<your-range>.ts`.
-- **Not allowed:** editing `factories/`, `config.ts`, `@askai/core`, `@askai/store`, docs, CLAUDE.md, other agents' modules, or the registry; adding dependencies; running `git commit` (the lead commits after review).
-- **If the store schema can't represent something,** model it with what exists (embedded fields, existing collections) and **list it in your report** under "store changes I'd recommend". Don't edit the store.
+## Where things go
+- A module is one file under `packages/catalog/src/modules/`, plus its test, registered by passing it to `createRegistry` (see the README). Small helpers shared by a few modules go in a `_shared-*.ts` file there.
+- Nothing in `@askai/core` changes for a new module. The core never names a module or an action.
+- **If the store can't represent something,** model it with what exists (embedded fields, existing collections). A new kind of record needs a store change too (see the README's notes on module 51).
 
-## Checklist before you report
+## Checklist
 - [ ] 10 actions per module, exact PDF names, ids `MNN.A01..A10`
 - [ ] Every id input has `refs` or an explicit existence check; every rule throws the right `ActionError` code before writing
 - [ ] Risk tags per the rules above; overlap groups and `useWhen` on colliding names
 - [ ] Cross-module contracts in the table matched exactly
-- [ ] `npx vitest run packages/catalog/src/modules/mNN-*` passes for each of your modules
-- [ ] `pnpm --filter @askai/catalog typecheck` passes, and `npx eslint packages/catalog/src/modules/<your files>` is clean
-- [ ] Report: per module, any action you couldn't implement meaningfully, judgment calls on risk tags, and recommended store changes
+- [ ] `npx vitest run packages/catalog/src/modules/mNN-*` passes
+- [ ] `pnpm --filter @askai/catalog typecheck` passes, and `npx eslint` on the module's files is clean
