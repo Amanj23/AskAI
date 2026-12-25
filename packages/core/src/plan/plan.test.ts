@@ -1,7 +1,7 @@
 /**
  * Plan DSL contract tests (C3.2): written first by the lead; the implementation must satisfy them.
  * Covers $ref resolution, symbolic dates, templates, operators, and plan validation + parallel waves.
- * Design: docs/DESIGN.md §4, spike/FINDINGS.md (F3 $last refs, F7 dot paths and [n] indexes).
+ * Design: docs/DESIGN.md §4, DECISIONS D-06 (spike F3 $last refs, F7 dot paths and [n] indexes).
  */
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';

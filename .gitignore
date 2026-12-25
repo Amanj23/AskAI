@@ -6,7 +6,6 @@ coverage
 !.env.example
 *.tsbuildinfo
 .DS_Store
-spike/prompts/
 .cache/
 # local benchmark working files (logs, bundles, scratch runs); final results are committed under bench/results
 .askai-runs/

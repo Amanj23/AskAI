@@ -57,7 +57,7 @@ A router model classifies to 1–3 domains (CRM, Messaging, Scheduling, Commerce
 
 Option 3's ideas reappear in the README's "scaling beyond 500 actions" section (sharding the catalog per domain), not in the build.
 
-Known risk to manage: planner JSON validity and data-dependent steps. These are covered by the C1.5 spike, the validator with one repair attempt, and a bounded replan.
+Known risk to manage: planner JSON validity and data-dependent steps. These are covered by the planner spike (D-06), the validator with one repair attempt, and a bounded replan.
 
 ## Independent red-team review (separate agent, 18 Dec) and what changed
 

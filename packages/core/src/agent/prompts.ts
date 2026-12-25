@@ -2,7 +2,7 @@
  * Prompts for triage (fast model), planner (strong model) and summary (fast model).
  * Static text first, so it is cached by the provider (cache_control on `system`); dynamic content goes in the user message.
  * Rules: no example-specific wording (CLAUDE.md rule 1); no raw record data, only counts and previews (rule 4).
- * Design: docs/DESIGN.md §1, spike/FINDINGS.md (F1–F8), DECISIONS D-09, D-20, D-21, D-25.
+ * Design: docs/DESIGN.md §1, DECISIONS D-06 (spike findings F1–F8), D-09, D-20, D-21, D-25.
  */
 import { z } from 'zod';
 import type { ActionDef, EntityCard, Registry } from '../types.ts';

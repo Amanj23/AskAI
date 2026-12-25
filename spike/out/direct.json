@@ -1,1 +1,0 @@
-{"type":"plan","plan":{"intent":"Create a contact named Sarah Johnson with email sarah.j@brightpath.io","steps":[{"id":"s1","action":"M01.A01","args":{"firstName":"Sarah","lastName":"Johnson","email":"sarah.j@brightpath.io"},"label":"Create contact Sarah Johnson"}]}}

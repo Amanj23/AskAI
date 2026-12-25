@@ -31,10 +31,30 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **Alternatives:** letting the planner decide when to ask (inconsistent); confirming every write (annoying, and it hurts latency).
 - **Cost:** the bulk threshold (more than 3 records) is a judgment call, disclosed as A-03.
 
-### D-06 Spike before building (dry run, no API key yet) → `spike/FINDINGS.md`
-- **Why:** test the DSL and prompt before 500 actions depend on them. Findings F1–F8 changed the design (plan-time dates, `$last` refs, linking rule, business definitions in data).
+### D-06 Spike before building (dry run, no API key yet)
+- **Why:** test the plan language and the planner prompt before 500 actions depended on them.
+- **What ran:**
+  - 23 real catalog actions, their entity cards and the draft planner prompt (about 2.9k tokens);
+  - 7 cases: the brief's direct, indirect, complex and conditional examples, a follow-up on a pending plan, a follow-up on an executed plan, and an unsupported request.
+
+  There was no API key yet, so each case went to a separate Claude session that saw only its own prompt. Each plan was checked by a validator (known actions and arguments, references to earlier steps, symbolic dates, limits) and then read by hand. This tested the language and the prompt, not latency or cost.
+- **Result:** first draft 5/7 valid and 3/7 fully right; after the changes below, 7/7 and 7/7.
+- **What it changed:**
+
+| # | Finding | Change |
+|---|---|---|
+| F1 | Inside a workflow definition the planner invented `@now+1d` (no way to say "24 h after each future event") | @dates resolve once, at plan time; workflow and trigger actions take typed relative fields (`dueInHours`, `delayHours`) |
+| F2 | Tasks created per lead had no link to the lead in one run, which breaks later follow-ups | Linking rule in the prompt, plus a validator warning |
+| F3 | A follow-up on an executed plan copied 10 ids from the context text | `$last.<stepId>.created/updated` refs, resolved from the ledger |
+| F4 | "Available reps" was read as "active" (capacity ignored) | Business definitions live in data: team workload returns `available` |
+| F5 | "Replied" was defined two different ways across runs | A dedicated filter argument, so the definition is in the handler |
+| F6 | Plan length drives the time to the first useful response | Measured in the live runs; later led to brief cards and the fast path |
+| F7 | Plans used nested paths and indexes (`$s8.items[0].id`) | The resolver and operators support dot paths and `[n]` |
+| F8 | About 2.9k prompt tokens with 23 actions | Rules and the plan language are static and cached; action cards come after the cache breakpoint |
+
 - **Alternatives:** wait for the key (loses a day); skip the spike (the risk is found later, at a higher cost).
-- **Cost:** no latency or token numbers yet. Those come from the live run.
+- **Cost:** no latency or token numbers until the live runs.
+- **The spike's files** (cases, prompts, outputs, checker) were removed from `main` at the end; they're in the git history before the commit that removed them.
 
 ---
 

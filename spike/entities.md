@@ -1,9 +1,0 @@
-- leads: id, contactId (→contacts), name, source (facebook_ads|google_ads|website_form|referral|organic|event|cold_outreach|partner), campaignId, status (new|contacted|qualified|disqualified|converted), score (0-100), ownerId (→users), createdAt
-- conversations: id, contactId, channel (sms|email|chat), status (open|closed), unread, ownerId, lastInboundAt, lastOutboundAt
-- appointments: id, contactId, hostId (→users), calendarId, status (booked|cancelled|completed|no_show), startAt, endAt
-- invoices (from List overdue invoices): id, number, contactId, total, amountPaid, currency, dueDate, daysOverdue
-- emailMessages: id, contactId, direction (inbound|outbound), status, purpose (invoice_reminder|follow_up|marketing|general), relatedEntity {entity,id}, subject, sentAt
-- users: id, name, role, status (active|invited|deactivated)
-- teams: id, name (e.g. "Sales", "Support", "Marketing"), memberIds, managerId
-- team workload items: userId, name, status, openTasks, capacity, available (true when active and openTasks < capacity)
-- tasks: id, title, ownerId, contactId, relatedEntity {entity,id}, dueAt, priority, status (open|completed|cancelled)
