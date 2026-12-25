@@ -405,3 +405,35 @@ describe('execute: idempotency keys', () => {
     expect(keys).toEqual(['sess:t1:s1', 'sess:t1:s1']);
   });
 });
+
+describe('execute: a single value where the input wants a list', () => {
+  const seen: unknown[] = [];
+  const listInput = { input: z.object({ contactIds: z.array(z.string()).optional(), status: z.string().optional() }), handler: (i: Record<string, unknown>) => { seen.push(i); return { items: [], total: 0 }; } };
+
+  it('wraps a ref to one record in a one-item list, and leaves lists and other fields alone', async () => {
+    seen.length = 0;
+    const { opts } = setup({ 'M11.A02': listInput });
+    const plan: Plan = { intent: 'x', steps: [
+      { id: 's1', action: 'M03.A03', args: {}, label: 'Leads' },
+      { id: 's2', action: 'M11.A02', args: { contactIds: '$s1.items[0].contactId', status: 'open' }, label: 'One contact' },
+      { id: 's3', action: 'M11.A02', args: { contactIds: '$s1.items[*].contactId' }, label: 'All contacts' },
+    ] };
+    const r = await execute(plan, opts());
+    expect(r.status).toBe('done');
+    expect(seen).toEqual([{ contactIds: ['con_1'], status: 'open' }, { contactIds: ['con_1', 'con_2', 'con_3'] }]);
+  });
+});
+
+describe('execute: skip reasons', () => {
+  it('says a dependency was skipped, not failed, further down a chain', async () => {
+    const { opts } = setup({ 'M03.A03': { handler: () => { throw new ActionError('GUARD_FAILED', 'no'); } } });
+    const plan: Plan = { intent: 'x', steps: [
+      { id: 's1', action: 'M03.A03', args: {}, label: 'Leads' },
+      { id: 's2', action: 'M11.A02', args: { contactIds: '$s1.items[*].contactId' }, label: 'Replies' },
+      { id: 's3', action: 'M49.A09', args: { teamId: '$s2.items[0].contactId' }, label: 'Workload' },
+    ] };
+    const r = await execute(plan, opts());
+    expect(r.results.s2!.skippedBecause).toBe('depends on s1 (failed)');
+    expect(r.results.s3!.skippedBecause).toBe('depends on s2 (skipped)');
+  });
+});

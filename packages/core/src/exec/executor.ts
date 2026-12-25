@@ -5,6 +5,7 @@ import {
   type LedgerEntry, type Plan, type PlanStep, type Registry, type ResultHandle, type StepResult,
 } from '../types.ts';
 import { resolveArgs, resolveRef, runOp, toHandle, validatePlan, type PlanError, type RefEnv } from '../plan/index.ts';
+import { wrapSingles } from './lists.ts';
 import { idPrefix, wrongIdMessage } from '../plan/ids.ts';
 import { getPath } from '../filter.ts';
 import { followPages, needsAllRows } from './paging.ts';
@@ -153,7 +154,7 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
   async function callAction(def: ActionDef, step: ActionStep, item: unknown, key: string | undefined): Promise<Outcome> {
     let input: unknown;
     try {
-      const parsed = def.input.safeParse(resolveArgs(step.args, { ...env, ...(item !== undefined ? { item } : {}) }, clock));
+      const parsed = def.input.safeParse(wrapSingles(def.input, resolveArgs(step.args, { ...env, ...(item !== undefined ? { item } : {}) }, clock)));
       if (!parsed.success) throw new ActionError('VALIDATION', parsed.error.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; '));
       input = parsed.data;
     } catch (e) {
@@ -271,7 +272,7 @@ export async function execute(plan: Plan, opts: ExecuteOptions): Promise<Execute
       finish({ stepId: step.id, status: 'skipped', skippedBecause: reason, attempts: 0, ms: 0 });
     };
     const bad = deps.find((d) => failedish.has(d));
-    if (bad) return skip(`depends on ${bad} (failed)`, true);
+    if (bad) return skip(`depends on ${bad} (${results[bad]?.status === 'skipped' ? 'skipped' : 'failed'})`, true);
     // A replan's "after" only orders it: an untaken branch counts as settled, so the replan still fires.
     const replanOnly = 'op' in step && step.op === 'replan';
     const gone = replanOnly ? undefined : deps.find((d) => branchSkipped.has(d));
