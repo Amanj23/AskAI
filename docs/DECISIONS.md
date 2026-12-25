@@ -593,3 +593,12 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
   Each cassette folder holds one scenario run, so the positions are that run's own. A folder holding an interrupted attempt and its rerun (a gap of more than 10 minutes) uses only the latest attempt. B0+'s tool replay uses the same position fallback.
 - **Result:** at the recorded commit plus this change, on a different machine with no key, the replay matches the recorded outcome in 314 of 315 B1 runs (285/315 against the recorded 286) and in 105 of 105 B0+ runs.
 - **Tests changed:** the baseline replay test asserted that a changed request finds no recording. That is the old behaviour this replaces; it now asserts the position fallback and that nothing is served past the run's recordings.
+
+### D-61 A list for long summaries, business time only
+- **Observed (live UI testing):** a 10-step onboarding request got one long paragraph back, with the call's time also given in UTC, and the draft email it wrote wasn't visible anywhere.
+- **Decision:**
+  - the summary instructions ask for a short list, one line per outcome, when a plan has more than 3 steps, for times in the business time zone only, and for a closing line on anything waiting for the user;
+  - the UI renders paragraphs, lists and bold in the reply, and shows the written text of a single created record (an email, a note, a review reply) under its step. For that, the server now sends single records' data to the browser; lists are still stripped.
+- **Why:** a long plan's result has to be scannable, and a draft is only useful if you can read it.
+- **Not measured:** the prompt change came after the final live run. Replay can't test it, since replay returns the recorded summaries. Of the 19 eval turns that check reply wording, 2 have plans of more than 3 steps, and the rules they check (report failures, never claim a send) are unchanged.
+- **Alternatives:** rendering the model's markdown as HTML (rejected: model text never becomes markup); leaving the summary as prose.

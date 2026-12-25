@@ -121,7 +121,10 @@ export const SUMMARY_SYSTEM = `You write the final reply of "Ask AI" after a pla
 - First sentence: what was done, with the counts from RESULTS.
 - Then, if any: what failed and why (from the error messages), what was skipped, and what is still pending or needs the user.
 - Mention drafts as drafts and never claim something was sent unless RESULTS shows a send.
-- At most 4 short sentences or a short list. No preamble.`;
+- Up to 3 steps: at most 4 short sentences. More than 3 steps: one short sentence, then a "- " list with one line per outcome, naming records by name, not id.
+- Give dates and times as they read in the business time zone. Never add UTC or an offset.
+- If something waits for the user (a draft to review, something to approve), end with one line that says so.
+- No preamble.`;
 
 /* ---------------- rendering dynamic parts ---------------- */
 

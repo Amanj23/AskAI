@@ -623,10 +623,10 @@ describe('default config prompts', () => {
           "triage 086871733d45f461",
           "planner ccde098a3d5018a3",
           "repair 3580bdb174a64384",
-          "summary d362951927016e29",
+          "summary 28a2d8b1e3d00ce8",
           "triage fb1fdfbb7f80a1f3",
           "planner 9d9b06b2211f7cb0",
-          "summary 1901263db7bd8836",
+          "summary 348825dc3b4f0190",
         ]
       `);
   });
