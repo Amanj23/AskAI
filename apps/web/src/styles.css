@@ -248,6 +248,28 @@ ol {
 .bubble .text {
   white-space: pre-wrap;
 }
+.bubble .text p + *,
+.bubble .text ul + *,
+.bubble .text ol + * {
+  margin-top: 0.5rem;
+}
+.bubble .text ul,
+.bubble .text ol {
+  padding-left: 1.25rem;
+  white-space: normal;
+}
+.bubble .text ul {
+  list-style: disc;
+}
+.bubble .text ol {
+  list-style: decimal;
+}
+details.content .body {
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap;
+  border-left: 2px solid var(--rule);
+}
 .bubble.user {
   align-self: flex-end;
   max-width: 85%;
