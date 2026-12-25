@@ -41,10 +41,12 @@ describe('recordContent', () => {
   it('gives the subject and full body of a single record', () => {
     expect(recordContent(record({ id: 'eml_1', subject: 'Welcome', body: 'Hi Dana' }))).toEqual({ title: 'Welcome', body: 'Hi Dana' });
     expect(recordContent(record({ id: 'nte_1', body: 'Prefers calls' }))).toEqual({ body: 'Prefers calls' });
+    expect(recordContent(record({ id: 'rev_1', comment: 'Slow service', responseText: 'Sorry, Kelley' }))).toEqual({ body: 'Sorry, Kelley' });
   });
 
   it('gives nothing for records without a body, lists, or no data', () => {
     expect(recordContent(record({ id: 'con_1', name: 'Dana' }))).toBeUndefined();
+    expect(recordContent(record({ id: 'rev_2', comment: 'Great', responseText: null }))).toBeUndefined();
     expect(recordContent({ ...record({ body: 'x' }), handle: { stepId: 's1', kind: 'list', count: 1, ids: [], preview: [], data: [{ body: 'x' }] } })).toBeUndefined();
     expect(recordContent(record(undefined))).toBeUndefined();
   });

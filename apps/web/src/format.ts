@@ -133,11 +133,17 @@ function inlineParts(s: string): TextPart[] {
     .filter((p) => p.text !== '');
 }
 
-/** The written text of a single-record result (an email or text drafted, a note added), shown in full under its step. */
+/**
+ * The written text of a single-record result (an email or text drafted, a note added, a review reply), shown in full
+ * under its step. Records keep it in `body`, `text` or `content`, or a field ending in "Text" (`responseText`).
+ */
 export function recordContent(result: StepResult | undefined): { title?: string; body: string } | undefined {
   const h = result?.handle;
   if (h?.kind !== 'record' || typeof h.data !== 'object' || h.data === null) return undefined;
-  const { body, subject } = h.data as Record<string, unknown>;
+  const row = h.data as Record<string, unknown>;
+  const key = ['body', 'text', 'content'].find((k) => k in row) ?? Object.keys(row).find((k) => k.endsWith('Text'));
+  const body = key === undefined ? undefined : row[key];
   if (typeof body !== 'string' || body.trim() === '') return undefined;
+  const subject = row.subject;
   return typeof subject === 'string' && subject.trim() ? { title: subject, body } : { body };
 }
