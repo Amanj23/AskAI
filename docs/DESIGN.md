@@ -57,7 +57,7 @@ user message
 ## 4. Plan DSL
 - Steps are either **action steps** (`action: "M03.A03"`, `args`) or **operator steps** (`op: filter | exclude | intersect | pick | sort | limit | assign_round_robin | if`).
 - **References**: `$s1` (a step's result), `$s1.items[*].contactId` (a projection), `$item` (the current element inside `forEach`). JSONPath-lite only, resolved by code.
-- **Symbolic dates**: `@now`, `@today`, `@tomorrow`, `@lastWeek.start`, `@lastWeek.end`, `@thisWeek.start`, `@today-15d`, `@today+7d`. They are resolved **once, at plan time**, against the session clock and time zone. Times relative to a future event (inside workflow or trigger definitions) are typed numeric fields on those actions (`dueInHours`, `delayHours`), never @dates. *(Spike finding F1.)*
+- **Symbolic dates**: `@now`, `@today`, `@tomorrow`, `@lastWeek.start`, `@lastWeek.end`, `@thisWeek.start`, `@today-15d`, `@today+7d`. They are resolved **once, at plan time**, against the session clock and time zone. Times relative to a future event (inside workflow or trigger definitions) are typed numeric fields on those actions (`dueInHours`, `delayHours`), never @dates. *(D-06, finding F1.)*
 - **Previous-plan references**: `$last.<stepId>.created` and `$last.<stepId>.updated` resolve from the session ledger. Follow-ups on executed plans use them instead of re-searching or copying ids. *(F3.)*
 - **Business definitions live in data and handlers, not in the prompt.** "Available" is a computed `available` field on team workload (active and under the team's capacity setting). "Replied" is a dedicated filter argument on conversation search. *(F4, F5.)*
 - **Linking rule**: a record created *about* another record (a task for a lead, a draft for an invoice) must carry `relatedEntity`. The validator warns when a per-item create step has no link. *(F2.)*
@@ -106,7 +106,7 @@ Follow-up handling:
 ## 7. Observability, cost and latency
 - Every LLM call, retrieval, policy decision and tool call is a `TraceSpan`, written to JSONL and streamed to the UI's trace drawer.
 - Cost = token counts × `config/pricing.json` (cache reads and writes priced separately). Retries are counted.
-- Metrics per request: TTFUR (first event of kind `plan | clarify | confirm | final | unsupported`), end-to-end time, LLM call count, tokens, cost.
+- Metrics per request: TTFUR (first event of kind `plan | clarify | unsupported | final`; a plan waiting for confirmation counts), end-to-end time, LLM call count, tokens, cost.
 
 ## 8. Packages
 
@@ -116,5 +116,5 @@ Follow-up handling:
 | `catalog` | 50 module files, factories, custom handlers, registry, fault injection wrapper | core (types), store |
 | `store` | entities, seed, reset, snapshot/hash, clock, outbox, audit | core (types and `ActionError` only) |
 | `server` | Fastify HTTP + SSE, admin endpoints | core |
-| `eval` | scenarios, runner, assertions, smoke test, report, baseline B0 | core, catalog, store |
+| `eval` | scenarios, runner, assertions, smoke test, report, baselines B0 and B0+ | core, catalog, store |
 | `apps/web` | Vue chat UI | server (HTTP) |

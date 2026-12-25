@@ -1,6 +1,6 @@
 # Eval scenario format
 
-Scenarios are YAML files in `packages/eval/scenarios/{dev,test}/<id>.yaml`. **Dev** (~30) is used while building and tuning. **Test** (~90+) is written separately, frozen before the benchmark, and never tuned on (A-18).
+Scenarios are YAML files in `packages/eval/scenarios/{dev,test}/<id>.yaml`. **Dev** (31) is used while building and tuning. **Test** (105) was written separately and is what the benchmark reports; how far it stayed held out is in the benchmark report (A-18).
 
 ## Shape
 
