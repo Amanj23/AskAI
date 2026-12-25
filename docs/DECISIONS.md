@@ -602,3 +602,16 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
 - **Why:** a long plan's result has to be scannable, and a draft is only useful if you can read it.
 - **Not measured:** the prompt change came after the final live run. Replay can't test it, since replay returns the recorded summaries. Of the 19 eval turns that check reply wording, 2 have plans of more than 3 steps, and the rules they check (report failures, never claim a send) are unchanged.
 - **Alternatives:** rendering the model's markdown as HTML (rejected: model text never becomes markup); leaving the summary as prose.
+
+### D-62 Fixes from trying the quote-to-cash request in the UI
+- **Observed (live UI, after the final run):** the quote-to-cash request (test-multistep-04, 3/3 in the benchmark) failed twice in the UI.
+  - With the benchmark wording, the planner passed one contact as `$s1.items[0].id` to a `contactIds` filter, which expects a list. The quote search failed, and everything after it was skipped.
+  - With a reworded request that lists the steps, the planner left out recording the acceptance (the quote was still "sent"), and searched for Colin's lead instead of his deal.
+- **Decision:**
+  - The executor wraps a single value in a list when the action's input schema says that field is a list. It's read from the schema, so it holds for every action without naming any.
+  - "Convert accepted quote to invoice" says to record the acceptance first when the customer has only just said yes. That's always safe, since recording it again on an accepted quote reports the same state, which the executor already treats as unchanged (D-15).
+  - "Mark opportunity won" and "Mark opportunity lost" list Search opportunities as a need, like the other deal actions.
+  - Smaller: a step skipped because its dependency was skipped says "(skipped)", not "(failed)", and previews lead with the record's name instead of its timestamps.
+- **Why:** a planner's choice between equivalent references shouldn't decide whether a plan runs.
+- **Not measured:** these came after the final live run. Replay passes, but it replays the recorded plans, so it can't show the planner choosing differently. Four test scenarios use the changed actions (test-multistep-04, test-indirect-01, test-indirect-03, test-ambiguous-03).
+- **Not done:** a planner rule that steps the user orders with "then" depend on the earlier ones. The deal was marked won although the payment steps were skipped. That's a prompt change with nothing to measure it against.
