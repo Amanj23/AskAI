@@ -7,5 +7,6 @@ coverage
 *.tsbuildinfo
 .DS_Store
 .cache/
-# local benchmark working files (logs, bundles, scratch runs); final results are committed under bench/results
+# local benchmark working files (logs, bundles, scratch runs); the final results are committed under bench/results
 .askai-runs/
+bench/replay-out/

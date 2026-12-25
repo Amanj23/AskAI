@@ -19,7 +19,8 @@
     "smoke": "SMOKE_REPORT=1 vitest run packages/eval/src/smoke",
     "retrieval:warm": "tsx packages/eval/src/retrieval/warm.ts",
     "eval": "tsx packages/eval/src/runner/cli.ts",
-    "eval:verify": "tsx packages/eval/src/scenarios/verify.ts"
+    "eval:verify": "tsx packages/eval/src/scenarios/verify.ts",
+    "eval:replay": "bash bench/replay-v4.sh"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
