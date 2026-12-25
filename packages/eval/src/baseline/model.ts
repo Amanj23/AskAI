@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
-import { cassetteKey, thinkingOff, type LlmRequest, type LlmResponse } from '@askai/core';
+import { cassetteKey, orderedRecordings, thinkingOff, type LlmRequest, type LlmResponse } from '@askai/core';
 
 export interface ToolRequest {
   model: string;
@@ -76,11 +76,16 @@ export function withToolRecording(inner: ToolModel, dir: string): ToolModel {
   };
 }
 
+/** Answers from recordings in `dir`: by exact request, else by call position in the recorded run (another machine). */
 export function createToolReplay(dir: string): ToolModel {
+  let inOrder: string[] | undefined;
+  let calls = 0;
   return {
     async create(req) {
       const key = toolCassetteKey(req);
-      const file = join(dir, `${key}.json`);
+      const n = calls++;
+      let file = join(dir, `${key}.json`);
+      if (!existsSync(file)) file = (inOrder ??= orderedRecordings(dir, () => 'baseline').get('baseline') ?? [])[n] ?? file;
       if (!existsSync(file)) throw new Error(`no recording for ${key} (purpose: baseline) in ${dir}; run with LLM_MODE=record and a key`);
       const { response } = JSON.parse(readFileSync(file, 'utf8')) as { response: ToolResponse };
       return { ...response, replayed: true };

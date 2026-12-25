@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -115,6 +115,33 @@ describe('record / replay', () => {
     expect(partials).toEqual(['{"x":1}']);
     const file = readFileSync(join(dir, readdirSync(dir)[0]!), 'utf8').toLowerCase();
     expect(file).not.toMatch(/api[-_ ]?key|authorization|x-api/);
+  });
+
+  it('finds a recording whose prompt has the same lines in another order, never one of another purpose', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cass-'));
+    const recorded = req({ messages: [{ role: 'user', content: 'ACTIONS\n- M30.A07 Cancel\n- M24.A07 Cancel\nUSER: cancel it' }] });
+    const r1 = await withRecording(createScriptedClient([resp('{"x":1}', { x: 1 })]), dir).complete(recorded);
+    const swapped = req({ messages: [{ role: 'user', content: 'ACTIONS\n- M24.A07 Cancel\n- M30.A07 Cancel\nUSER: cancel it' }] });
+    expect(await createReplayClient(dir).complete(swapped)).toEqual({ ...r1, replayed: true });
+    // a recording of another kind of call is never used, even as the fallback by position
+    const otherPurpose = req({ purpose: 'planner', messages: [{ role: 'user', content: 'ACTIONS\n- M24.A07 Cancel\nUSER: cancel it' }] });
+    await expect(createReplayClient(dir).complete(otherPurpose)).rejects.toThrow(/no recording/);
+  });
+
+  it('falls back to call position within the run, counting every call, and uses only the latest attempt', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'cass-'));
+    const rec = (text: string, content: string, purpose: LlmRequest['purpose'], at: number) => {
+      const file = join(dir, `${text}.json`);
+      writeFileSync(file, JSON.stringify({ request: { ...req({ purpose, messages: [{ role: 'user', content }] }) }, response: { text, usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 }, model: 'm', durationMs: 1 } }));
+      utimesSync(file, at, at);
+    };
+    rec('old-attempt', 'x', 'triage', 1_000); // an interrupted attempt, an hour earlier
+    rec('t1', 'turn 1', 'triage', 5_000); rec('t2', 'turn 2', 'triage', 5_005);
+    const replay = createReplayClient(dir);
+    // turn 1 matches by position (its prompt differs here), turn 2 too: the count includes every call
+    expect((await replay.complete(req({ messages: [{ role: 'user', content: 'turn 1, other candidates' }] }))).text).toBe('t1');
+    expect((await replay.complete(req({ messages: [{ role: 'user', content: 'turn 2, other candidates' }] }))).text).toBe('t2');
+    await expect(replay.complete(req({ messages: [{ role: 'user', content: 'a third call' }] }))).rejects.toThrow(/no recording/);
   });
 
   it('names key and purpose when a cassette is missing', async () => {
