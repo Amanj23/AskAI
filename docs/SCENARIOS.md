@@ -1,4 +1,4 @@
-# Eval scenario format (C2.8 / C4.4)
+# Eval scenario format
 
 Scenarios are YAML files in `packages/eval/scenarios/{dev,test}/<id>.yaml`. **Dev** (~30) is used while building and tuning. **Test** (~90+) is written separately, frozen before the benchmark, and never tuned on (A-18).
 

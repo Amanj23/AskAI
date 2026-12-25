@@ -1,4 +1,4 @@
-# Architecture options (C1.3)
+# Architecture options
 
 Problem: natural language → correct actions among 500, across modules, with dependencies, filters, exclusions, follow-ups, clarifications and confirmations. Latency, cost and quality matter equally (R-44).
 
@@ -65,7 +65,7 @@ Known risk to manage: planner JSON validity and data-dependent steps. These are 
 |---|---|
 | B0 looks like a straw man | Added **B0+** (cached, truncated results, top-20 tools). Report B0, B0+, B1 (A-05) |
 | Planner filters on fields it hasn't seen | Entity cards with real fields and enum values; prefer catalog actions that answer the condition; read-then-replan (DESIGN 4.1) |
-| DSL too closed | Added `dedupe`, `group_count` and date comparisons; scenario expressibility audit planned in C2.8 |
+| DSL too closed | Added `dedupe`, `group_count` and date comparisons; the scenario format was checked against the DSL before the scenarios were written |
 | Overlap traps fall outside top-k | Module-diversity quota, overlap groups, `need_actions` escape hatch (DESIGN 4.1) |
 | Executed follow-ups create duplicates | Idempotency keys on writes; compensating writes always confirmed (DESIGN 4.2, 5) |
 | Plan card + confirm card feels like two prompts | Merged into one card (DESIGN 5, A-20) |

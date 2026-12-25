@@ -97,12 +97,12 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - **write** = everything else that changes state. **read** = no state change.
 - **Why:** the catalog requires confirmation for destructive, bulk and externally visible operations. These rules apply that consistently across 500 actions.
 - **Alternatives:** per-action judgment by whoever writes the module (inconsistent); one "dangerous" flag (loses the reason, which the confirmation card shows).
-- **Cost:** some edge cases are debatable (e.g. "pause campaign" counts as write, not external). Listed in the module guide, and reviewed in C2.3.
+- **Cost:** some edge cases are debatable (e.g. "pause campaign" counts as write, not external). Listed in the module guide.
 
 ### D-13 Module build: 5 agents in parallel by module range; no commits or store edits by agents
 - **Why:** the 50 modules are independent once the factories exist, so parallel agents finish in a fraction of the time. Agents don't commit (concurrent commits would race) and don't edit the store or core (avoids conflicting edits). They report needed changes instead, and the lead applies them.
 - **Alternatives:** one agent sequentially (slow); 10 agents (more coordination and review load than the 2-CPU workspace and review time justify).
-- **Cost:** the lead's review becomes the bottleneck. A per-agent checklist in the module guide plus the C2.5 smoke test catches most issues.
+- **Cost:** the lead's review becomes the bottleneck. A per-agent checklist in the module guide plus the 500-action smoke test catches most issues.
 
 ### D-14 Consent: unsubscribe blocks promotional and general email; transactional email still goes out
 - **Rule:** `M13.A03 Send email`, `M13.A04 Schedule email` and campaign sends are blocked (GUARD_FAILED) when the contact has unsubscribed or turned email off. `M28.A08 Send invoice reminder` (and quote and receipt sends) are **transactional**: they go out to an unsubscribed contact as long as an email address exists. SMS opt-out blocks all SMS.
@@ -118,7 +118,7 @@ A running record of non-trivial choices: **what** we chose, **why**, **what else
 - *(Revised 21 Dec, while writing the executor tests: the first version also required "target equals current", which the executor can't check generically without module-specific code; that would break CLAUDE.md rule 3. Keying on the action kind gives the same result for every case in the catalog.)*
 - **Why:** retries and post-execution follow-ups must not turn into spurious failures, but real conflicts must still surface.
 - **Alternatives:** make every handler idempotent (a larger change across 5 agents' code, and it hides useful signal); treat all CONFLICTs as success (hides real duplicates).
-- **Cost:** a little executor logic (C3.4), with a unit test for each case.
+- **Cost:** a little executor logic, with a unit test for each case.
 
 ### D-16 Risk-tag review outcomes (500 actions audited by `registry.test.ts`)
 - The audit test enforces the D-12 name rules for all 500 actions (read verbs are `read`; send, publish, launch, invite, execute and "issue invoice" are `external`; archive, delete, void, revoke, deactivate, merge, remove, disqualify, unpublish and retire are `destructive`).

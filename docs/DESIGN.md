@@ -11,28 +11,28 @@ user message
 [1] Session load ── context: focus entities, pending plan, ledger, compact turn summaries
   │
   ▼
-[2] Triage (fast model, 1 call, structured output)
-      → intent class: direct | complex | followup | confirm_reply | clarify_reply | unsupported | smalltalk
-      → module hints, entity mentions, symbolic dates
-  │
-  ├─ confirm_reply / clarify_reply ─► resume the pending plan (no planner call)
+[2] Retrieve (no LLM, ~25 ms): hybrid BM25 + local embeddings (RRF), long requests split into parts,
+      look-alikes and `needs` lookups added → candidate actions (8 for triage; 15 for the planner, 25 when
+      the request has 4+ parts; past the top 15 the cards are brief)
   │
   ▼
-[3] Retrieve (no LLM, ~10 ms): hybrid BM25 + local embeddings + module/entity boost + `needs` expansion
-      → top-k ActionDefs (k=8 direct, 20 otherwise)
+[3] Triage (fast model, 1 call, structured output)
+      → route: direct | complex | followup | confirm_reply | clarify_reply | unsupported | smalltalk
+      → module hints, a search query; for direct requests also the plan itself
   │
-  ├─ direct AND top-1 clearly ahead ─► Fast path: fast model fills args for the single action
+  ├─ confirm_reply ─► resume the pending plan (no planner call)
+  ├─ direct, and triage's plan validates and previews cleanly ─► fast path (no planner call)
   │
   ▼
-[4] Plan (strong model, 1 call): PlannerOutput = plan | clarify | unsupported
+[4] Plan (strong model, 1 call): PlannerOutput = plan | clarify | unsupported | need_actions
   │
   ▼
-[5] Validate (code): Zod-check args, resolve $refs and @dates, resolve entities (search actions),
-      fill defaults, find missing required params
+[5] Validate (code): Zod-check args, resolve $refs and @dates, normalise record refs, find missing
+      required params; errors go back to the planner once
       → clarify (missing or ambiguous) | confirm (policy) | execute
   │
   ▼
-[6] Execute (code): topological order, independent steps in parallel, forEach with bounded
+[6] Execute (code): dependency waves, reads in parallel, writes one at a time, forEach with bounded
       concurrency, operators in code, retries on retryable errors, at most 1 replan on a
       non-retryable failure; every step writes to the ledger; streams StepEvents
   │

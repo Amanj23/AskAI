@@ -1,11 +1,11 @@
-# Module authoring guide (C2.3)
+# Module authoring guide
 
 Every module file follows this guide. **The reference module is `packages/catalog/src/modules/m06-tasks.ts` (+ its test). Copy its shape.**
 
 ## Files
 - `packages/catalog/src/modules/mNN-<key>.ts`: `export default defineModule({...})`, exactly 10 actions, in catalog order A01..A10.
-- `packages/catalog/src/modules/mNN-<key>.test.ts`: tests for every guard, derived filter, custom handler and cross-record effect in the module. Generic CRUD behaviour is already covered by the factory tests and the C2.5 smoke test; don't re-test it.
-- Names: action `name` is **exactly** the catalog PDF wording (`/mnt/user-data/uploads/cc775f03-ask-ai-50-modules-500-actions.pdf`). Module `name` and `description` also come from the PDF.
+- `packages/catalog/src/modules/mNN-<key>.test.ts`: tests for every guard, derived filter, custom handler and cross-record effect in the module. Generic CRUD behaviour is already covered by the factory tests and the 500-action smoke test; don't re-test it.
+- Names: action `name` is **exactly** the wording in the catalog PDF that came with the brief (`ask-ai-50-modules-500-actions.pdf`). Module `name` and `description` also come from the PDF.
 
 ## Building blocks (`../factories/index.ts`)
 `getAction`, `searchAction` (+ filters `eq`, `inList`, `gte`, `lte`, `contains`, `derived`), `createAction`, `patchAction` (`kind: 'link'|'unlink'` for assign/link actions), `transitionAction`, `archiveAction`, `customAction`, plus helpers `assertRef`, `emitExternal`. Shared logic from `@askai/core`: `matchAll` / `matchCond` / `getPath` (filter evaluation) and `resolveSymbolicDate` / `resolveDatesDeep` (dates). Settings: `../config.ts`.
