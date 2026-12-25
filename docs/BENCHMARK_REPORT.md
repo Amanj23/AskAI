@@ -121,6 +121,12 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
 
 **The indirect-06 regression:** Get team workload used to require a team, so for a ticket the planner listed the Support team. v4 made the team optional (so "available sales reps" takes one call), and here the planner called it with no team and no role, which lists everyone. It's fixed in `82f8641`, after the run: the action now requires a team or a role, so an empty request is refused and the repair round picks the group. **The fix has no supporting run.** The v4 numbers above don't include it, and it hasn't been measured on the test set.
 
+**Other changes after the run,** found while trying the agent in the UI (D-61, D-62). None has a supporting live run. A replay on the final code gives the same results as the recorded run, apart from the one near-tie in direct-22.
+- **Summaries of long plans** are a short list, with times in business time only (D-61).
+- **A single value given where an action wants a list** is wrapped into one, so a lookup referenced as one record still works (D-62).
+- **Quote to cash:** converting a quote records the customer's acceptance first, and closing a deal always offers the deal search (D-62).
+- **UI:** formatted replies, drafted text shown in full under its step, readable previews, and a message box that grows with the text.
+
 **Varied across the 3 runs (15 scenarios):** ambiguous-06, ambiguous-09, conditional-04, conditional-12, conditional-14, direct-03, direct-06, direct-15, direct-23, followup-05, followup-12, multistep-05, multistep-15, multistep-16, multistep-18.
 
 ## History
