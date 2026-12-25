@@ -197,9 +197,6 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
 - **The test set shaped the agent up to v3.** Fixes after v1 (D-51–D-54) and after v2 (D-55, D-56) came from diagnosing test-set failures. They're general (no scenario wording in code; CLAUDE.md rule 1), but 91 of the 105 scenarios are no longer unseen by us. Read the results as "after fixing failures found on this test set".
 - **The v4 changes did not come from the test set.** They came from the dev set (D-57) and from live UI testing (D-59: a 12-module request, capability questions, the server start-up).
 - **The unseen subset** (14 scenarios) was held out until v2, where it scored 57.1%: that stays the held-out number. Later runs (76.2%, 85.7%) are labelled as seen, though no change was aimed at them.
-- **Runs lost to an empty API balance were discarded and rerun from scratch:**
-  - v3 at `b8e36fa`: stopped after 24 of 105 scenarios;
-  - v4 at `0e8f3ae`: 21 batches hit the limit. They were set aside before the merge and rerun on the same commit, and the merge checks every batch is from that one commit.
 - **The test set changed once, stricter.** Ten scenarios that send messages also check the recipient (test set v2, D-58), from v3 on.
 - **Baselines ran once each.** B0+'s figures carry more noise than B1's three-run means: one scenario is about 1 point overall, and about 3 points on conditional + multi-step. B0+ was rerun for v4 because the shared catalog changed; it scored the same overall (76.2%) both times.
 - **Latency is wall-clock time** from live API calls, so it carries the API's own variation (see Conditions).

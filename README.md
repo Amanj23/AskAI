@@ -182,7 +182,7 @@ Retrieval is the part that has to scale, and it doesn't depend on a model.
 
 I built this with Claude: Opus for planning, design review and diagnosis, and Sonnet sub-agents for most of the implementation, one small change at a time.
 
-**I made the architecture and design decisions.** Claude researched and measured the options, and implemented the ones I chose. For example:
+I made the architecture and design decisions. I shared my thinking on the design and the research, brainstormed it with Claude, and Claude implemented the choices. Some of those decisions:
 - plan-then-execute over a tool-calling loop;
 - which prompt size to make the default, after comparing variants on the dev set;
 - limiting the long-request retrieval changes to complex requests;
