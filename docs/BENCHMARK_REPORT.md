@@ -200,6 +200,7 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
 - **The unseen subset** (14 scenarios) was held out until v2, where it scored 57.1%: that stays the held-out number. Later runs (76.2%, 85.7%) are labelled as seen, though no change was aimed at them.
 - **The test set changed once, stricter.** Ten scenarios that send messages also check the recipient (test set v2, D-58), from v3 on.
 - **Baselines ran once each.** B0+'s figures carry more noise than B1's three-run means: one scenario is about 1 point overall, and about 3 points on conditional + multi-step. B0+ was rerun for v4 because the shared catalog changed; it scored the same overall (76.2%) both times.
+- **Some passes are generous.** Eight scenario turns accept a clarifying question as well as a plan, and any question counts. In 5 B1 runs (test-indirect-01 twice, test-indirect-03 three times), the agent looked up the wrong kind of record, found nothing, and asked about it, where a plan was possible. These count as passes. Counted as failures, B1 is 281/315 (89.2%), 13 points above B0+. B0+ never asked on these turns, so it gained nothing from this.
 - **Latency is wall-clock time** from live API calls, so it carries the API's own variation (see Conditions).
 
 ## Reproducing
