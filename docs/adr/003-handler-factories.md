@@ -1,8 +1,8 @@
 # ADR-003: Declarative modules with handler factories
 
-**Status:** accepted (18 Dec)
+**Status:** accepted
 
-**Context:** We need 500 handlers in a few days, each with real validation and state changes, and registration must be extensible.
+**Context:** We need 500 handlers, each with real validation and state changes, and registration must be extensible.
 
 **Decision:** Each module is one file that declares its entity, state machine and 10 actions. Most actions come from 7 factories (get, search, create, patch, transition, link, unlink). About 40 compute actions are hand-written. A registry checks the invariants at startup.
 

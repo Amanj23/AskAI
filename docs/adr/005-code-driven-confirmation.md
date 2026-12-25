@@ -1,6 +1,6 @@
 # ADR-005: Confirmation policy in code, not in the LLM
 
-**Status:** accepted (18 Dec)
+**Status:** accepted
 
 **Context:** The catalog requires confirmation for destructive, bulk and external operations. An LLM deciding when to ask is inconsistent and untestable.
 

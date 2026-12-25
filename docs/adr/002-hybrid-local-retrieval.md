@@ -1,6 +1,6 @@
 # ADR-002: Hybrid local retrieval to select from 500 actions
 
-**Status:** accepted (18 Dec)
+**Status:** accepted
 
 **Context:** 500 tool schemas don't fit a prompt affordably. Many actions share names across modules ("send", "cancel", "assign owner").
 

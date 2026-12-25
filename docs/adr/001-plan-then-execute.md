@@ -1,6 +1,6 @@
 # ADR-001: Plan-then-execute with a typed DSL, not a ReAct loop
 
-**Status:** accepted (18 Dec)
+**Status:** accepted
 
 **Context:** The brief's hard cases (complex, conditional, follow-up) are set operations over lists of records, and latency, cost and quality are weighted equally. A ReAct loop needs 6–12 LLM calls per complex task and re-reads raw results each turn.
 

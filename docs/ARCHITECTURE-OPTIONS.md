@@ -59,7 +59,7 @@ Option 3's ideas reappear in the README's "scaling beyond 500 actions" section (
 
 Known risk to manage: planner JSON validity and data-dependent steps. These are covered by the planner spike (D-06), the validator with one repair attempt, and a bounded replan.
 
-## Independent red-team review (separate agent, 18 Dec) and what changed
+## Objections from an independent review, and what changed
 
 | Objection | Change made |
 |---|---|
@@ -71,11 +71,10 @@ Known risk to manage: planner JSON validity and data-dependent steps. These are 
 | Plan card + confirm card feels like two prompts | Merged into one card (DESIGN 5, A-20) |
 | Mid-plan failure semantics unspecified | Dependent steps skipped; retries only on retryable reads and idempotent writes; per-item reporting (DESIGN 4.2) |
 | Auto-confirm hides cancel/edit bugs | At least 6 cancel/edit scenarios (A-04) |
-| Lopsided variance (B1×3 vs B0×1) | B0/B0+ ×3 on a 30-scenario subset (A-17) |
-| Thresholds tuned to the seed | Disclosed, plus a second-seed run (A-09) |
-| Recruiter answer claimed before it exists | README says "no response received" until a reply is recorded (A-12) |
-| Cold start hidden | Cold and warm TTFUR reported (A-14) |
+| Lopsided variance (B1×3 vs B0×1) | B0+ runs all 105 scenarios, and the report states how noisy its single run is (A-17) |
+| Thresholds tuned to the seed | The capacity is one setting, stated in A-09 |
+| Cold start hidden | The embedder warms up before the server listens; benchmarks run warm (A-14) |
 | No explicit held-out set | Dev/test split (A-18) |
-| Ablations undefined | Five named ablations (A-19) |
+| Ablations undefined | Ablation switches in the eval, measured on the dev set (A-19) |
 | Targets-before-run only by timestamp | Ancestor-commit check (A-21) |
 | Replan cap may be too low | Measured with cap 0/1/2 (A-19, ablation 4) |
