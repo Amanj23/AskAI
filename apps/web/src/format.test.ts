@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StepResult, TriageRoute } from '@askai/core';
-import { recordContent, rowText, textBlocks, waitingText } from './format.ts';
+import { composerHeight, recordContent, rowText, textBlocks, waitingText } from './format.ts';
 
 describe('waitingText', () => {
   it('says something before triage has answered', () => {
@@ -64,5 +64,12 @@ describe('rowText', () => {
 
   it('falls back to the id when nothing else is readable', () => {
     expect(rowText({ id: 'tsk_1', createdAt: '2026-12-17T04:30:00.000Z' })).toBe('tsk_1');
+  });
+});
+
+describe('composerHeight', () => {
+  it('fits the text until the limit, then scrolls', () => {
+    expect(composerHeight(120, 300)).toEqual({ height: 120, scroll: false });
+    expect(composerHeight(450, 300)).toEqual({ height: 300, scroll: true });
   });
 });

@@ -155,3 +155,8 @@ export function recordContent(result: StepResult | undefined): { title?: string;
   const subject = row.subject;
   return typeof subject === 'string' && subject.trim() ? { title: subject, body } : { body };
 }
+
+/** The composer grows with its text up to `max` pixels; past that it scrolls. */
+export function composerHeight(contentHeight: number, max: number): { height: number; scroll: boolean } {
+  return { height: Math.min(contentHeight, max), scroll: contentHeight > max };
+}

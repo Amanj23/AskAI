@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { nextTick, ref, watch } from 'vue';
+import { composerHeight } from '../format.ts';
 
 const props = defineProps<{ busy: boolean; placeholder: string }>();
 const emit = defineEmits<{ send: [text: string] }>();
@@ -18,6 +19,18 @@ function onKeydown(e: KeyboardEvent): void {
   e.preventDefault();
   submit();
 }
+
+// Grow with the text (typing, a long paste) up to 40% of the window, then scroll; shrink back after sending.
+watch(text, async () => {
+  await nextTick();
+  const el = input.value;
+  if (!el) return;
+  el.style.height = 'auto';
+  const border = el.offsetHeight - el.clientHeight;
+  const fit = composerHeight(el.scrollHeight + border, window.innerHeight * 0.4);
+  el.style.height = `${fit.height}px`;
+  el.style.overflowY = fit.scroll ? 'auto' : 'hidden';
+});
 
 defineExpose({ focus: () => input.value?.focus() });
 </script>
