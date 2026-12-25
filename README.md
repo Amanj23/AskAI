@@ -168,7 +168,7 @@ The report has the full table, the failures, and how much to trust each number.
 - **One plan per request.** A plan is written up front and replanned at most once. A loop that reacts to every result would cope better with surprises, at a higher cost.
 - **The test set isn't fully held out any more.** I fixed failures found on it after v1 and v2 (all general fixes, with no scenario wording in code). The report treats the earlier `unseen` score as the clean number.
 - **One fix has no supporting run.** The workload action requiring a team or role was found after the final run, so it isn't in the reported numbers.
-- **No real integrations, auth or persistence.** The in-memory store and a single admin user are deliberate for this exercise.
+- **No real integrations, auth or persistence.** The in-memory store and a single admin user are deliberate for this exercise. What protects the data, and what a production build would add, is in DESIGN §9 (Security).
 
 ## Going beyond 500 actions
 

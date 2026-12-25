@@ -118,3 +118,22 @@ Follow-up handling:
 | `server` | Fastify HTTP + SSE, admin endpoints | core |
 | `eval` | scenarios, runner, assertions, smoke test, report, baselines B0 and B0+ | core, catalog, store |
 | `apps/web` | Vue chat UI | server (HTTP) |
+
+## 9. Security
+
+The main risk with an agent like this is a model doing something it shouldn't: because a request was misread, or because text it reads tells it to. The design keeps the model away from the decisions that matter.
+
+**What protects the data:**
+- **The model can't skip confirmation.** Code decides it from each action's risk tag and the real number of records affected (§5, ADR-005). A plan that deletes, sends, publishes or touches more than 3 records always shows a card, however the plan was produced.
+- **The model can only use the catalog.** Every plan is validated against the registry and each action's Zod schema before anything runs. An unknown action, a wrong argument or a reference to a missing step is rejected. Handlers enforce business rules with `ActionError` guards, and a failed guard changes nothing.
+- **Little record data reaches the model.** Prompts get counts and at most 3 preview rows, with strings cut to 120 characters (CLAUDE.md rule 4). The full data stays in the executor.
+- **Replies are checked.** A model-written reply that states a number found in neither the request nor the results is replaced with a plain report (D-32).
+- **Model text is never markup.** The UI escapes everything; the reply's lists and bold are built as structure, not HTML.
+- **The API key stays local.** It's read from `.env`, which git ignores. The committed recordings were scanned for keys and auth headers.
+
+**What this build doesn't cover:**
+- **Prompt injection through stored data.** Text inside records (an inbound email, a review, a contact's name) can reach the planner in preview rows. Instructions planted there would still hit the confirmation gate for risky actions, but small ordinary writes (a task, an owner change on up to 3 records) run without a card. The seed data is synthetic, so this is untested here. In production I'd mark record text as data in the prompt, and require confirmation for any plan that came after reading inbound content.
+- **No authentication.** There's one admin user (A-16), and the server listens only on 127.0.0.1. The reset endpoint is open for the same reason.
+- **No per-user limits.** Nothing caps how often a user can call the model, and the only cap on message size is Fastify's default 1 MB request body.
+
+**For production:** sign-in and per-user permissions checked in the executor (not the prompt), the user's role passed to the confirmation policy, rate and size limits per user, and an audit log of every executed plan (the store already keeps one per change).
