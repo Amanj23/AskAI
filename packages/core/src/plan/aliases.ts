@@ -20,6 +20,7 @@ const ALIAS = /^\$(s\d+)\.(created|updated)((?:[.[]\S*)?)$/;
 const ONE = /^\$(s\d+)\.([A-Za-z_]\w*)((?:[.[]\S*)?)$/;
 const TEMPLATE = /\{\{\s*(s\d+\.[A-Za-z_][^}]*?)\s*\}\}/g;
 
+/** Rewrites refs models commonly get wrong into their correct form (see the comment above); returns what it changed. */
 export function normalizeRecordRefs(plan: Plan, registry: Registry): Normalized {
   const steps = new Map(plan.steps.map((s) => [s.id, s]));
   const rewritten: string[] = [];

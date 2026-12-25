@@ -56,6 +56,7 @@ export function unknownNested(fields: Fields, path: string): { field: string; pa
   return null;
 }
 
+/** What an action's output looks like (a list or a record, and its fields), so refs can be checked before running. */
 export function outputShape(schema: z.ZodType): Shape {
   const j = single(z.toJSONSchema(schema, { io: 'output', unrepresentable: 'any' }) as Json);
   if (j?.type === 'array') return { list: true, fields: closedKeys(j.items), top: null };

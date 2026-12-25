@@ -92,6 +92,7 @@ interface Request {
 /** Turn and tool-call ids repeat across system instances; this keeps their idempotency keys apart on a shared store. */
 let instances = 0;
 
+/** The B0/B0+ baseline: a native tool-use loop over retrieved actions, on the same runtime and store as B1. */
 export function createReactSystem(rt: Runtime, opts: { model: ToolModel; modelId: string; variant: Variant }): System {
   const v = VARIANTS[opts.variant];
   const registry = rt.registry as unknown as Registry;

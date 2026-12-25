@@ -105,6 +105,7 @@ export async function warmUp(retriever: Retriever): Promise<number> {
   return performance.now() - t0;
 }
 
+/** Wires the seeded store, the catalog, the retriever and the model client into an agent the server, CLI and evals share. */
 export async function createRuntime(opts: RuntimeOptions = {}): Promise<Runtime> {
   const store = createSeededStore({ ...(opts.seed !== undefined ? { seed: opts.seed } : {}), ...(opts.now ? { now: opts.now } : {}) });
   const faulted = withFaults(createRegistry(), opts.faults ?? []);

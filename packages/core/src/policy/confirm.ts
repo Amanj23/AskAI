@@ -20,6 +20,7 @@ export interface PolicyInput {
 
 const forEachSource = (s: ActionStep): string | undefined => /^\$(s\d+)/.exec(s.forEach ?? '')?.[1];
 
+/** Decides in code whether a plan needs the user's yes: any destructive, external or bulk write. Null when it doesn't. */
 export function confirmationFor(input: PolicyInput): ConfirmationRequest | null {
   const threshold = input.bulkThreshold ?? 3;
   const compensating = new Set(input.compensatingSteps ?? []);

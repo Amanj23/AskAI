@@ -69,6 +69,7 @@ async function stream(raw: ServerResponse, runtime: Runtime, context: SessionCon
   if (!raw.destroyed) raw.end();
 }
 
+/** The HTTP API: sessions, turns streamed as server-sent events, health and reset. */
 export async function createServer(opts: ServerOptions = {}): Promise<FastifyInstance> {
   const retriever = opts.retriever ?? await createCatalogRetriever(opts.embeddings);
   const build = (): Promise<Runtime> => createRuntime({

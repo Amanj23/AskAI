@@ -48,6 +48,7 @@ export function splitClauses(query: string): string[] {
 
 interface Ranking { fused: Map<ActionId, number>; bmRank: Map<ActionId, number>; embRank: Map<ActionId, number>; ranked: ActionId[] }
 
+/** Indexes every action once (BM25 + embeddings) and returns a retriever that picks candidates for a request, with no model call. */
 export async function createRetriever(opts: CreateRetrieverOptions): Promise<Retriever> {
   const cfg: RetrieverConfig = {
     ...DEFAULT_CONFIG,

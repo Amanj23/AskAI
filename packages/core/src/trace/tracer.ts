@@ -21,6 +21,7 @@ export interface Tracer {
 
 export const jsonlSink = (file: string) => (s: TraceSpan): void => appendFileSync(file, JSON.stringify(s) + '\n');
 
+/** Records spans (model calls, retrieval, steps) with their timing, tokens and cost for one turn. */
 export function createTracer(opts: { traceId: string; sink?: (s: TraceSpan) => void; pricing: Pricing }): Tracer {
   const all: TraceSpan[] = [];
   let n = 0;

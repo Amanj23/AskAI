@@ -34,6 +34,7 @@ export class ApiError extends Error {
 const UNREACHABLE = 'Could not reach the server. Check that it is running, then try again.';
 const CUT_OFF = 'The connection closed before the reply finished.';
 
+/** The UI's client for the API: sessions, turns (streamed) and reset. */
 export function createHttpApi(fetchFn: typeof fetch = (...args) => fetch(...args)): ApiClient {
   async function request(path: string, init?: RequestInit): Promise<Response> {
     let res: Response;

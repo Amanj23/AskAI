@@ -67,6 +67,7 @@ function checkOpFields(step: Extract<Plan['steps'][number], { op: string }>, row
   }
 }
 
+/** Checks a plan before anything runs: known actions, arguments against their schemas, and refs only to earlier steps. */
 export function validatePlan(plan: Plan, registry: Registry): PlanValidation {
   const errors: PlanError[] = [];
   const err = (stepId: string, code: string, message: string): void => { errors.push({ stepId, code, message }); };

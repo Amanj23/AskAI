@@ -35,6 +35,7 @@ function countWords(c: { eq?: number | undefined; gte?: number | undefined; lte?
   return c.gte !== undefined ? `at least ${c.gte}` : `at most ${c.lte}`;
 }
 
+/** Checks a scenario's assertions against the store after the run; each result says what was expected and what was found. */
 export function checkAssertions(assertions: Assertion[], store: Store, base: Baseline, outcomes: string[] = []): AssertionResult[] {
   const clock = store.clock;
   return assertions.map((a, index): AssertionResult => {

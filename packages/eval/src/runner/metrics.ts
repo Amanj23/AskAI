@@ -138,6 +138,7 @@ function accuracy(runs: ScenarioRun[]): Accuracy {
   };
 }
 
+/** Turns scenario runs into the report's numbers: success, latency percentiles, tokens and cost, by category and path. */
 export function summarize(runs: ScenarioRun[]): Summary {
   const rates = Object.values(groupBy(runs, (r) => String(r.run))).map((g) => g.filter((r) => r.passed).length / g.length);
   const tagged = runs.flatMap((r) => r.requests.map((q) => ({ q, bucket: bucketOf(r.category) })));

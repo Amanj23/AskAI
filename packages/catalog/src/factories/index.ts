@@ -100,6 +100,7 @@ const idInput = z.object({ id: z.string().min(1) });
 
 export interface GetSpec<K extends EntityKey> extends ActionMeta { entity: K }
 
+/** An action that returns one record by id. */
 export function getAction<K extends EntityKey>(spec: GetSpec<K>): ActionDef<{ id: string }, Rec<K>, Store> {
   return {
     ...base(spec, spec.entity, 'get', 'read'),
@@ -134,6 +135,7 @@ export interface SearchSpec<K extends EntityKey, F extends FilterMap> extends Ac
   defaultSort?: (a: Rec<K>, b: Rec<K>) => number;
 }
 
+/** An action that lists records by typed filters and text (best text matches first), paged; archived ones only when asked. */
 export function searchAction<K extends EntityKey, F extends FilterMap>(
   spec: SearchSpec<K, F>,
 ): ActionDef<SearchInput<F>, SearchOutput<K>, Store> {
@@ -189,6 +191,7 @@ export interface CreateSpec<K extends EntityKey, S extends z.ZodType> extends Ac
   risk?: RiskLevel;
 }
 
+/** An action that validates refs and guards, then inserts one record built from the input. */
 export function createAction<K extends EntityKey, S extends z.ZodType>(
   spec: CreateSpec<K, S>,
 ): ActionDef<z.infer<S>, Rec<K>, Store> {
@@ -229,6 +232,7 @@ export interface PatchSpec<K extends EntityKey, S extends z.ZodType<{ id: string
   allowArchived?: boolean;
 }
 
+/** An action that changes fields of one record after its guard passes. */
 export function patchAction<K extends EntityKey, S extends z.ZodType<{ id: string }>>(
   spec: PatchSpec<K, S>,
 ): ActionDef<z.infer<S>, Rec<K>, Store> {
@@ -268,6 +272,7 @@ export interface TransitionSpec<K extends EntityKey, S extends IdInput = typeof 
   risk?: RiskLevel;
 }
 
+/** An action that moves a record to one status, refusing a move its rules don't allow from the current one. */
 export function transitionAction<K extends EntityKey, S extends IdInput = typeof idInput>(
   spec: TransitionSpec<K, S>,
 ): ActionDef<z.infer<S>, Rec<K>, Store> {
@@ -301,6 +306,7 @@ export function transitionAction<K extends EntityKey, S extends IdInput = typeof
 
 export interface ArchiveSpec<K extends EntityKey> extends ActionMeta { entity: K }
 
+/** An action that archives a record once; archived records refuse further changes. */
 export function archiveAction<K extends EntityKey>(spec: ArchiveSpec<K>): ActionDef<{ id: string }, Rec<K>, Store> {
   return {
     ...base(spec, spec.entity, 'transition', 'destructive'),

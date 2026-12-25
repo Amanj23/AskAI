@@ -49,6 +49,7 @@ function schemaProblems(s: Scenario): string[] {
   return p;
 }
 
+/** Proves a scenario with no model: its expected actions must pass every assertion and doing nothing must fail one. */
 export async function verifyScenario(s: Scenario): Promise<{ ok: boolean; lines: string[] }> {
   const lines: string[] = [];
   const problems = schemaProblems(s);

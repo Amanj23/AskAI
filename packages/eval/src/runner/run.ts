@@ -168,6 +168,7 @@ function requestRecord(turn: number, kind: RequestRecord['kind'], xs: Exchange[]
   };
 }
 
+/** Plays one scenario run on a fresh store: each turn through the agent (confirming when asked), then every check. */
 export async function runScenario(s: Scenario, run: number, opts: RunnerOptions): Promise<ScenarioRun> {
   const watch = createStopwatch();
   const calls: Call[] = [];

@@ -109,6 +109,7 @@ export function carryOver(prev: Plan, results: Record<string, StepResult>, next:
   return { resume, rewritten };
 }
 
+/** Runs a validated plan in dependency waves: reads in parallel, writes one at a time, a failed step skips only its dependents. */
 export async function execute(plan: Plan, opts: ExecuteOptions): Promise<ExecuteResult> {
   const { registry, clock, turnId, onStep } = opts;
   const limit = opts.maxConcurrency ?? 4;

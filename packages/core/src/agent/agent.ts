@@ -64,6 +64,7 @@ const uniq = <T>(xs: T[]): T[] => [...new Set(xs)];
 const resumeFrom = (handles: Record<string, StepResult['handle']>): Record<string, StepResult> =>
   Object.fromEntries(Object.entries(handles).map(([stepId, handle]) => [stepId, { stepId, status: 'done' as const, handle, attempts: 0, ms: 0 }]));
 
+/** Builds the agent: one `turn()` per user message, streaming events from retrieval to the final answer. */
 export function createAgent(deps: AgentDeps): { turn(session: SessionContext, input: TurnInput, emit: (e: AgentEvent) => void): Promise<void>; newSession(id: string): SessionContext } {
   const { registry, retriever, clock, models } = deps;
   const { triageK = 8, maxRepairs = 1, maxReplans = 1, smallPrompt = false, smallPlannerK = SMALL_PLANNER_K, readTemplates = false, leanPlan = false } = deps.config ?? {};

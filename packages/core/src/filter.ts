@@ -77,6 +77,7 @@ export function matchCond(record: unknown, cond: FilterCond, clock?: Clock): boo
   }
 }
 
+/** True when a record meets every condition; shared by the filter operator, search actions and eval assertions. */
 export function matchAll(record: unknown, conds: FilterCond[], clock?: Clock): boolean {
   return conds.every((c) => matchCond(record, c, clock));
 }

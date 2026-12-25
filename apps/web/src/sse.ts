@@ -9,6 +9,7 @@ export interface SseParser {
   push(chunk: string): void;
 }
 
+/** Parses a server-sent event stream chunk by chunk, however the network splits it. */
 export function createSseParser(onMessage: (m: SseMessage) => void): SseParser {
   let buffer = '';
   let event = '';

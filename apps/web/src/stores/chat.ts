@@ -175,6 +175,7 @@ function applyEvent(state: ChatState, turnId: number, e: AgentEvent, at: number)
   }
 }
 
+/** The chat state, as a pure reducer: each server event updates one turn. */
 export function reduce(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case 'send':
