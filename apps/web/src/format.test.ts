@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { StepResult, TriageRoute } from '@askai/core';
-import { recordContent, textBlocks, waitingText } from './format.ts';
+import { recordContent, rowText, textBlocks, waitingText } from './format.ts';
 
 describe('waitingText', () => {
   it('says something before triage has answered', () => {
@@ -49,5 +49,20 @@ describe('recordContent', () => {
     expect(recordContent(record({ id: 'rev_2', comment: 'Great', responseText: null }))).toBeUndefined();
     expect(recordContent({ ...record({ body: 'x' }), handle: { stepId: 's1', kind: 'list', count: 1, ids: [], preview: [], data: [{ body: 'x' }] } })).toBeUndefined();
     expect(recordContent(record(undefined))).toBeUndefined();
+  });
+});
+
+describe('rowText', () => {
+  it('leads with the name and leaves out ids and timestamps', () => {
+    expect(rowText({ id: 'con_1', createdAt: '2026-09-29T02:11:00.000Z', updatedAt: '2026-09-29T02:11:00.000Z', firstName: 'Colin', lastName: 'Franecki', email: 'colin@x.test', ownerId: 'usr_1' }))
+      .toBe('Colin Franecki, colin@x.test');
+  });
+
+  it('puts identifying fields first', () => {
+    expect(rowText({ status: 'sent', total: 80000, number: 'Q-2010' })).toBe('Q-2010, sent, 80000');
+  });
+
+  it('falls back to the id when nothing else is readable', () => {
+    expect(rowText({ id: 'tsk_1', createdAt: '2026-12-17T04:30:00.000Z' })).toBe('tsk_1');
   });
 });

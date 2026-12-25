@@ -34,12 +34,20 @@ export function stepState(result: StepResult | undefined): StepState {
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** One readable line for a record preview: names and titles first, ids only as a last resort. */
+const FIRST = ['name', 'title', 'number', 'subject', 'email', 'status'];
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+/** One line for a preview row: what identifies the record first (name, title, number...), never ids or timestamps. */
 export function rowText(row: Record<string, unknown>): string {
-  const text = Object.entries(row)
-    .filter(([k, v]) => (typeof v === 'string' || typeof v === 'number') && v !== '' && k !== 'id')
-    .filter(([k]) => !/Id$/.test(k))
-    .slice(0, 4)
-    .map(([, v]) => String(v));
+  const fields = Object.entries(row).filter(
+    ([k, v]) =>
+      (typeof v === 'string' || typeof v === 'number') && v !== '' && k !== 'id' && !/Id$/.test(k) &&
+      !/At$/.test(k) && !(typeof v === 'string' && TIMESTAMP.test(v)),
+  );
+  const full = [row.firstName, row.lastName].filter((v) => typeof v === 'string' && v !== '').join(' ');
+  const rest = fields.filter(([k]) => !(full && (k === 'firstName' || k === 'lastName')));
+  const rank = (k: string): number => (FIRST.includes(k) ? FIRST.indexOf(k) : FIRST.length);
+  const text = [...(full ? [full] : []), ...rest.sort(([a], [b]) => rank(a) - rank(b)).map(([, v]) => String(v))].slice(0, 4);
   return text.length ? text.join(', ') : String(row.id ?? 'record');
 }
 
