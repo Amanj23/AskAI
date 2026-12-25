@@ -135,6 +135,63 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
 - **The suite changed between v1 and v2** (8 retired, 5 replaced, 9 added; D-53). On the 96 scenarios common to v1–v3: 70.8% → 83.0% → 87.8%.
 - **v3 → v4:** most changes came from a 12-module request tried live in the UI (D-59). Long requests had been losing the lookups their writes need, and the planner asked the user rather than searching for them.
 
+## Conditions
+
+- **Models:**
+  - Ask AI plans with `claude-sonnet-5-5`, and triages and summarises with `claude-haiku-5-5`;
+  - both baselines use `claude-sonnet-5-5`;
+  - extended thinking is off, and these models take no temperature setting, so runs vary (A-17).
+- **Prices,** USD per million tokens, from Anthropic's pricing page on 18 Dec 2026 (`config/pricing.json`):
+
+| Model | Input | Cache write (5 min) | Cache read | Output |
+|---|---|---|---|---|
+| claude-sonnet-5-5 | 2.00 | 2.50 | 0.10 | 10.00 |
+| claude-haiku-5-5 | 0.10 | 0.125 | 0.01 | 0.50 |
+
+- **Cost** is computed per model call from the token counts the API returns, at those prices, and summed per request.
+- **Prompt caching:**
+  - **Ask AI** marks each call's instructions (the rules, the plan language and, for triage, the module directory) as cacheable for 5 minutes. The candidate cards and the conversation come after that point, so they're never cached. Per request in v4, 6.7k of about 18k input tokens were read from cache, and cache writes averaged 18.5 tokens: the instructions were almost always already cached.
+  - **B0+** caches its instructions and tool list. Its tool list changes with every request's search, so it writes much more: per request, 28.3k tokens read and 11.9k written. **B0** has no caching.
+- **Retries:**
+  - repair, replan and `need_actions` rounds are separate model calls, counted in calls, tokens and cost;
+  - actions retried after an injected timeout or rate limit cost no tokens; their time counts in latency;
+  - the Anthropic SDK retries a failed HTTP call itself; failed attempts aren't billed, and their time counts in latency.
+- **Data and clock:**
+  - an in-memory store seeded with 42, reset before every scenario run;
+  - the clock frozen at 2026-12-17 10:00 Asia/Kolkata, so "last week" and "tomorrow" are the same days in every run.
+- **Search:** local embeddings (bge-small, run on the CPU, cached after the first start) plus BM25. The same retriever serves all three systems.
+- **Runs:**
+  - live API calls from one machine, in batches of scenarios, each run on a fresh store;
+  - the eval confirms automatically when a confirmation is expected, so no human wait is included;
+  - each version's targets were committed before its run.
+
+## How each metric is measured
+
+**What a request and a run are.** A **request** is one user message, including its confirmation round if it had one. A **scenario run** is one pass through a scenario's turns on a fresh store.
+
+**Latency:**
+- **First useful response (TTFUR)** is the time from sending a message to the first event the user can read or act on: a plan card (including one waiting for confirmation), a question, an "I can't do that", or a final answer (A-01, A-20). Spinners and status lines don't count.
+- **End to end** is the time from sending a message to its last event, including the run after the automatic confirmation.
+- **Percentiles** are nearest-rank, over requests.
+- **Direct vs complex** uses each scenario's labelled category, not the agent's own routing. Complex = multi-step + conditional (A-02).
+
+**Usage and cost:**
+- **Model calls, tokens and cost** per request are summed from that request's trace spans: one span per model call, with its input, output, cache-read and cache-write tokens.
+- **Cost per successful task** = the cost of every run, failed ones included, divided by the number of runs that passed (A-06).
+
+**Quality:**
+- **Task success:** a run passes only if every check in the scenario passes (A-06):
+  - the outcome kind (plan, question, answer or refusal) and whether a confirmation was asked;
+  - the required and forbidden actions, and the expected parameters;
+  - the reply's wording checks;
+  - **every assertion on the final state of the store.**
+
+  So a reply that sounds right but leaves the wrong data fails. `pnpm eval:verify` proves the state checks matter: each scenario's expected actions must pass them, and doing nothing must fail at least one.
+- **Action recall** = required actions that were planned or run, over required actions. A turn that ended on an accepted question or refusal isn't counted.
+- **Forbidden-action rate** = runs that used an action the scenario forbids, over runs whose scenario forbids one.
+- **Parameter accuracy** = expected arguments matched, over expected arguments checked, using the arguments the action actually received after refs and dates were resolved. **It covers only the arguments a scenario states exactly:** 33 test scenario turns, mostly ids, dates and amounts. Every other argument is checked through its effect: a wrong owner, date or amount fails the state assertions.
+- **Spread:** each B1 repeat is scored separately (runs 1, 2 and 3 of every scenario), and the report gives the mean with the lowest and highest.
+
 ## How far to trust these numbers
 
 - **The test set shaped the agent up to v3.** Fixes after v1 (D-51–D-54) and after v2 (D-55, D-56) came from diagnosing test-set failures. They're general (no scenario wording in code; CLAUDE.md rule 1), but 91 of the 105 scenarios are no longer unseen by us. Read the results as "after fixing failures found on this test set".
@@ -145,7 +202,7 @@ Recall counts required actions planned or executed; parameter accuracy counts ex
   - v4 at `0e8f3ae`: 21 batches hit the limit. They were set aside before the merge and rerun on the same commit, and the merge checks every batch is from that one commit.
 - **The test set changed once, stricter.** Ten scenarios that send messages also check the recipient (test set v2, D-58), from v3 on.
 - **Baselines ran once each.** B0+'s figures carry more noise than B1's three-run means: one scenario is about 1 point overall, and about 3 points on conditional + multi-step. B0+ was rerun for v4 because the shared catalog changed; it scored the same overall (76.2%) both times.
-- **Fixed conditions:** the same retriever, handlers, seed 42, frozen clock (2026-12-17 10:00 IST), models (Sonnet 5.5 plans; Haiku 5.5 triages and summarises) and pricing for all systems. Latency is wall-clock time from live API calls, so it carries the API's own variation.
+- **Latency is wall-clock time** from live API calls, so it carries the API's own variation (see Conditions).
 
 ## Reproducing
 
