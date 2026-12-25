@@ -125,7 +125,10 @@ describe('B0 ReAct baseline', () => {
     const req: ToolRequest = { model: 'm', system: 's', tools: [], messages: [{ role: 'user', content: 'hi' }], maxTokens: 10, cache: false };
     await withToolRecording(createScriptedToolModel([reply(text('yo'))]), dir).create(req);
     expect(await createToolReplay(dir).create(req)).toEqual({ ...reply(text('yo')), replayed: true });
-    await expect(createToolReplay(dir).create({ ...req, cache: true })).rejects.toThrow(/no recording/);
+    // a changed request (another machine's tool order) gets the run's reply at its position, and nothing past the run
+    const replay = createToolReplay(dir);
+    expect(await replay.create({ ...req, cache: true })).toEqual({ ...reply(text('yo')), replayed: true });
+    await expect(replay.create({ ...req, cache: true })).rejects.toThrow(/no recording/);
   });
 });
 

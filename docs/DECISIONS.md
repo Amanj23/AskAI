@@ -582,3 +582,14 @@ Every change is general (no wording-specific logic). It is reported as v3, next 
 - **A named record from an unfiltered list (second dev run of D-59):** dev-complex-02 then passed every check but one. It listed all calendars and booked the demo on the first one (Discovery Call), not "Product Demo". The expect-one rule now names calendars, products, pipelines and tags as records named by name (pass the name to the lookup's filter), and the first-item rule covers "the one the user named" as well as "the best". The zone-less start time it wrote (`2026-12-22T11:00:00`) was already read in the business time zone (A-08), so no change was needed there.
 - **Workload order (third dev run of D-59, 28/31):** dev-complex-02 did 14 of its 15 steps. The task went to `$s15.items[0].userId` of the workload list without the "available" filter: Bryce, deactivated, with the fewest tasks, so the step failed. Get team workload now lists available people first, each group least loaded first, so the first item is the person to give work to by construction; its description says so. A planner that does filter on available gets the same answer.
 - **After the v4 run (not measured):** indirect-06 failed 3/3 in v4 because the planner called Get team workload with no team and no role, a pool of everyone, and the ticket went to someone outside support. The action now requires a team or a role (VALIDATION otherwise), so the repair round makes the planner choose the group. Found after the run and fixed without a supporting run; the report says so.
+
+### D-60 Replay that works on another machine
+- **Problem:** a reviewer replaying the recorded benchmark on another machine got "no recording" for most runs. Recordings are found by a hash of the exact request, and the request includes the retrieved candidates. Local embedding scores differ in their last digits between CPUs, enough to swap near-tied candidates or change which ones make the list. So the prompt differed while the model's recorded reply was still the right one.
+- **Change:** replay looks for a recording in three ways, in order:
+  1. the exact request;
+  2. the same lines in another order (near-ties swapped);
+  3. the run's nth recording of the same purpose, by position.
+
+  Each cassette folder holds one scenario run, so the positions are that run's own. A folder holding an interrupted attempt and its rerun (a gap of more than 10 minutes) uses only the latest attempt. B0+'s tool replay uses the same position fallback.
+- **Result:** at the recorded commit plus this change, on a different machine with no key, the replay matches the recorded outcome in 314 of 315 B1 runs (285/315 against the recorded 286) and in 105 of 105 B0+ runs.
+- **Tests changed:** the baseline replay test asserted that a changed request finds no recording. That is the old behaviour this replaces; it now asserts the position fallback and that nothing is served past the run's recordings.
